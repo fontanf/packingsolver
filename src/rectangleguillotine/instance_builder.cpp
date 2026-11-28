@@ -126,6 +126,12 @@ Counter InstanceBuilder::number_of_required_cutting_costs() const
 
 void InstanceBuilder::check_number_of_cutting_costs() const
 {
+    // The cutting costs are only used by the 'BinPackingCuttingCost'
+    // objective. With the other objectives, they are ignored, for example in
+    // the sub-instances of the column generation, which have fewer stages
+    // than the instance they come from but keep its parameters.
+    if (instance_.objective_ != Objective::BinPackingCuttingCost)
+        return;
     // With an unlimited number of stages, the number of stages is only known
     // in 'build', and it is never exceeded.
     if (instance_.parameters_.number_of_stages == -1)
@@ -1565,10 +1571,10 @@ void InstanceBuilder::resolve_item_types_unlimited_copies()
 
 Instance InstanceBuilder::build()
 {
-    // The readers check the cutting-cost count; check it here too, so that an
-    // instance built through the API and written with 'Instance::write' can
-    // be read back. For an unlimited number of stages the check returns early,
-    // as it does on the readers.
+    // Check the cutting-cost count here, for the readers and the API alike,
+    // so that an instance written with 'Instance::write' can be read back.
+    // It only applies to the 'BinPackingCuttingCost' objective and to a
+    // limited number of stages.
     check_number_of_cutting_costs();
 
     // Compute the tolerances of the resources which haven't been set (see
