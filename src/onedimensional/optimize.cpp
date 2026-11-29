@@ -6,6 +6,7 @@
 #include "packingsolver/onedimensional/solution_builder.hpp"
 #include "onedimensional/tree_search.hpp"
 #include "onedimensional/milp_assignment.hpp"
+#include "onedimensional/multiplicity_enumeration.hpp"
 #include "onedimensional/dual_feasible_functions.hpp"
 #include "onedimensional/dynamic_programming.hpp"
 #include "onedimensional/knapsack_with_leftovers.hpp"
@@ -500,6 +501,88 @@ void optimize_milp_assignment(
 }
 
 /**
+ * Lower bound on the number of bins of a solution of an instance with a single
+ * bin type: the linear relaxation of the cutting stock problem, solved by
+ * column generation with the model of the column generation algorithm (see
+ * 'get_model' in 'algorithms/column_generation.hpp'), which minimizes the cost
+ * of the bins, rounded up. Its bound is valid even if the pricing problems
+ * aren't solved to optimality, since it accounts for their bounds.
+ *
+ * Return 0 if the time limit is reached before the end of the column
+ * generation.
+ */
+BinPos column_generation_number_of_bins_lower_bound(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        const optimizationtools::Timer& timer)
+{
+    ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> pricing_function
+        = [&parameters, &timer](const Instance& kp_instance, PricingType)
+        {
+            OptimizeParameters kp_parameters;
+            kp_parameters.verbosity_level = 0;
+            kp_parameters.timer = timer;
+            kp_parameters.optimization_mode
+                = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
+                OptimizationMode::NotAnytimeSequential:
+                OptimizationMode::NotAnytimeDeterministic;
+            kp_parameters.not_anytime_tree_search_queue_size
+                = parameters.column_generation_subproblem_tree_search_queue_size;
+            kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+            kp_parameters.dynamic_programming_subset_sum_maximum_size
+                = parameters.dynamic_programming_subset_sum_maximum_size;
+            kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
+                = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+            return optimize(kp_instance, kp_parameters);
+        };
+    onedimensional::Output cg_output(instance);
+    columngenerationsolver::Model model
+        = get_model<Instance, InstanceBuilder, Solution, onedimensional::Output>(
+                instance,
+                cg_output,
+                pricing_function,
+                false,
+                false);
+    columngenerationsolver::ColumnGenerationParameters cg_parameters;
+    cg_parameters.verbosity_level = 0;
+    cg_parameters.timer = timer;
+    cg_parameters.solver_name = parameters.linear_programming_solver_name;
+    columngenerationsolver::ColumnGenerationOutput cgs_output
+        = columngenerationsolver::column_generation(model, cg_parameters);
+    if (!std::isfinite(cgs_output.bound) || timer.needs_to_end())
+        return 0;
+    // The costs are divided by a power of two in the model.
+    double multiplier_cost = largest_power_of_two_lesser_or_equal(instance.largest_bin_cost());
+    return (BinPos)std::ceil(
+            cgs_output.bound * multiplier_cost / instance.bin_type(0).cost - 1e-6);
+}
+
+void optimize_multiplicity_enumeration(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    MultiplicityEnumerationParameters me_parameters;
+    me_parameters.verbosity_level = 0;
+    me_parameters.timer = parameters.timer;
+    me_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    // Lower bound on the number of bins from the linear relaxation of the
+    // cutting stock problem.
+    me_parameters.number_of_bins_lower_bound
+        = column_generation_number_of_bins_lower_bound(
+                instance,
+                parameters,
+                me_parameters.timer);
+    me_parameters.new_solution_callback = [&algorithm_formatter](
+            const onedimensional::Output& ps_output)
+    {
+        update_solution_with_grouped_bins(algorithm_formatter, ps_output.solution_pool.best(), "ME " + ps_output.solution_pool.best_label());
+        algorithm_formatter.update_bounds(ps_output);
+    };
+    multiplicity_enumeration(instance, me_parameters);
+}
+
+/**
  * Prove the instance infeasible if an item type doesn't fit in any bin type:
  * with every objective but 'Knapsack', every item must be packed.
  *
@@ -647,7 +730,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     // Over-production allowed ('copies_min' < 'copies', see
     // 'has_optional_item_copies'): the other algorithms (reduction, bounds,
     // heuristics) assume that every copy is packed, so only the column
-    // generation, whose demand rows have both bounds, is run.
+    // generation, whose demand rows have both bounds, and the multiplicity
+    // enumeration are run.
     bool optional_item_copies = has_optional_item_copies(instance);
 
     // Instance reduction (see 'Reduction'): applied once, upfront, wrapping
@@ -778,6 +862,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     bool use_dichotomic_search = parameters.use_dichotomic_search;
     bool use_column_generation = parameters.use_column_generation;
     bool use_milp_assignment = parameters.use_milp_assignment;
+    bool use_multiplicity_enumeration = parameters.use_multiplicity_enumeration
+        && multiplicity_enumeration_applies(instance);
     // In 'Exact' mode, with constraints other than the lengths, the bounds of
     // the other algorithms are weak, so the automatic selection also runs the
     // MILP assignment to prove optimality, if it models all the constraints
@@ -788,12 +874,18 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         && has_extra_constraints(instance)
         && milp_assignment_models_all_constraints(instance);
     if (optional_item_copies) {
-        // Only the column generation supports the over-production.
+        // Only the column generation and the multiplicity enumeration support
+        // the over-production.
         use_tree_search = false;
         use_sequential_value_correction = false;
         use_dichotomic_search = false;
         use_milp_assignment = false;
-        use_column_generation = true;
+        // Automatic selection.
+        if (!use_column_generation
+                && !use_multiplicity_enumeration) {
+            use_column_generation = true;
+            use_multiplicity_enumeration = multiplicity_enumeration_applies(instance);
+        }
     } else if (instance.number_of_bins() <= 1) {
         use_sequential_value_correction = false;
         use_dichotomic_search = false;
@@ -927,7 +1019,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                 && !use_sequential_value_correction
                 && !use_dichotomic_search
                 && !use_column_generation
-                && !use_milp_assignment) {
+                && !use_milp_assignment
+                && !use_multiplicity_enumeration) {
             if (use_milp_assignment_for_extra_constraints)
                 use_milp_assignment = true;
             if (mean_item_type_copies(instance)
@@ -954,6 +1047,10 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     use_column_generation = true;
                 }
             }
+            // The multiplicity enumeration finds the solutions with few
+            // patterns, and proves their optimality.
+            if (multiplicity_enumeration_applies(instance))
+                use_multiplicity_enumeration = true;
         }
     }
 
@@ -1072,6 +1169,19 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     *context.first,
                     *context.second,
                     milp_assignment_lower_bound);
+        });
+    }
+    // Multiplicity enumeration.
+    if (use_multiplicity_enumeration) {
+        exception_ptr_list.push_front(std::exception_ptr());
+        std::exception_ptr& exception_ptr = exception_ptr_list.front();
+        auto context = task_context();
+        tasks.push_back([&exception_ptr, &instance, context]() {
+            wrapper<decltype(&optimize_multiplicity_enumeration), optimize_multiplicity_enumeration>(
+                    exception_ptr,
+                    instance,
+                    *context.first,
+                    *context.second);
         });
     }
     run(tasks, algorithm_formatter, parameters);

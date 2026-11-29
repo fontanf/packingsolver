@@ -212,6 +212,12 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     /** Use MILP assignment algorithm. */
     bool use_milp_assignment = false;
 
+    /**
+     * Use the multiplicity enumeration algorithm (objective
+     * 'VariableSizedBinPackingCuttingCost' only).
+     */
+    bool use_multiplicity_enumeration = false;
+
     /** Guides used in the tree search algorithm. */
     std::vector<GuideId> tree_search_guides;
 

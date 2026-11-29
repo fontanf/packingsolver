@@ -98,6 +98,7 @@ int main(int argc, char *argv[])
             ("use-column-generation,", po::value<bool>(), "enable column-generation")
             ("use-dichotomic-search,", po::value<bool>(), "enable dichotomic search")
             ("use-milp-assignment,", po::value<bool>(), "enable MILP assignment algorithm")
+            ("use-multiplicity-enumeration,", po::value<bool>(), "enable multiplicity enumeration algorithm")
             ("sequential-value-correction-number-of-iterations,", po::value<Counter>(), "set sequential value correction number of iterations")
             ("sequential-value-correction-restrict-bin-types,", po::value<bool>(), "")
             ("sequential-value-correction-scarce-item-types-profit-factor-exponent,", po::value<double>(), "")
@@ -215,6 +216,8 @@ int main(int argc, char *argv[])
             parameters.use_dichotomic_search = vm["use-dichotomic-search"].as<bool>();
         if (vm.count("use-milp-assignment"))
             parameters.use_milp_assignment = vm["use-milp-assignment"].as<bool>();
+        if (vm.count("use-multiplicity-enumeration"))
+            parameters.use_multiplicity_enumeration = vm["use-multiplicity-enumeration"].as<bool>();
 
         if (vm.count("sequential-value-correction-restrict-bin-types"))
             parameters.sequential_value_correction_restrict_bin_types = vm["sequential-value-correction-restrict-bin-types"].as<bool>();
