@@ -114,7 +114,7 @@ The nodes are explored by increasing discrepancy, then by increasing sum of the 
 Automatic selection
 -------------------
 
-For onedimensional, it is always run for the :code:`variable-sized-bin-packing-cutting-cost` objective when it applies: it replaces the column generation, and runs alongside the other algorithms. With over-production, it is the only algorithm run: the other algorithms (and the reduction of the instance) assume that every copy is packed.
+For onedimensional, it is always run for the :code:`variable-sized-bin-packing-cutting-cost` objective when it applies: it replaces the column generation, and runs alongside the other algorithms. With over-production, it is the only algorithm run, with the :ref:`multiplicity enumeration <internals_onedimensional_multiplicity_enumeration>` when it applies: the other algorithms (and the reduction of the instance) assume that every copy is packed.
 
 It can be forced with :code:`--use-column-generation 1` (CLI) or :code:`use_column_generation` (Python). The branching on the number of copies of the patterns can be disabled with :code:`--column-generation-pattern-branching 0`, to fix columns instead, and the tie-break by the pattern cost paid can be selected with :code:`--column-generation-pattern-branching-tie-break-setup-paid 1`.
 

@@ -758,6 +758,95 @@ TEST(OneDimensional, VariableSizedBinPackingCuttingCostSequentialValueCorrection
     EXPECT_DOUBLE_EQ(solution.cutting_cost(), 2 * 10 + 3);
 }
 
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostMultiplicityEnumeration)
+{
+    // Bins of length 10, of cost 1 and pattern cost 10, 4 copies of an item
+    // type of length 6, 4 copies of an item type of length 4 and 2 copies of
+    // an item type of length 5. The optimal solution has 5 bins and 2
+    // patterns: 4 bins {6, 4} and 1 bin {5, 5}, cutting cost 5 + 20. A single
+    // pattern isn't possible.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_cost(bin_type_id, 1);
+    instance_builder.set_bin_type_pattern_cost(bin_type_id, 10);
+    instance_builder.set_bin_type_copies(bin_type_id, -1);
+    packingsolver::ItemTypeId item_type_a = instance_builder.add_item_type(6);
+    instance_builder.set_item_type_copies(item_type_a, 4);
+    packingsolver::ItemTypeId item_type_b = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_b, 4);
+    packingsolver::ItemTypeId item_type_c = instance_builder.add_item_type(5);
+    instance_builder.set_item_type_copies(item_type_c, 2);
+    const Instance instance = instance_builder.build();
+
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    parameters.use_multiplicity_enumeration = true;
+    const Output output = optimize(instance, parameters);
+    const Solution& solution = output.solution_pool.best();
+    ASSERT_TRUE(solution.feasible());
+    EXPECT_EQ(solution.number_of_bins(), 5);
+    EXPECT_EQ(solution.number_of_different_bins(), 2);
+    EXPECT_DOUBLE_EQ(solution.cutting_cost(), 5 + 20);
+    EXPECT_DOUBLE_EQ(output.cutting_cost_bound, 5 + 20);
+    EXPECT_TRUE(output.is_proven_optimal());
+}
+
+/**
+ * Instance 'fiber13b' of the 'Fiber' set, with a roll length of 5180 and
+ * over-production allowed (Guimarães and Poldi, 2026): 28 rolls and 4
+ * patterns are optimal.
+ */
+Instance build_fiber13b_5180_over_production()
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(5180);
+    instance_builder.set_bin_type_cost(bin_type_id, 1);
+    instance_builder.set_bin_type_pattern_cost(bin_type_id, 0.01);
+    instance_builder.set_bin_type_copies(bin_type_id, -1);
+    std::vector<std::tuple<packingsolver::Length, packingsolver::ItemPos, packingsolver::ItemPos>> item_types = {
+        {500, 12, 4}, {510, 12, 4}, {520, 11, 4}, {530, 13, 6}, {600, 10, 4},
+        {660, 19, 13}, {1000, 115, 111}, {1050, 8, 5}, {1100, 7, 4}};
+    for (const auto& item_type: item_types) {
+        packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(std::get<0>(item_type));
+        instance_builder.set_item_type_copies(item_type_id, std::get<1>(item_type));
+        instance_builder.set_item_type_copies_min(item_type_id, std::get<2>(item_type));
+    }
+    return instance_builder.build();
+}
+
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostMultiplicityEnumerationOverProduction)
+{
+    const Instance instance = build_fiber13b_5180_over_production();
+
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    parameters.use_multiplicity_enumeration = true;
+    const Output output = optimize(instance, parameters);
+    const Solution& solution = output.solution_pool.best();
+    ASSERT_TRUE(solution.feasible());
+    EXPECT_EQ(solution.number_of_bins(), 28);
+    EXPECT_EQ(solution.number_of_different_bins(), 4);
+    EXPECT_NEAR(solution.cutting_cost(), 28.04, 1e-9);
+    EXPECT_TRUE(output.is_proven_optimal());
+}
+
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostOverProductionAutomaticSelection)
+{
+    // The automatic selection runs the column generation with pattern costs
+    // and the multiplicity enumeration, which proves the optimality.
+    const Instance instance = build_fiber13b_5180_over_production();
+
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    const Output output = optimize(instance, parameters);
+    const Solution& solution = output.solution_pool.best();
+    ASSERT_TRUE(solution.feasible());
+    EXPECT_NEAR(solution.cutting_cost(), 28.04, 1e-9);
+    EXPECT_TRUE(output.is_proven_optimal());
+}
+
 TEST(OneDimensional, GroupIdenticalBinsItemsOrder)
 {
     // Two bins with the same items in a different order: they are given the

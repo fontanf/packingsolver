@@ -6,6 +6,7 @@
 #include "onedimensional/solution_builder.hpp"
 #include "onedimensional/tree_search.hpp"
 #include "onedimensional/milp_assignment.hpp"
+#include "onedimensional/multiplicity_enumeration.hpp"
 #include "onedimensional/dual_feasible_functions.hpp"
 #include "onedimensional/dynamic_programming.hpp"
 #include "onedimensional/trivial_bound.hpp"
@@ -550,6 +551,32 @@ void optimize_milp_assignment(
     milp_assignment(instance, ma_parameters, lower_bound);
 }
 
+void optimize_multiplicity_enumeration(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    MultiplicityEnumerationParameters me_parameters;
+    me_parameters.verbosity_level = 0;
+    me_parameters.timer = parameters.timer;
+    me_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    // Lower bound on the number of bins from the linear relaxation of the
+    // cutting stock problem.
+    me_parameters.number_of_bins_lower_bound
+        = column_generation_patterns_number_of_bins_lower_bound<Instance, InstanceBuilder, Solution, onedimensional::Output>(
+                instance,
+                column_generation_patterns_pricing_function(parameters),
+                me_parameters.timer,
+                parameters.linear_programming_solver_name);
+    me_parameters.new_solution_callback = [&algorithm_formatter](
+            const onedimensional::Output& ps_output)
+    {
+        update_solution_with_grouped_bins(algorithm_formatter, ps_output.solution_pool.best(), "ME " + ps_output.solution_pool.best_label());
+        algorithm_formatter.update_bounds(ps_output);
+    };
+    multiplicity_enumeration(instance, me_parameters);
+}
+
 /**
  * Prove the instance infeasible if an item type doesn't fit in any bin type:
  * with every objective but 'Knapsack', every item must be packed.
@@ -595,8 +622,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     // Over-production allowed ('copies_min' < 'copies', see
     // 'has_optional_item_copies'): the other algorithms (reduction, bounds,
     // heuristics) assume that every copy is packed, so only the column
-    // generation with pattern costs, whose demand rows have both bounds, is
-    // run.
+    // generation with pattern costs, whose demand rows have both bounds, and
+    // the multiplicity enumeration are run.
     bool optional_item_copies = has_optional_item_copies(instance);
     if (optional_item_copies
             && !column_generation_patterns_applies(instance)) {
@@ -736,6 +763,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     bool use_dichotomic_search = parameters.use_dichotomic_search;
     bool use_column_generation = parameters.use_column_generation;
     bool use_milp_assignment = parameters.use_milp_assignment;
+    bool use_multiplicity_enumeration = parameters.use_multiplicity_enumeration
+        && multiplicity_enumeration_applies(instance);
     // In 'Exact' mode, with constraints other than the lengths, the bounds of
     // the other algorithms are weak, so the automatic selection also runs the
     // MILP assignment to prove optimality, if it models all the constraints
@@ -746,14 +775,19 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         && has_extra_constraints(instance)
         && milp_assignment_models_all_constraints(instance);
     if (optional_item_copies) {
-        // Only the column generation with pattern costs supports the
-        // over-production.
+        // Only the column generation with pattern costs and the multiplicity
+        // enumeration support the over-production.
         use_tree_search = false;
         use_sequential_single_knapsack = false;
         use_sequential_value_correction = false;
         use_dichotomic_search = false;
         use_milp_assignment = false;
-        use_column_generation = true;
+        // Automatic selection.
+        if (!use_column_generation
+                && !use_multiplicity_enumeration) {
+            use_column_generation = true;
+            use_multiplicity_enumeration = multiplicity_enumeration_applies(instance);
+        }
     } else if (instance.number_of_bins() <= 1) {
         use_sequential_single_knapsack = false;
         use_sequential_value_correction = false;
@@ -886,7 +920,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                 && !use_sequential_value_correction
                 && !use_dichotomic_search
                 && !use_column_generation
-                && !use_milp_assignment) {
+                && !use_milp_assignment
+                && !use_multiplicity_enumeration) {
             if (use_milp_assignment_for_extra_constraints)
                 use_milp_assignment = true;
             if (mean_item_type_copies(instance)
@@ -918,6 +953,10 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
             // few patterns (see 'optimize_column_generation_patterns').
             if (column_generation_patterns_applies(instance))
                 use_column_generation = true;
+            // The multiplicity enumeration finds the solutions with few
+            // patterns, and proves their optimality.
+            if (multiplicity_enumeration_applies(instance))
+                use_multiplicity_enumeration = true;
         }
     }
 
@@ -1049,6 +1088,19 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     *context.first,
                     *context.second,
                     milp_assignment_lower_bound);
+        });
+    }
+    // Multiplicity enumeration.
+    if (use_multiplicity_enumeration) {
+        exception_ptr_list.push_front(std::exception_ptr());
+        std::exception_ptr& exception_ptr = exception_ptr_list.front();
+        auto context = task_context();
+        tasks.push_back([&exception_ptr, &instance, context]() {
+            wrapper<decltype(&optimize_multiplicity_enumeration), optimize_multiplicity_enumeration>(
+                    exception_ptr,
+                    instance,
+                    *context.first,
+                    *context.second);
         });
     }
     run(tasks, algorithm_formatter, parameters);
