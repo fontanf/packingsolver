@@ -380,6 +380,34 @@ def test_variable_sized_bin_packing_with_leftovers():
     assert not output.is_proven_optimal()
 
 
+def test_variable_sized_bin_packing_cutting_cost():
+    instance_builder = pso.InstanceBuilder()
+    instance_builder.set_objective(pso.Objective.VariableSizedBinPackingCuttingCost)
+    instance_builder.add_bin_type(10, cost=10, pattern_cost=3, copies=3)
+    instance_builder.add_item_type(5, copies=2)
+    instance_builder.add_item_type(5, copies=2)
+    instance = instance_builder.build()
+    assert instance.bin_type(0).has_explicit_cost
+    assert instance.bin_type(0).pattern_cost == 3
+    output = pso.optimize(
+            instance,
+            quiet_parameters(optimization_mode=pso.OptimizationMode.NotAnytimeSequential))
+    assert output.solution.feasible()
+    assert output.solution.number_of_bins() == 2
+    assert output.solution.pattern_cost() == 3 * output.solution.number_of_different_bins()
+    assert output.solution.cutting_cost() == pytest.approx(
+            20 + 3 * output.solution.number_of_different_bins())
+
+
+def test_variable_sized_bin_packing_cutting_cost_requires_explicit_costs():
+    instance_builder = pso.InstanceBuilder()
+    instance_builder.set_objective(pso.Objective.VariableSizedBinPackingCuttingCost)
+    instance_builder.add_bin_type(10, pattern_cost=3)
+    instance_builder.add_item_type(5)
+    with pytest.raises(ValueError):
+        instance_builder.build()
+
+
 def test_resources():
     instance_builder = pso.InstanceBuilder()
     instance_builder.set_objective(pso.Objective.BinPacking)

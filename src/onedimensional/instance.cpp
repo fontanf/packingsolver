@@ -316,6 +316,7 @@ void Instance::write_csv(
         "ID,"
         "X,"
         "COST,"
+        "PATTERN_COST,"
         "COPIES,"
         "COPIES_MIN,"
         "MAXIMUM_WEIGHT" << std::endl;
@@ -327,6 +328,7 @@ void Instance::write_csv(
             << bin_type_id << ","
             << bin_type.length << ","
             << bin_type.cost << ","
+            << bin_type.pattern_cost << ","
             << bin_type.copies << ","
             << bin_type.copies_min << ","
             << bin_type.maximum_weight << std::endl;
@@ -386,6 +388,8 @@ void Instance::write_json(
         nlohmann::json json_bin_type;
         json_bin_type["length"] = bin_type.length;
         json_bin_type["cost"] = bin_type.cost;
+        if (bin_type.pattern_cost != 0)
+            json_bin_type["pattern_cost"] = bin_type.pattern_cost;
         json_bin_type["copies"] = bin_type.copies;
         json_bin_type["copies_min"] = bin_type.copies_min;
         if (bin_type.maximum_weight != std::numeric_limits<Weight>::infinity())

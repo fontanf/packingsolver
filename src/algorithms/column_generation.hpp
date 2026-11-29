@@ -1820,6 +1820,14 @@ Output column_generation(
             (cgslds_output.bound == std::numeric_limits<double>::infinity());
         if (bound_proves_infeasible) {
             algorithm_formatter.update_is_proven_infeasible();
+        } else if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
+            // The bound on the cost of the bins gives a bound on the cutting
+            // cost.
+            double multiplier_cost = largest_power_of_two_lesser_or_equal(instance.largest_bin_cost());
+            algorithm_formatter.update_cutting_cost_bound(
+                    variable_sized_bin_packing_cutting_cost_bound(
+                        instance,
+                        cgslds_output.bound * multiplier_cost));
         } else if (is_variable_sized_bin_packing(instance.objective())) {
             double multiplier_cost = largest_power_of_two_lesser_or_equal(instance.largest_bin_cost());
             algorithm_formatter.update_variable_sized_bin_packing_bound(

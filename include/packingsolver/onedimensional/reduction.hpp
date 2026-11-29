@@ -39,8 +39,9 @@ struct ReductionParameters: optimizationtools::Parameters
 
     /**
      * Enable/disable merging identical item types (gates
-     * 'Reduction::merge_identical_items'). Runs for any objective - see
-     * 'Reduction''s class-level doc comment.
+     * 'Reduction::merge_identical_items'). Runs for any objective except
+     * 'VariableSizedBinPackingCuttingCost' - see 'Reduction''s class-level
+     * doc comment.
      */
     bool merge_identical_items = true;
 
@@ -135,7 +136,10 @@ struct ReductionParameters: optimizationtools::Parameters
  * - Merging identical item types (see 'merge_identical_items'): a merged
  *   item type's copies stay fully visible and independently placed in the
  *   reduced instance (nothing is hidden from the downstream solve), so this
- *   runs for *any* objective, as long as its own per-pair check (length,
+ *   runs for any objective except 'VariableSizedBinPackingCuttingCost' (its
+ *   unreduction distributes the copies of a merged item type among its
+ *   original item types regardless of the patterns, which may split a
+ *   pattern into several ones), as long as its own per-pair check (length,
  *   plus every property that could make two items behave differently:
  *   weight, nesting length, maximum stackability, maximum weight after,
  *   eligibility, resource consumption schedule, mandatory-vs-optional

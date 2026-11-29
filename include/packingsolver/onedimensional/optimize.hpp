@@ -30,6 +30,16 @@ struct Output: packingsolver::Output<Instance, Solution>
     /** Variable-sized bin packing bound. */
     Profit variable_sized_bin_packing_bound = 0;
 
+    /**
+     * Bound on the cutting cost of the solutions, for the
+     * 'VariableSizedBinPackingCuttingCost' objective. For this objective,
+     * the algorithms which compute a bound on the cost of the bins update
+     * this bound instead of 'variable_sized_bin_packing_bound' (see
+     * 'variable_sized_bin_packing_cutting_cost_bound' in
+     * 'algorithms/common.hpp').
+     */
+    Profit cutting_cost_bound = 0;
+
     /** True if the instance has been proven infeasible. */
     bool is_proven_infeasible = false;
 
@@ -68,6 +78,11 @@ struct Output: packingsolver::Output<Instance, Solution>
         case Objective::VariableSizedBinPackingWithLeftovers:
             // There is no bound on the value of the leftovers.
             return false;
+        case Objective::VariableSizedBinPackingCuttingCost:
+            return solution_pool.best().feasible()
+                && !strictly_lesser_cost(
+                        cutting_cost_bound,
+                        solution_pool.best().cutting_cost());
         case Objective::Feasibility:
             return solution_pool.best().feasible();
         default:
@@ -97,9 +112,14 @@ struct Output: packingsolver::Output<Instance, Solution>
             if (output.bin_packing_bound > bin_packing_bound)
                 bin_packing_bound = output.bin_packing_bound;
             break;
-        case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers:
+        case Objective::VariableSizedBinPacking:
+        case Objective::VariableSizedBinPackingWithLeftovers:
             if (output.variable_sized_bin_packing_bound > variable_sized_bin_packing_bound)
                 variable_sized_bin_packing_bound = output.variable_sized_bin_packing_bound;
+            break;
+        case Objective::VariableSizedBinPackingCuttingCost:
+            if (output.cutting_cost_bound > cutting_cost_bound)
+                cutting_cost_bound = output.cutting_cost_bound;
             break;
         default:
             break;
@@ -112,6 +132,8 @@ struct Output: packingsolver::Output<Instance, Solution>
         json["KnapsackBound"] = knapsack_bound;
         json["BinPackingBound"] = bin_packing_bound;
         json["VariableSizedBinPackingBound"] = variable_sized_bin_packing_bound;
+        if (solution_pool.best().instance().objective() == Objective::VariableSizedBinPackingCuttingCost)
+            json["VariableSizedBinPackingCuttingCostBound"] = cutting_cost_bound;
         json["IsProvenInfeasible"] = is_proven_infeasible;
         return json;
     }
@@ -130,6 +152,9 @@ struct Output: packingsolver::Output<Instance, Solution>
             break;
         case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers:
             write_bound(os, width, solution_pool.best().cost(), variable_sized_bin_packing_bound);
+            break;
+        case Objective::VariableSizedBinPackingCuttingCost:
+            write_bound(os, width, solution_pool.best().cutting_cost(), cutting_cost_bound);
             break;
         case Objective::Feasibility:
             break;

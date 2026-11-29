@@ -119,6 +119,19 @@ void trivial_bound_impl(
     }
 
     if (is_variable_sized_bin_packing(instance.objective())) {
+        // Bound on the cost of the bins; for the
+        // 'VariableSizedBinPackingCuttingCost' objective, it gives a bound on
+        // the cutting cost.
+        auto update_bound = [&instance, &algorithm_formatter](Profit cost)
+        {
+            if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
+                algorithm_formatter.update_cutting_cost_bound(
+                        variable_sized_bin_packing_cutting_cost_bound(instance, cost));
+            } else {
+                algorithm_formatter.update_variable_sized_bin_packing_bound(cost);
+            }
+        };
+
         // Same bin-selection knapsack as the one solved by the dichotomic
         // search (see 'algorithms/dichotomic_search.hpp'), but solved once
         // at zero waste instead of iteratively: a real solution can never
@@ -162,7 +175,7 @@ void trivial_bound_impl(
         if (kp_capacity <= 0) {
             // No bin can be left unused: they are all needed just to cover
             // the item lengths.
-            algorithm_formatter.update_variable_sized_bin_packing_bound(total_cost);
+            update_bound(total_cost);
             return;
         }
 
@@ -202,8 +215,7 @@ void trivial_bound_impl(
 
         // The knapsack bound rather than the best solution, since the
         // knapsack may not have been solved to optimality.
-        algorithm_formatter.update_variable_sized_bin_packing_bound(
-                total_cost - kp_output.knapsack_bound);
+        update_bound(total_cost - kp_output.knapsack_bound);
         return;
     }
 }

@@ -2,6 +2,7 @@
 
 #include "packingsolver/onedimensional/algorithm_formatter.hpp"
 #include "packingsolver/onedimensional/instance_builder.hpp"
+#include "packingsolver/onedimensional/post_process.hpp"
 #include "onedimensional/solution_builder.hpp"
 #include "onedimensional/tree_search.hpp"
 #include "onedimensional/milp_assignment.hpp"
@@ -19,6 +20,28 @@ using namespace packingsolver::onedimensional;
 
 namespace
 {
+
+/**
+ * Report a solution found by an algorithm which may return identical bins
+ * separately (one bin at a time, for example).
+ *
+ * For the 'VariableSizedBinPackingCuttingCost' objective, each different bin
+ * of a solution is a pattern (see 'Solution::pattern_cost'): the identical
+ * bins are grouped before the solution is reported. For the other objectives,
+ * the solution is reported unchanged.
+ */
+void update_solution_with_grouped_bins(
+        AlgorithmFormatter& algorithm_formatter,
+        const Solution& solution,
+        const std::string& s)
+{
+    if (solution.instance().objective() != Objective::VariableSizedBinPackingCuttingCost) {
+        algorithm_formatter.update_solution(solution, s);
+        return;
+    }
+    GroupIdenticalBinsOutput gib_output = group_identical_bins(solution);
+    algorithm_formatter.update_solution(gib_output.solution_pool.best(), s);
+}
 
 /**
  * Return true iff the instance has constraints other than the lengths: item
@@ -121,7 +144,7 @@ void optimize_dynamic_programming(
     dp_parameters.new_solution_callback = [&algorithm_formatter](
             const onedimensional::Output& dp_output)
     {
-        algorithm_formatter.update_solution(dp_output.solution_pool.best(), "DP " + dp_output.solution_pool.best_label());
+        update_solution_with_grouped_bins(algorithm_formatter, dp_output.solution_pool.best(), "DP " + dp_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(dp_output);
     };
     dynamic_programming(instance, dp_parameters);
@@ -143,7 +166,7 @@ void optimize_tree_search(
     ts_parameters.new_solution_callback = [&algorithm_formatter](
             const onedimensional::Output& ts_output)
     {
-        algorithm_formatter.update_solution(ts_output.solution_pool.best(), "TS " + ts_output.solution_pool.best_label());
+        update_solution_with_grouped_bins(algorithm_formatter, ts_output.solution_pool.best(), "TS " + ts_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ts_output);
     };
     tree_search(instance, ts_parameters);
@@ -319,7 +342,7 @@ void optimize_dichotomic_search(
                 std::stringstream ss;
                 ss << "DS q " << queue_size
                     << " w " << psds_output.waste_percentage;
-                algorithm_formatter.update_solution(psds_output.solution_pool.best(), ss.str());
+                update_solution_with_grouped_bins(algorithm_formatter, psds_output.solution_pool.best(), ss.str());
             };
         auto ds_output = dichotomic_search<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(instance, bpp_solve, ds_parameters);
 
@@ -409,7 +432,7 @@ void optimize_column_generation(
     cg_parameters.new_solution_callback = [&algorithm_formatter](
             const onedimensional::Output& ps_output)
     {
-        algorithm_formatter.update_solution(ps_output.solution_pool.best(), "CG " + ps_output.solution_pool.best_label());
+        update_solution_with_grouped_bins(algorithm_formatter, ps_output.solution_pool.best(), "CG " + ps_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ps_output);
     };
     column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(
@@ -433,7 +456,7 @@ void optimize_milp_assignment(
     ma_parameters.new_solution_callback = [&algorithm_formatter](
             const onedimensional::Output& ps_output)
     {
-        algorithm_formatter.update_solution(ps_output.solution_pool.best(), "MA " + ps_output.solution_pool.best_label());
+        update_solution_with_grouped_bins(algorithm_formatter, ps_output.solution_pool.best(), "MA " + ps_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ps_output);
     };
     milp_assignment(instance, ma_parameters, lower_bound);
@@ -525,7 +548,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         auto report_reduced_output = [&reduction, &algorithm_formatter](
                 const onedimensional::Output& reduced_output)
             {
-                algorithm_formatter.update_solution(
+                update_solution_with_grouped_bins(
+                        algorithm_formatter,
                         reduction.unreduce_solution(reduced_output.solution_pool.best()),
                         reduced_output.solution_pool.best_label());
                 onedimensional::Output translated_output(reduced_output);

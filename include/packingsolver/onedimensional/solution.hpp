@@ -172,6 +172,25 @@ public:
      */
     inline Profit net_cost() const { return net_cost_; }
 
+    /**
+     * Get the cost of the patterns of the solution, for the
+     * 'VariableSizedBinPackingCuttingCost' objective: the sum, over the
+     * different bins of the solution (see 'number_of_different_bins'), of the
+     * pattern cost of their bin type.
+     *
+     * Each different bin is a pattern: identical bins stored separately are
+     * charged separately. Grouping them is the responsibility of the
+     * algorithms (see 'group_identical_bins').
+     */
+    inline Profit pattern_cost() const { return pattern_cost_; }
+
+    /**
+     * Get the cutting cost of the solution, for the
+     * 'VariableSizedBinPackingCuttingCost' objective: the cost of its bins plus
+     * the cost of its patterns (see 'pattern_cost').
+     */
+    inline Profit cutting_cost() const { return bin_cost_ + pattern_cost_; }
+
     /** Get the length of the solution. */
     inline Volume length() const { return length_; }
 
@@ -283,6 +302,9 @@ private:
 
     /** Net cost of the solution. */
     Profit net_cost_ = 0;
+
+    /** Cost of the patterns of the solution (see 'pattern_cost'). */
+    Profit pattern_cost_ = 0;
 
     /** Number of copies of each bin type in the solution. */
     std::vector<BinPos> bin_copies_;

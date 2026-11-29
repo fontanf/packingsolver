@@ -53,6 +53,28 @@ void InstanceBuilder::set_bin_type_cost(
 
     BinType& bin_type = instance_.bin_types_[bin_type_id];
     bin_type.cost = (cost == -1)? bin_type.length: cost;
+    bin_type.has_explicit_cost = (cost != -1);
+}
+
+void InstanceBuilder::set_bin_type_pattern_cost(
+        BinTypeId bin_type_id,
+        Profit pattern_cost)
+{
+    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'bin_type_id'; "
+                "bin_type_id: " + std::to_string(bin_type_id) + "; "
+                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
+    }
+    if (!(pattern_cost >= 0)) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "bin 'pattern_cost' must be >= 0; "
+                "pattern_cost: " + std::to_string(pattern_cost) + ".");
+    }
+
+    instance_.bin_types_[bin_type_id].pattern_cost = pattern_cost;
 }
 
 void InstanceBuilder::set_bin_type_maximum_weight(
@@ -191,6 +213,8 @@ BinTypeId InstanceBuilder::add_bin_type_from_original_instance(
         orig_to_sub_bin_type_ids_.resize(original_bin_type_id + 1, -1);
     orig_to_sub_bin_type_ids_[original_bin_type_id] = bin_type_id;
     set_bin_type_cost(bin_type_id, bin_type.cost);
+    instance_.bin_types_[bin_type_id].has_explicit_cost = bin_type.has_explicit_cost;
+    set_bin_type_pattern_cost(bin_type_id, bin_type.pattern_cost);
     set_bin_type_copies(bin_type_id, bin_type.copies);
     set_bin_type_copies_min(bin_type_id, bin_type.copies_min);
     set_bin_type_maximum_weight(
@@ -318,6 +342,7 @@ void InstanceBuilder::set_bin_types_unweighted()
             bin_type_id < instance_.number_of_bin_types();
             ++bin_type_id) {
         instance_.bin_types_[bin_type_id].cost = instance_.bin_types_[bin_type_id].length;
+        instance_.bin_types_[bin_type_id].has_explicit_cost = false;
     }
 }
 
@@ -692,6 +717,7 @@ void InstanceBuilder::read_bin_types(
 
         Length x = -1;
         Profit cost = -1;
+        Profit pattern_cost = 0;
         BinPos copies = 1;
         BinPos copies_min = 0;
         Weight maximum_weight = std::numeric_limits<Weight>::infinity();
@@ -701,6 +727,8 @@ void InstanceBuilder::read_bin_types(
                 x = (Length)std::stol(line[i]);
             } else if (labels[i] == "COST") {
                 cost = (Profit)std::stod(line[i]);
+            } else if (labels[i] == "PATTERN_COST") {
+                pattern_cost = (Profit)std::stod(line[i]);
             } else if (labels[i] == "COPIES") {
                 copies = (BinPos)std::stol(line[i]);
             } else if (labels[i] == "COPIES_MIN") {
@@ -717,6 +745,7 @@ void InstanceBuilder::read_bin_types(
 
         BinTypeId bin_type_id = add_bin_type(x);
         set_bin_type_cost(bin_type_id, cost);
+        set_bin_type_pattern_cost(bin_type_id, pattern_cost);
         set_bin_type_copies(bin_type_id, copies);
         set_bin_type_copies_min(bin_type_id, copies_min);
         set_bin_type_maximum_weight(
@@ -852,6 +881,8 @@ void InstanceBuilder::read(
         BinTypeId bin_type_id = add_bin_type(length);
         if (json_bin_type.contains("cost"))
             set_bin_type_cost(bin_type_id, json_bin_type["cost"]);
+        if (json_bin_type.contains("pattern_cost"))
+            set_bin_type_pattern_cost(bin_type_id, json_bin_type["pattern_cost"]);
         if (json_bin_type.contains("copies"))
             set_bin_type_copies(bin_type_id, json_bin_type["copies"]);
         if (json_bin_type.contains("copies_min"))
@@ -980,6 +1011,23 @@ void InstanceBuilder::resolve_item_types_unlimited_copies()
 
 Instance InstanceBuilder::build()
 {
+    // The pattern costs of the 'VariableSizedBinPackingCuttingCost' objective
+    // are only comparable to bin costs set by the user: the default cost of a
+    // bin type, its length, would make the trade-off meaningless.
+    if (instance_.objective() == Objective::VariableSizedBinPackingCuttingCost) {
+        for (BinTypeId bin_type_id = 0;
+                bin_type_id < (BinTypeId)instance_.bin_types_.size();
+                ++bin_type_id) {
+            if (!instance_.bin_types_[bin_type_id].has_explicit_cost) {
+                throw std::invalid_argument(
+                        FUNC_SIGNATURE + ": "
+                        "the cost of every bin type must be set explicitly "
+                        "for the objective 'VariableSizedBinPackingCuttingCost'; "
+                        "bin_type_id: " + std::to_string(bin_type_id) + ".");
+            }
+        }
+    }
+
     // Compute the tolerances of the resources which haven't been set (see
     // 'Resource::tolerance').
     for (BinType& bin_type: instance_.bin_types_)

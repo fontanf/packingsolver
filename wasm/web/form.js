@@ -29,7 +29,11 @@ export function detailsNumber(key, label, placeholder, options = {}) {
 // Objectives optimized as variable-sized bin packing: the bin types have a
 // cost and a minimum number of copies.
 export const VARIABLE_SIZED_BIN_PACKING_OBJECTIVES = [
-    "variable-sized-bin-packing", "variable-sized-bin-packing-with-leftovers"];
+    "variable-sized-bin-packing", "variable-sized-bin-packing-with-leftovers",
+    "variable-sized-bin-packing-cutting-cost"];
+
+// Objectives for which each distinct pattern of the bins has a cost.
+export const PATTERN_COST_OBJECTIVES = ["variable-sized-bin-packing-cutting-cost"];
 
 // Objectives for which the leftovers of the bins are valued.
 export const LEFTOVER_OBJECTIVES = [
@@ -113,6 +117,10 @@ export function binColumns(problemType) {
         // The cost of the bins only matters for variable-sized bin packing.
         {...numberColumn(["cost", "Cost"], "", true), objectives: VARIABLE_SIZED_BIN_PACKING_OBJECTIVES},
     ];
+    // The cost of each distinct pattern cut from the bins.
+    if (problemType === "onedimensional")
+        columns.push({...numberColumn(["pattern_cost", "Pattern cost"], "", true), placeholder: "0",
+            objectives: PATTERN_COST_OBJECTIVES});
     if (WEIGHTS.includes(problemType))
         columns.push({...numberColumn(["maximum_weight", "Maximum weight"], "", true), placeholder: "none"});
     if (problemType === "rectangleguillotine") {
@@ -451,6 +459,9 @@ export const OBJECTIVES = [
     ["variable-sized-bin-packing", "Variable-sized bin packing: minimize the cost of the bins"],
     ["variable-sized-bin-packing-with-leftovers",
         "Variable-sized bin packing with leftovers: minimize the cost of the bins minus the value of their leftovers"],
+    ["variable-sized-bin-packing-cutting-cost",
+        "Variable-sized bin packing with cutting costs: minimize the cost of the bins plus the cost of their distinct patterns",
+        ["onedimensional"]],
     ["bin-packing-cutting-cost", "Bin packing with cutting costs: minimize the cost of the cuts",
         ["rectangleguillotine"]],
     ["open-dimension-x", "Open dimension X: minimize the length",
@@ -808,6 +819,7 @@ const OBJECTIVE_SPELLINGS = Object.fromEntries([
     ["knapsack", "Knapsack", "KP"],
     ["variable-sized-bin-packing", "VariableSizedBinPacking", "VBPP"],
     ["variable-sized-bin-packing-with-leftovers", "VariableSizedBinPackingWithLeftovers", "VBPPL"],
+    ["variable-sized-bin-packing-cutting-cost", "VariableSizedBinPackingCuttingCost", "VBPPCC"],
     ["bin-packing-cutting-cost", "BinPackingCuttingCost", "BPPCC"],
 ].flatMap((spellings) => spellings.map((spelling) => [spelling, spellings[0]])));
 

@@ -319,6 +319,22 @@ void AlgorithmFormatter::update_bin_packing_bound(
     mutex_.unlock();
 }
 
+void AlgorithmFormatter::update_cutting_cost_bound(
+        Profit cutting_cost)
+{
+    mutex_.lock();
+    if (cutting_cost > output_.cutting_cost_bound) {
+        output_.cutting_cost_bound = cutting_cost;
+        if (parameters_.write_json_output)
+            output_.json["IntermediaryOutputs"].push_back(output_.to_json());
+        parameters_.new_solution_callback(output_);
+
+        if (output_.is_proven_optimal())
+            end_ = true;
+    }
+    mutex_.unlock();
+}
+
 void AlgorithmFormatter::update_variable_sized_bin_packing_bound(
         Profit cost)
 {

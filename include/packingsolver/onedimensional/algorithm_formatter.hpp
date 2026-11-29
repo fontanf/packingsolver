@@ -56,6 +56,14 @@ public:
     void update_bin_packing_bound(
             BinPos number_of_bins);
 
+    /**
+     * Update the bound on the cutting cost, for the
+     * 'VariableSizedBinPackingCuttingCost' objective (see
+     * 'Output::cutting_cost_bound').
+     */
+    void update_cutting_cost_bound(
+            Profit cutting_cost);
+
     /** Update the bin packing bound. */
     void update_variable_sized_bin_packing_bound(
             Profit cost);
