@@ -11,6 +11,7 @@ target_sources(PackingSolver_onedimensional PRIVATE
     dynamic_programming.cpp
     knapsack_with_leftovers.cpp
     milp_assignment.cpp
+    multiplicity_enumeration.cpp
     post_process.cpp
     reduction.cpp
     tree_search.cpp

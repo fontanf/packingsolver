@@ -114,9 +114,11 @@ The cost of every bin type must be set explicitly: the default cost of a bin, it
 
 The cutting cost of a solution is given in the field ``CuttingCost`` of the output, and its number of patterns in the field ``NumberOfDifferentBins``.
 
-**Over-production.** An item type can have a minimum number of copies (``copies_min``) smaller than its number of copies (``copies``): between ``copies_min`` and ``copies`` copies are cut. Cutting a few more copies than needed often saves patterns. Only the column generation supports it.
+**Over-production.** An item type can have a minimum number of copies (``copies_min``) smaller than its number of copies (``copies``): between ``copies_min`` and ``copies`` copies are cut. Cutting a few more copies than needed often saves patterns. Only the column generation and the multiplicity enumeration support it.
 
 The solutions are found by the algorithms of the :code:`variable-sized-bin-packing` objective; the identical bins of their solutions are grouped into patterns.
+
+With a single bin type, the :ref:`multiplicity enumeration <internals_onedimensional_multiplicity_enumeration>` targets the solutions with few patterns. It considers the pairs (number of bins, number of patterns) by increasing cutting cost. For each pair, it enumerates the numbers of copies of the patterns, and for each of them, solves a small integer linear program with HiGHS to find the patterns. The first feasible pair gives an optimal solution, and each pair proven infeasible raises the lower bound.
 
 Open-dimension
 --------------

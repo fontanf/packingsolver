@@ -63,6 +63,20 @@ See :doc:`the detailed description <onedimensional/milp_assignment>`.
 
    onedimensional/milp_assignment
 
+Multiplicity enumeration
+------------------------
+
+This algorithm solves the :code:`variable-sized-bin-packing-cutting-cost` objective with a single bin type.
+
+It considers the pairs (number of bins, number of patterns) by increasing cutting cost. For each pair, it enumerates the numbers of bins cut with each pattern, and for each of them that satisfies necessary conditions, solves a small integer linear program with HiGHS to find the patterns. The first feasible pair gives an optimal solution, and each pair proven infeasible raises the bound.
+
+See :doc:`the detailed description <onedimensional/multiplicity_enumeration>`.
+
+.. toctree::
+   :hidden:
+
+   onedimensional/multiplicity_enumeration
+
 Dual feasible functions
 -----------------------
 
