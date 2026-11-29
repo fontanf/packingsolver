@@ -102,6 +102,8 @@ int main(int argc, char *argv[])
             ("sequential-value-correction-restrict-bin-types,", po::value<bool>(), "")
             ("sequential-value-correction-scarce-item-types-profit-factor-exponent,", po::value<double>(), "")
             ("column-generation-subproblem-tree-search-queue-size,", po::value<NodeId>(), "set column generation subproblem queue size")
+            ("column-generation-pattern-branching,", po::value<bool>(), "with pattern costs, branch on the number of copies of the patterns")
+            ("column-generation-pattern-branching-tie-break-setup-paid,", po::value<bool>(), "with pattern costs, break branching ties by the setup paid")
             ("dynamic-programming-subset-sum-maximum-size,", po::value<Counter>(), "set the maximum size of the dynamic programming of subset sum problems")
             ("dynamic-programming-knapsack-maximum-number-of-states,", po::value<Counter>(), "set the maximum number of states of the dynamic programming of knapsack problems")
             ("not-anytime-tree-search-queue-size,", po::value<Counter>(), "")
@@ -221,6 +223,10 @@ int main(int argc, char *argv[])
             parameters.sequential_value_correction_scarce_item_types_profit_factor_exponent = vm["sequential-value-correction-scarce-item-types-profit-factor-exponent"].as<double>();
         if (vm.count("column-generation-subproblem-tree-search-queue-size"))
             parameters.column_generation_subproblem_tree_search_queue_size = vm["column-generation-subproblem-tree-search-queue-size"].as<NodeId>();
+        if (vm.count("column-generation-pattern-branching"))
+            parameters.column_generation_pattern_branching = vm["column-generation-pattern-branching"].as<bool>();
+        if (vm.count("column-generation-pattern-branching-tie-break-setup-paid"))
+            parameters.column_generation_pattern_branching_tie_break_setup_paid = vm["column-generation-pattern-branching-tie-break-setup-paid"].as<bool>();
         if (vm.count("dynamic-programming-subset-sum-maximum-size"))
             parameters.dynamic_programming_subset_sum_maximum_size = vm["dynamic-programming-subset-sum-maximum-size"].as<Counter>();
         if (vm.count("dynamic-programming-knapsack-maximum-number-of-states"))

@@ -1071,15 +1071,20 @@ Instance InstanceBuilder::build()
                     "'copies_min' (" + std::to_string(item_type.copies_min) + ") "
                     "> 'copies' (" + std::to_string(item_type.copies) + ").");
         }
-        // Every item must be packed, except with the 'Knapsack' objective.
+        // Every item must be packed, except with the 'Knapsack' objective,
+        // and with the 'VariableSizedBinPackingCuttingCost' objective, for
+        // which the copies beyond 'copies_min' are an allowed
+        // over-production.
         if (instance_.objective() != Objective::Knapsack
+                && instance_.objective() != Objective::VariableSizedBinPackingCuttingCost
                 && item_type.copies_min != item_type.copies) {
             throw std::invalid_argument(
                     FUNC_SIGNATURE + ": "
                     "item type " + std::to_string(item_type_id) + " has "
                     "'copies_min' (" + std::to_string(item_type.copies_min) + ") "
                     "!= 'copies' (" + std::to_string(item_type.copies) + "), "
-                    "which is only allowed with the 'Knapsack' objective.");
+                    "which is only allowed with the 'Knapsack' and "
+                    "'VariableSizedBinPackingCuttingCost' objectives.");
         }
         // Update number_of_items_.
         instance_.number_of_items_ += item_type.copies;

@@ -626,20 +626,108 @@ TEST(OneDimensional, VariableSizedBinPackingCuttingCostPatterns)
     EXPECT_FALSE(mixed_solution < split_solution);
     EXPECT_TRUE(separate_solution < mixed_solution);
 
-    // The algorithms of the 'VariableSizedBinPacking' objective use 2 bins;
-    // the identical bins of their solutions are grouped, and each different
-    // bin is charged a pattern. The bound is the cost of 2 bins plus a
-    // pattern.
+    // The optimal solution: two copies of a bin {a, b}, the cost of 2 bins
+    // and one pattern; the column generation with pattern costs proves it
+    // optimal.
     OptimizeParameters parameters;
     parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     const Output output = optimize(instance, parameters);
     const Solution& solution = output.solution_pool.best();
     ASSERT_TRUE(solution.feasible());
     EXPECT_EQ(solution.number_of_bins(), 2);
-    EXPECT_DOUBLE_EQ(
-            solution.cutting_cost(),
-            2 * 10 + 3 * solution.number_of_different_bins());
+    EXPECT_EQ(solution.number_of_different_bins(), 1);
+    EXPECT_DOUBLE_EQ(solution.cutting_cost(), 2 * 10 + 3);
     EXPECT_DOUBLE_EQ(output.cutting_cost_bound, 2 * 10 + 3);
+    EXPECT_TRUE(output.is_proven_optimal());
+}
+
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostColumnGeneration)
+{
+    // Bins of length 10, of cost 1 and pattern cost 10, 6 copies of an item
+    // type of length 4 and 6 copies of an item type of length 6. Without
+    // pattern costs, 6 bins {4, 6} are optimal (cost 6). With a large pattern
+    // cost, a single pattern is still optimal: 6 copies of a bin {4, 6},
+    // cutting cost 6 + 10. A solution with two patterns, for example 3 bins
+    // {4, 4} and 6 bins {6}, costs 9 + 20.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_cost(bin_type_id, 1);
+    instance_builder.set_bin_type_pattern_cost(bin_type_id, 10);
+    instance_builder.set_bin_type_copies(bin_type_id, -1);
+    packingsolver::ItemTypeId item_type_a = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_a, 6);
+    packingsolver::ItemTypeId item_type_b = instance_builder.add_item_type(6);
+    instance_builder.set_item_type_copies(item_type_b, 6);
+    const Instance instance = instance_builder.build();
+
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    parameters.use_column_generation = true;
+    const Output output = optimize(instance, parameters);
+    const Solution& solution = output.solution_pool.best();
+    ASSERT_TRUE(solution.feasible());
+    EXPECT_EQ(solution.number_of_bins(), 6);
+    EXPECT_EQ(solution.number_of_different_bins(), 1);
+    EXPECT_DOUBLE_EQ(solution.cutting_cost(), 6 + 10);
+    EXPECT_DOUBLE_EQ(output.cutting_cost_bound, 6 + 10);
+    EXPECT_TRUE(output.is_proven_optimal());
+}
+
+/**
+ * Bins of length 10, of cost 1 and pattern cost 10, between 2 and 3 copies of
+ * an item type of length 4 and 2 copies of an item type of length 6. With
+ * exactly 3 copies of the first item type, the best solution has 3 bins and
+ * 2 patterns (2 bins {4, 6} and 1 bin {4}), cutting cost 3 + 20. With the
+ * over-production allowed, only 2 copies of it are cut: 2 bins {4, 6}, a
+ * single pattern, cutting cost 2 + 10.
+ */
+Instance build_over_production_instance()
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_cost(bin_type_id, 1);
+    instance_builder.set_bin_type_pattern_cost(bin_type_id, 10);
+    instance_builder.set_bin_type_copies(bin_type_id, -1);
+    packingsolver::ItemTypeId item_type_a = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_a, 3);
+    instance_builder.set_item_type_copies_min(item_type_a, 2);
+    packingsolver::ItemTypeId item_type_b = instance_builder.add_item_type(6);
+    instance_builder.set_item_type_copies(item_type_b, 2);
+    return instance_builder.build();
+}
+
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostOverProduction)
+{
+    const Instance instance = build_over_production_instance();
+
+    // The automatic selection runs the column generation with pattern costs.
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    const Output output = optimize(instance, parameters);
+    const Solution& solution = output.solution_pool.best();
+    ASSERT_TRUE(solution.feasible());
+    EXPECT_EQ(solution.number_of_bins(), 2);
+    EXPECT_EQ(solution.number_of_different_bins(), 1);
+    EXPECT_EQ(solution.item_copies(0), 2);
+    EXPECT_DOUBLE_EQ(solution.cutting_cost(), 2 + 10);
+    EXPECT_DOUBLE_EQ(output.cutting_cost_bound, 2 + 10);
+    EXPECT_TRUE(output.is_proven_optimal());
+}
+
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostOverProductionOtherObjective)
+{
+    // Over-production is only allowed for the
+    // 'VariableSizedBinPackingCuttingCost' objective (and the knapsack).
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPacking);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_cost(bin_type_id, 1);
+    packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_id, 3);
+    instance_builder.set_item_type_copies_min(item_type_id, 2);
+    EXPECT_THROW(instance_builder.build(), std::invalid_argument);
 }
 
 TEST(OneDimensional, VariableSizedBinPackingCuttingCostSequentialValueCorrection)

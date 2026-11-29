@@ -70,6 +70,7 @@ The variations by objective and problem type:
 
 * :code:`bin-packing` and :code:`bin-packing-with-leftovers`: with few copies, the tree search is run together with the sequential single knapsack algorithm (if many items fit in a bin) or with the sequential value correction and the column generation (otherwise). For onedimensional, the tree search is skipped when the instance has no constraint other than the lengths: its sub-problems are then solved by dynamic programming, and the tree search wouldn't find better solutions. The column generation doesn't support the :code:`bin-packing-with-leftovers` objective with several bin types;
 * :code:`variable-sized-bin-packing`: the :ref:`dichotomic search <internals_generic_algorithms_dichotomic_search>` is also used with several bin types, as illustrated below;
+* :code:`variable-sized-bin-packing-cutting-cost`: the algorithms of the :code:`variable-sized-bin-packing` objective are selected, and the :ref:`column generation with pattern costs <internals_generic_algorithms_column_generation_patterns>` replaces the column generation and is always run; with over-production, it is the only algorithm run;
 * the algorithms which don't support an objective or a feature of the instance are removed from the selection.
 
 .. image:: ../img/algorithm_selection_variable_sized_bin_packing.svg
