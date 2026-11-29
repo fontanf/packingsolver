@@ -302,6 +302,9 @@ struct OneDimensionalOptimizeTestParams
      * negative, the default one.
      */
     packingsolver::Counter dynamic_programming_subset_sum_maximum_size = -1;
+
+    /** If 'true', the solution must be proven optimal. */
+    bool proven_optimal = false;
 };
 
 inline std::ostream& operator<<(std::ostream& os, const OneDimensionalOptimizeTestParams& test_params)
@@ -361,9 +364,17 @@ TEST_P(OneDimensionalOptimizeTest, OneDimensionalOptimize)
                     solution.profit_with_leftovers(),
                     output.knapsack_bound));
         break;
+    case packingsolver::Objective::VariableSizedBinPackingCuttingCost:
+        EXPECT_FALSE(packingsolver::strictly_lesser_cost(
+                    solution.cutting_cost(),
+                    output.cutting_cost_bound));
+        break;
     default:
         break;
     }
+
+    if (test_params.proven_optimal)
+        EXPECT_TRUE(output.is_proven_optimal());
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -430,6 +441,17 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "tests" / "knapsack_with_leftovers_item_item_minimum_spacing" / "bins.csv",
                 fs::path("data") / "onedimensional" / "tests" / "knapsack_with_leftovers_item_item_minimum_spacing" / "parameters.csv",
                 fs::path("data") / "onedimensional" / "tests" / "knapsack_with_leftovers_item_item_minimum_spacing" / "solution.csv",
+            }, {
+                // Instance 'fiber13b' of the 'Fiber' set, with a roll length
+                // of 5180 and over-production allowed: the automatic
+                // selection runs the column generation and the multiplicity
+                // enumeration, which proves the optimality.
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_fiber13b_5180_over_production" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_fiber13b_5180_over_production" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_fiber13b_5180_over_production" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_fiber13b_5180_over_production" / "solution.csv",
+                -1,
+                true,
             }}));
 
 TEST(OneDimensional, ItemTypeLengthMustBePositive)

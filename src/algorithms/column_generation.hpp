@@ -2159,4 +2159,44 @@ Output column_generation(
     return output;
 }
 
+/**
+ * Lower bound on the number of bins of a solution of an instance with a single
+ * bin type: the linear relaxation of the cutting stock problem, solved by
+ * column generation with the model of the column generation algorithm (see
+ * 'get_model'), which minimizes the cost of the bins, rounded up. Its bound is
+ * valid even if the pricing problems aren't solved to optimality, since it
+ * accounts for their bounds.
+ *
+ * Return 0 if the time limit is reached before the end of the column
+ * generation.
+ */
+template <typename Instance, typename InstanceBuilder, typename Solution, typename Output = packingsolver::Output<Instance, Solution>>
+BinPos column_generation_number_of_bins_lower_bound(
+        const Instance& instance,
+        const ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, Output>& pricing_function,
+        columngenerationsolver::SolverName linear_programming_solver_name,
+        const optimizationtools::Timer& timer)
+{
+    Output cg_output(instance);
+    columngenerationsolver::Model model
+        = get_model<Instance, InstanceBuilder, Solution, Output>(
+                instance,
+                cg_output,
+                pricing_function,
+                false,
+                false);
+    columngenerationsolver::ColumnGenerationParameters cg_parameters;
+    cg_parameters.verbosity_level = 0;
+    cg_parameters.timer = timer;
+    cg_parameters.solver_name = linear_programming_solver_name;
+    columngenerationsolver::ColumnGenerationOutput cgs_output
+        = columngenerationsolver::column_generation(model, cg_parameters);
+    if (!std::isfinite(cgs_output.bound) || timer.needs_to_end())
+        return 0;
+    // The costs are divided by a power of two in the model.
+    double multiplier_cost = largest_power_of_two_lesser_or_equal(instance.largest_bin_cost());
+    return (BinPos)std::ceil(
+            cgs_output.bound * multiplier_cost / instance.bin_type(0).cost - 1e-6);
+}
+
 }
