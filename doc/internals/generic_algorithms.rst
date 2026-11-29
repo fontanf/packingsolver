@@ -56,6 +56,20 @@ See :doc:`the detailed description <generic_algorithms/column_generation>`.
 
    generic_algorithms/column_generation
 
+Column generation with pattern costs
+--------------------------------------
+
+This algorithm solves the :code:`variable-sized-bin-packing-cutting-cost` objective, where each pattern of a solution has a cost.
+
+It is a column generation in which a column is a pattern together with the number of bins cut with it (Vanderbeck, 2000), so that the cost of the patterns is in the cost of the columns. The pricing problems are knapsack problems, one for each interval of numbers of bins, and the limited discrepancy search branches on the number of copies of the patterns. It also gives a bound on the cutting cost.
+
+See :doc:`the detailed description <generic_algorithms/column_generation_patterns>`.
+
+.. toctree::
+   :hidden:
+
+   generic_algorithms/column_generation_patterns
+
 Sequential feasibility
 -------------------------
 
