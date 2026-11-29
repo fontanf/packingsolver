@@ -1,0 +1,48 @@
+{
+    "archives": [
+        {
+            "name": "onedimensional",
+            "url": "https://github.com/fontanf/packingsolver/releases/download/data-onedimensional-v1/onedimensional.tar.xz",
+            "sha256": "6cbec0d1408fabfb2636dddf82be658423320e6aa167c0f8f66cc914a093d267",
+            "directories": [
+                "onedimensional/delorme2016_ai",
+                "onedimensional/delorme2016_ani",
+                "onedimensional/delorme2016_random",
+                "onedimensional/falkenauer1996_t",
+                "onedimensional/falkenauer1996_u",
+                "onedimensional/gschwind2016",
+                "onedimensional/schoenfield2002",
+                "onedimensional/scholl1997_1",
+                "onedimensional/scholl1997_2",
+                "onedimensional/scholl1997_3",
+                "onedimensional/schwerin1997_1",
+                "onedimensional/schwerin1997_2",
+                "onedimensional/umetani2003_fiber",
+                "onedimensional/umetani2006_cutgen",
+                "onedimensional/wascher1996"
+            ]
+        },
+        {
+            "name": "onedimensional_raw",
+            "url": "https://github.com/fontanf/packingsolver/releases/download/data-onedimensional-raw-v1/onedimensional_raw.tar.xz",
+            "sha256": "ca998434bcdf49c2333ea68416372f4e2b7eb5bea7b6d8f27ed6e89214c52828",
+            "directories": [
+                "onedimensional_raw/delorme2016_ai",
+                "onedimensional_raw/delorme2016_ani",
+                "onedimensional_raw/delorme2016_random",
+                "onedimensional_raw/falkenauer1996_t",
+                "onedimensional_raw/falkenauer1996_u",
+                "onedimensional_raw/gschwind2016",
+                "onedimensional_raw/schoenfield2002",
+                "onedimensional_raw/scholl1997_1",
+                "onedimensional_raw/scholl1997_2",
+                "onedimensional_raw/scholl1997_3",
+                "onedimensional_raw/schwerin1997_1",
+                "onedimensional_raw/schwerin1997_2",
+                "onedimensional_raw/umetani2003_fiber",
+                "onedimensional_raw/umetani2006_cutgen",
+                "onedimensional_raw/wascher1996"
+            ]
+        }
+    ]
+}

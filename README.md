@@ -255,6 +255,14 @@ cmake --build build --config Release --parallel
 cmake --install build --config Release --prefix install
 ```
 
+Download the benchmark instances used in the examples below (the unit tests only use the instances of `data/*/tests`, which are in the repository):
+
+```shell
+python3 scripts/download_data.py
+```
+
+Use `--data onedimensional` to download only the one-dimensional instances. They are published as GitHub releases, and the archives are pinned in `data/data.json` (URL and SHA-256 checksum), so each version of the repository downloads the data it has been tested with; `scripts/create_data_archives.py` creates new versions of them. The other instances are still downloaded from Google Drive.
+
 Example (rectangles, guillotine cuts):
 
 ```shell
