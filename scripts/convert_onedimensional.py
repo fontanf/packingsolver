@@ -46,10 +46,43 @@ def convert_bpplib(filename):
     write_dict(items, filename + "_items.csv")
 
 
+def convert_umetani(filename):
+    """Convert the instances of Umetani et al. (fiber and cutgen sets).
+
+    Format: 'L= <stock length>', 'm= <number of item types>', then one line
+    '<length> <demand>' per item type. Lengths may be written as decimals
+    ('164.00') but are integral.
+    """
+    w = words(filename)
+
+    bins = {"X": []}
+    assert next(w) == "L="
+    bins["X"].append(int(float(next(w))))
+    write_dict(bins, filename + "_bins.csv")
+
+    items = {"X": [], "COPIES": []}
+    assert next(w) == "m="
+    number_of_item_types = int(next(w))
+    for i in range(0, number_of_item_types):
+        length = float(next(w))
+        assert length == int(length)
+        items["X"].append(int(length))
+        items["COPIES"].append(int(next(w)))
+    write_dict(items, filename + "_items.csv")
+
+
 ###############################################################################
 
 
 if __name__ == "__main__":
+
+    fiber_dir = os.path.join("data", "onedimensional_raw", "umetani2003_fiber")
+    for f in sorted(os.listdir(fiber_dir)):
+        convert_umetani(f"umetani2003_fiber/{f}")
+
+    for t in range(1, 19):
+        for i in range(1, 101):
+            convert_umetani(f"umetani2006_cutgen/type{t:02}/TEST{i}")
 
     for f in ["falkenauer1996_t/Falkenauer_t" + n + "_" + str(i).zfill(2) + ".txt"
               for n in ['60', '120', '249', '501']
