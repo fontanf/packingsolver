@@ -399,6 +399,12 @@ bool Reduction::items_mergeable(
 
     if (item_type_1.length != item_type_2.length)
         return false;
+    // For 'VariableSizedBinPackingCuttingCost', each different bin is a
+    // pattern: when unreducing a solution, the copies of a merged item type
+    // would be distributed among its original item types regardless of the
+    // patterns, which may split a pattern into several ones.
+    if (original_instance_->objective() == Objective::VariableSizedBinPackingCuttingCost)
+        return false;
     if (item_type_1.weight != item_type_2.weight
             || item_type_1.nesting_length != item_type_2.nesting_length
             || item_type_1.maximum_stackability != item_type_2.maximum_stackability

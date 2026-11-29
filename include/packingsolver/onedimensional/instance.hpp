@@ -156,6 +156,22 @@ struct BinType
     /** Cost of the bin type. */
     Profit cost;
 
+    /**
+     * 'true' iff the cost of the bin type has been set explicitly; otherwise,
+     * it defaults to the length of the bin type.
+     *
+     * Required for the 'VariableSizedBinPackingCuttingCost' objective, for
+     * which a default cost wouldn't be comparable to the pattern costs.
+     */
+    bool has_explicit_cost = false;
+
+    /**
+     * Cost of each pattern cut from this bin type, for the
+     * 'VariableSizedBinPackingCuttingCost' objective (see
+     * 'Solution::pattern_cost').
+     */
+    Profit pattern_cost = 0;
+
     /** Maximum number of copies of the bin type. */
     BinPos copies;
 

@@ -90,10 +90,22 @@ public:
     BinTypeId add_bin_type(
             Length length);
 
-    /** Set the cost of a bin type. */
+    /**
+     * Set the cost of a bin type.
+     *
+     * '-1' resets it to its default, the length of the bin type.
+     */
     void set_bin_type_cost(
             BinTypeId bin_type_id,
             Profit cost);
+
+    /**
+     * Set the cost of each pattern cut from a bin type, for the
+     * 'VariableSizedBinPackingCuttingCost' objective.
+     */
+    void set_bin_type_pattern_cost(
+            BinTypeId bin_type_id,
+            Profit pattern_cost);
 
     /** Set the maximum weight of a bin type. */
     void set_bin_type_maximum_weight(

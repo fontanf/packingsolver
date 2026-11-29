@@ -39,6 +39,8 @@ void bind_onedimensional(nb::module_& m)
     nb::class_<BinType>(m, "BinType")
         .def_ro("length", &BinType::length)
         .def_ro("cost", &BinType::cost)
+        .def_ro("has_explicit_cost", &BinType::has_explicit_cost)
+        .def_ro("pattern_cost", &BinType::pattern_cost)
         .def_ro("copies", &BinType::copies)
         .def_ro("copies_min", &BinType::copies_min)
         .def_ro("maximum_weight", &BinType::maximum_weight)
@@ -129,6 +131,7 @@ void bind_onedimensional(nb::module_& m)
                     InstanceBuilder& instance_builder,
                     Length length,
                     std::optional<Profit> cost,
+                    std::optional<Profit> pattern_cost,
                     std::optional<Weight> maximum_weight,
                     std::optional<std::vector<EligibilityId>> eligibility_ids,
                     std::optional<BinPos> copies,
@@ -137,6 +140,8 @@ void bind_onedimensional(nb::module_& m)
                     BinTypeId bin_type_id = instance_builder.add_bin_type(length);
                     if (cost.has_value())
                         instance_builder.set_bin_type_cost(bin_type_id, *cost);
+                    if (pattern_cost.has_value())
+                        instance_builder.set_bin_type_pattern_cost(bin_type_id, *pattern_cost);
                     if (maximum_weight.has_value())
                         instance_builder.set_bin_type_maximum_weight(bin_type_id, *maximum_weight);
                     if (eligibility_ids.has_value())
@@ -151,6 +156,7 @@ void bind_onedimensional(nb::module_& m)
                 nb::arg("length"),
                 nb::kw_only(),
                 nb::arg("cost") = nb::none(),
+                nb::arg("pattern_cost") = nb::none(),
                 nb::arg("maximum_weight") = nb::none(),
                 nb::arg("eligibility_ids") = nb::none(),
                 nb::arg("copies") = nb::none(),
@@ -158,6 +164,8 @@ void bind_onedimensional(nb::module_& m)
                 "Add a bin type and return its id.\n\n"
                 "Keyword arguments (left to their default when omitted):\n"
                 "- cost: the cost of the bin type.\n"
+                "- pattern_cost: the cost of each distinct pattern cut from the bin type\n"
+                "  ('VariableSizedBinPackingCuttingCost' objective).\n"
                 "- maximum_weight: the maximum weight of the bin type.\n"
                 "- eligibility_ids: a list of eligibility ids added to the bin type.\n"
                 "- copies: the number of copies of the bin type.\n"
@@ -284,6 +292,8 @@ void bind_onedimensional(nb::module_& m)
                 nb::arg("bin_type_id"))
         .def("cost", &Solution::cost)
         .def("net_cost", &Solution::net_cost)
+        .def("pattern_cost", &Solution::pattern_cost)
+        .def("cutting_cost", &Solution::cutting_cost)
         .def("number_of_items", &Solution::number_of_items)
         .def("item_copies",
                 [](const Solution& solution, ItemTypeId item_type_id) {
@@ -353,6 +363,7 @@ void bind_onedimensional(nb::module_& m)
     def_output_field(output, "knapsack_bound", &onedimensional::Output::knapsack_bound);
     def_output_field(output, "bin_packing_bound", &onedimensional::Output::bin_packing_bound);
     def_output_field(output, "variable_sized_bin_packing_bound", &onedimensional::Output::variable_sized_bin_packing_bound);
+    def_output_field(output, "cutting_cost_bound", &onedimensional::Output::cutting_cost_bound);
     def_output_field(output, "is_proven_infeasible", &onedimensional::Output::is_proven_infeasible);
 
     m.def("optimize",

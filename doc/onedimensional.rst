@@ -22,6 +22,7 @@ Features:
   * Bin packing with leftovers
   * Variable-sized bin packing
   * Variable-sized bin packing with leftovers
+  * Variable-sized bin packing with cutting costs (a cost per pattern)
 
 * Nesting length between consecutive items
 
@@ -59,7 +60,7 @@ An instance is a JSON object with the following fields:
    * - Field
      - Description
    * - ``objective``
-     - **Mandatory**. One of ``knapsack``, ``bin-packing``, ``bin-packing-with-leftovers``, ``variable-sized-bin-packing``, ``variable-sized-bin-packing-with-leftovers``; see :ref:`objectives` and, for the leftovers, :ref:`leftovers-onedimensional`
+     - **Mandatory**. One of ``knapsack``, ``bin-packing``, ``bin-packing-with-leftovers``, ``variable-sized-bin-packing``, ``variable-sized-bin-packing-with-leftovers``, ``variable-sized-bin-packing-cutting-cost``; see :ref:`objectives` and, for the leftovers, :ref:`leftovers-onedimensional`
    * - ``bin_packing_goal``
      - For the ``bin-packing`` objective, the search stops as soon as a solution reaches this number of bins. Default: none
    * - ``knapsack_goal``
@@ -88,7 +89,9 @@ A **bin type** has the following fields:
    * - ``copies_min``
      - The minimum number of copies of the bin type to use, for the variable-sized bin packing objective. Default: ``0``
    * - ``cost``
-     - The cost of a bin of this type, for the variable-sized bin packing objective. Default: the length of the bin
+     - The cost of a bin of this type, for the variable-sized bin packing objectives. Default: the length of the bin; **mandatory** for the ``variable-sized-bin-packing-cutting-cost`` objective
+   * - ``pattern_cost``
+     - The cost of each pattern cut from this bin type, for the ``variable-sized-bin-packing-cutting-cost`` objective (see :ref:`objectives`). Default: ``0``
    * - ``maximum_weight``
      - See :ref:`onedimensional-maximum-weight`. Default: no limit
    * - ``eligibility_ids``
@@ -107,7 +110,7 @@ An **item type** has the following fields:
    * - ``copies``
      - The number of copies of the item type. Default: ``1``; ``-1`` for an unlimited number of copies (knapsack objective only)
    * - ``copies_min``
-     - The minimum number of copies of the item type to pack, for the knapsack objective. Default: ``0``
+     - The minimum number of copies of the item type to pack, for the knapsack objective. Default: ``0`` for the knapsack objective, ``copies`` otherwise
    * - ``profit``
      - The profit of an item of this type, for the knapsack objective. Default: the length of the item
    * - ``nesting_length``

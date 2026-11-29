@@ -103,6 +103,19 @@ The bin types are the same as in the previous examples, with fewer items, and no
 
 .. example-tabs:: rectangle/objective_variable_sized_bin_packing_with_leftovers
 
+Variable-sized bin packing with cutting costs
+---------------------------------------------
+
+The :code:`variable-sized-bin-packing-cutting-cost` objective accounts for the setups of the cutting machine: each distinct **pattern** has a cost. It is available for the :ref:`one-dimensional<onedimensional>` problem type.
+
+Each different bin of a solution, that is, a bin type with the items cut from it and its number of copies, is a pattern: all its copies share a single setup. The objective is to minimize the **cutting cost** of the solution: the cost of the bins which are used, plus, for each pattern, the pattern cost of its bin type (``pattern_cost``). As for the variable-sized bin packing objective, there is no constraint in the order bins are used.
+
+The cost of every bin type must be set explicitly: the default cost of a bin, its space, isn't comparable to the pattern costs.
+
+The cutting cost of a solution is given in the field ``CuttingCost`` of the output, and its number of patterns in the field ``NumberOfDifferentBins``.
+
+The solutions are found by the algorithms of the :code:`variable-sized-bin-packing` objective; the identical bins of their solutions are grouped into patterns.
+
 Open-dimension
 --------------
 

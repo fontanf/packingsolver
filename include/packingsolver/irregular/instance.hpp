@@ -208,6 +208,13 @@ struct BinType
     /** Cost of the bin type. */
     Profit cost;
 
+    /**
+     * Cost of each pattern cut from this bin type, for the
+     * 'VariableSizedBinPackingCuttingCost' objective. Not supported yet by
+     * this problem type: always 0.
+     */
+    Profit pattern_cost = 0;
+
     /** Maximum number of copies of the bin type. */
     BinPos copies;
 

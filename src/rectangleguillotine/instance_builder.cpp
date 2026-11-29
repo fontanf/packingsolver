@@ -1571,6 +1571,13 @@ void InstanceBuilder::resolve_item_types_unlimited_copies()
 
 Instance InstanceBuilder::build()
 {
+    if (instance_.objective() == Objective::VariableSizedBinPackingCuttingCost) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "the objective 'VariableSizedBinPackingCuttingCost' is not "
+                "available for the problem type 'rectangleguillotine'.");
+    }
+
     // Check the cutting-cost count here, for the readers and the API alike,
     // so that an instance written with 'Instance::write' can be read back.
     // It only applies to the 'BinPackingCuttingCost' objective and to a

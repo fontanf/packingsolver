@@ -1,5 +1,6 @@
 #include "packingsolver/onedimensional/instance_builder.hpp"
 #include "packingsolver/onedimensional/optimize.hpp"
+#include "packingsolver/onedimensional/post_process.hpp"
 #include "onedimensional/solution_builder.hpp"
 
 #include <gtest/gtest.h>
@@ -521,6 +522,210 @@ TEST(OneDimensional, VariableSizedBinPackingWithLeftoversNesting)
     EXPECT_EQ(solution.bin(0).leftover_value, 310 * 310);
     // 500 - 500 / 500 * 310^2 / 500.
     EXPECT_DOUBLE_EQ(solution.net_cost(), 500 - 310.0 * 310.0 / 500);
+}
+
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostExplicitCost)
+{
+    // The cost of every bin type must be set explicitly.
+    {
+        InstanceBuilder instance_builder;
+        instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+        instance_builder.add_bin_type(10);
+        instance_builder.add_item_type(5);
+        EXPECT_THROW(instance_builder.build(), std::invalid_argument);
+    }
+    {
+        InstanceBuilder instance_builder;
+        instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+        packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+        instance_builder.set_bin_type_cost(bin_type_id, 10);
+        // Resetting the costs to the lengths makes them implicit again.
+        instance_builder.set_bin_types_unweighted();
+        instance_builder.add_item_type(5);
+        EXPECT_THROW(instance_builder.build(), std::invalid_argument);
+    }
+    {
+        InstanceBuilder instance_builder;
+        instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+        packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+        instance_builder.set_bin_type_cost(bin_type_id, 10);
+        instance_builder.set_bin_type_pattern_cost(bin_type_id, 3);
+        instance_builder.add_item_type(5);
+        const Instance instance = instance_builder.build();
+        EXPECT_TRUE(instance.bin_type(bin_type_id).has_explicit_cost);
+        EXPECT_EQ(instance.bin_type(bin_type_id).pattern_cost, 3);
+    }
+    // Not required for the other objectives.
+    {
+        InstanceBuilder instance_builder;
+        instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPacking);
+        packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+        instance_builder.add_item_type(5);
+        const Instance instance = instance_builder.build();
+        EXPECT_FALSE(instance.bin_type(bin_type_id).has_explicit_cost);
+    }
+}
+
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostPatterns)
+{
+    // Bins of length 10, of cost 10 and pattern cost 3, and 2 copies of two
+    // item types of length 5.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_cost(bin_type_id, 10);
+    instance_builder.set_bin_type_pattern_cost(bin_type_id, 3);
+    instance_builder.set_bin_type_copies(bin_type_id, 3);
+    packingsolver::ItemTypeId item_type_a = instance_builder.add_item_type(5);
+    instance_builder.set_item_type_copies(item_type_a, 2);
+    packingsolver::ItemTypeId item_type_b = instance_builder.add_item_type(5);
+    instance_builder.set_item_type_copies(item_type_b, 2);
+    const Instance instance = instance_builder.build();
+
+    // Two copies of a bin {a, b}: a single pattern.
+    SolutionBuilder mixed_solution_builder(instance);
+    mixed_solution_builder.add_bin(bin_type_id, 2);
+    mixed_solution_builder.add_item(0, item_type_a);
+    mixed_solution_builder.add_item(0, item_type_b);
+    const Solution mixed_solution = mixed_solution_builder.build();
+    ASSERT_TRUE(mixed_solution.feasible());
+    EXPECT_EQ(mixed_solution.number_of_bins(), 2);
+    EXPECT_EQ(mixed_solution.number_of_different_bins(), 1);
+    EXPECT_DOUBLE_EQ(mixed_solution.pattern_cost(), 3);
+    EXPECT_DOUBLE_EQ(mixed_solution.cutting_cost(), 2 * 10 + 3);
+
+    // The same bins stored separately: each different bin is a pattern, even
+    // if they are identical.
+    SolutionBuilder separate_solution_builder(instance);
+    separate_solution_builder.add_bin(bin_type_id, 1);
+    separate_solution_builder.add_item(0, item_type_a);
+    separate_solution_builder.add_item(0, item_type_b);
+    separate_solution_builder.add_bin(bin_type_id, 1);
+    separate_solution_builder.add_item(1, item_type_a);
+    separate_solution_builder.add_item(1, item_type_b);
+    const Solution separate_solution = separate_solution_builder.build();
+    ASSERT_TRUE(separate_solution.feasible());
+    EXPECT_EQ(separate_solution.number_of_different_bins(), 2);
+    EXPECT_DOUBLE_EQ(separate_solution.cutting_cost(), 2 * 10 + 2 * 3);
+
+    // Two bins {a, a} and {b, b}: two patterns.
+    SolutionBuilder split_solution_builder(instance);
+    split_solution_builder.add_bin(bin_type_id, 1);
+    split_solution_builder.add_item(0, item_type_a);
+    split_solution_builder.add_item(0, item_type_a);
+    split_solution_builder.add_bin(bin_type_id, 1);
+    split_solution_builder.add_item(1, item_type_b);
+    split_solution_builder.add_item(1, item_type_b);
+    const Solution split_solution = split_solution_builder.build();
+    ASSERT_TRUE(split_solution.feasible());
+    EXPECT_EQ(split_solution.number_of_different_bins(), 2);
+    EXPECT_DOUBLE_EQ(split_solution.cutting_cost(), 2 * 10 + 2 * 3);
+
+    // Same cost of the bins: the solution with fewer patterns is better.
+    EXPECT_TRUE(split_solution < mixed_solution);
+    EXPECT_FALSE(mixed_solution < split_solution);
+    EXPECT_TRUE(separate_solution < mixed_solution);
+
+    // The algorithms of the 'VariableSizedBinPacking' objective use 2 bins;
+    // the identical bins of their solutions are grouped, and each different
+    // bin is charged a pattern. The bound is the cost of 2 bins plus a
+    // pattern.
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    const Output output = optimize(instance, parameters);
+    const Solution& solution = output.solution_pool.best();
+    ASSERT_TRUE(solution.feasible());
+    EXPECT_EQ(solution.number_of_bins(), 2);
+    EXPECT_DOUBLE_EQ(
+            solution.cutting_cost(),
+            2 * 10 + 3 * solution.number_of_different_bins());
+    EXPECT_DOUBLE_EQ(output.cutting_cost_bound, 2 * 10 + 3);
+}
+
+TEST(OneDimensional, GroupIdenticalBinsItemsOrder)
+{
+    // Two bins with the same items in a different order: they are given the
+    // order of the first one, then grouped.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_cost(bin_type_id, 10);
+    instance_builder.set_bin_type_pattern_cost(bin_type_id, 3);
+    instance_builder.set_bin_type_copies(bin_type_id, 3);
+    packingsolver::ItemTypeId item_type_a = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_a, 3);
+    packingsolver::ItemTypeId item_type_b = instance_builder.add_item_type(6);
+    instance_builder.set_item_type_copies(item_type_b, 3);
+    const Instance instance = instance_builder.build();
+
+    SolutionBuilder solution_builder(instance);
+    solution_builder.add_bin(bin_type_id, 1);
+    solution_builder.add_item(0, item_type_b);
+    solution_builder.add_item(0, item_type_a);
+    solution_builder.add_bin(bin_type_id, 1);
+    solution_builder.add_item(1, item_type_a);
+    solution_builder.add_item(1, item_type_b);
+    solution_builder.add_bin(bin_type_id, 1);
+    solution_builder.add_item(2, item_type_b);
+    solution_builder.add_item(2, item_type_a);
+    const Solution solution = solution_builder.build();
+    ASSERT_TRUE(solution.feasible());
+    EXPECT_EQ(solution.number_of_different_bins(), 3);
+
+    const Solution unified_solution = unify_items_order(solution);
+    ASSERT_TRUE(unified_solution.feasible());
+    EXPECT_EQ(unified_solution.number_of_different_bins(), 3);
+    for (packingsolver::BinPos bin_pos = 0; bin_pos < 3; ++bin_pos)
+        EXPECT_EQ(unified_solution.bin(bin_pos).items, solution.bin(0).items);
+
+    const Solution grouped_solution = group_identical_bins(solution).solution_pool.best();
+    ASSERT_TRUE(grouped_solution.feasible());
+    EXPECT_EQ(grouped_solution.number_of_bins(), 3);
+    EXPECT_EQ(grouped_solution.number_of_different_bins(), 1);
+    EXPECT_EQ(grouped_solution.bin(0).copies, 3);
+    EXPECT_DOUBLE_EQ(grouped_solution.cutting_cost(), 3 * 10 + 3);
+}
+
+TEST(OneDimensional, UnifyItemsOrderFeasibilityCallback)
+{
+    // The feasibility callback requires a bin starting with an item of type
+    // 'a': giving the order of the first bin, starting with 'b', to the
+    // second one would make the solution infeasible, so it is kept unchanged.
+    InstanceBuilder instance_builder;
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_copies(bin_type_id, 2);
+    packingsolver::ItemTypeId item_type_a = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_a, 2);
+    packingsolver::ItemTypeId item_type_b = instance_builder.add_item_type(6);
+    instance_builder.set_item_type_copies(item_type_b, 2);
+    instance_builder.set_feasibility_callback(
+            [item_type_a](const Solution& solution)
+            {
+                packingsolver::FeasibilityCallbackResult result;
+                result.feasible = false;
+                for (packingsolver::BinPos bin_pos = 0; bin_pos < solution.number_of_different_bins(); ++bin_pos) {
+                    const SolutionBin& bin = solution.bin(bin_pos);
+                    if (!bin.items.empty() && bin.items.front().item_type_id == item_type_a)
+                        result.feasible = true;
+                }
+                return result;
+            });
+    const Instance instance = instance_builder.build();
+
+    SolutionBuilder solution_builder(instance);
+    solution_builder.add_bin(bin_type_id, 1);
+    solution_builder.add_item(0, item_type_b);
+    solution_builder.add_item(0, item_type_a);
+    solution_builder.add_bin(bin_type_id, 1);
+    solution_builder.add_item(1, item_type_a);
+    solution_builder.add_item(1, item_type_b);
+    const Solution solution = solution_builder.build();
+    ASSERT_TRUE(solution.feasible());
+
+    const Solution unified_solution = unify_items_order(solution);
+    ASSERT_TRUE(unified_solution.feasible());
+    EXPECT_EQ(unified_solution.bin(0).items, solution.bin(0).items);
+    EXPECT_EQ(unified_solution.bin(1).items, solution.bin(1).items);
 }
 
 TEST(Onedimensional, InstanceBuilderCropBinType)

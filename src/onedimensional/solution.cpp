@@ -140,6 +140,10 @@ void Solution::update_indicators(
             bin_type.cost
             - instance().leftover_refund(bin.bin_type_id, bin.leftover_value));
 
+    // Update the cost of the patterns: each different bin is a pattern (see
+    // 'pattern_cost').
+    pattern_cost_ += bin_type.pattern_cost;
+
     // Check bin type usage order ('BinPacking' objective only): every bin
     // type used before the last used bin type must be used up entirely.
     // Computed once all bins have been added, since it depends on the final
@@ -269,6 +273,9 @@ bool Solution::operator<(const Solution& solution) const
         // The net cost: the cost of the bins minus the refunds of their
         // leftovers (see 'Instance::leftover_refund').
         return strictly_lesser_cost(solution.net_cost(), net_cost());
+    } case Objective::VariableSizedBinPackingCuttingCost: {
+        // The cost of the bins plus the cost of the distinct patterns.
+        return strictly_lesser_cost(solution.cutting_cost(), cutting_cost());
     } default: {
         std::stringstream ss;
         ss << FUNC_SIGNATURE << ": "
@@ -333,6 +340,9 @@ nlohmann::json Solution::to_json() const
         {"BinLength", bin_length()},
         {"BinCost", cost()},
         {"NetCost", net_cost()},
+        {"NumberOfDifferentBins", number_of_different_bins()},
+        {"PatternCost", pattern_cost()},
+        {"CuttingCost", cutting_cost()},
         {"Waste", waste()},
         {"WastePercentage", waste_percentage()},
         {"FullWaste", full_waste()},
@@ -353,6 +363,15 @@ void Solution::format(
             << "Bin length:       " << optimizationtools::Ratio<BinPos>(bin_length(), instance().bin_length()) << std::endl
             << "Bin cost:         " << cost() << std::endl
             << "Net cost:         " << net_cost() << std::endl
+            ;
+        if (instance().objective() == Objective::VariableSizedBinPackingCuttingCost) {
+            os
+                << "Diff. bins:       " << number_of_different_bins() << std::endl
+                << "Pattern cost:     " << pattern_cost() << std::endl
+                << "Cutting cost:     " << cutting_cost() << std::endl
+                ;
+        }
+        os
             << "Waste:            " << waste() << std::endl
             << "Waste (%):        " << 100 * waste_percentage() << std::endl
             << "Full waste:       " << full_waste() << std::endl

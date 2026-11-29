@@ -1267,6 +1267,13 @@ void InstanceBuilder::resolve_item_types_unlimited_copies()
 
 Instance InstanceBuilder::build()
 {
+    if (instance_.objective() == Objective::VariableSizedBinPackingCuttingCost) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "the objective 'VariableSizedBinPackingCuttingCost' is not "
+                "available for the problem type 'boxstacks'.");
+    }
+
     // Unlimited copies of the item types.
     resolve_item_types_unlimited_copies();
 

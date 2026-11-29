@@ -100,6 +100,21 @@ void AlgorithmFormatter::print_header()
                 << std::setw(32) << "-------"
                 << std::endl;
         break;
+    } case Objective::VariableSizedBinPackingCuttingCost: {
+        *os_
+                << std::setw(12) << "Time"
+                << std::setw(14) << "Cutting cost"
+                << std::setw(8) << "# bins"
+                << std::setw(14) << "# diff. bins"
+                << std::setw(32) << "Comment"
+                << std::endl
+                << std::setw(12) << "----"
+                << std::setw(14) << "------------"
+                << std::setw(8) << "------"
+                << std::setw(14) << "------------"
+                << std::setw(32) << "-------"
+                << std::endl;
+        break;
     } default: {
         std::stringstream ss;
         ss << FUNC_SIGNATURE << ": "
@@ -156,6 +171,15 @@ void AlgorithmFormatter::print(
                 << std::setw(14) << output_.solution_pool.best().cost()
                 << std::setw(8) << output_.solution_pool.best().number_of_bins()
                 << std::setw(16) << std::fixed << std::setprecision(2) << 100 * output_.solution_pool.best().full_waste_percentage() << std::defaultfloat << std::setprecision(precision)
+                << std::setw(32) << s
+                << std::endl;
+        break;
+    } case Objective::VariableSizedBinPackingCuttingCost: {
+        *os_
+                << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
+                << std::setw(14) << output_.solution_pool.best().cutting_cost()
+                << std::setw(8) << output_.solution_pool.best().number_of_bins()
+                << std::setw(14) << output_.solution_pool.best().number_of_different_bins()
                 << std::setw(32) << s
                 << std::endl;
         break;
@@ -239,9 +263,33 @@ void AlgorithmFormatter::update_bin_packing_bound(
     mutex_.unlock();
 }
 
+void AlgorithmFormatter::update_cutting_cost_bound(
+        Profit cutting_cost)
+{
+    mutex_.lock();
+    if (cutting_cost > output_.cutting_cost_bound) {
+        output_.cutting_cost_bound = cutting_cost;
+        if (parameters_.write_json_output)
+            output_.json["IntermediaryOutputs"].push_back(output_.to_json());
+        parameters_.new_solution_callback(output_);
+
+        if (output_.is_proven_optimal())
+            end_ = true;
+    }
+    mutex_.unlock();
+}
+
 void AlgorithmFormatter::update_variable_sized_bin_packing_bound(
         Profit cost)
 {
+    // For this objective, the algorithms update the bound on the cutting
+    // cost (see 'variable_sized_bin_packing_cutting_cost_bound').
+    if (instance_.objective() == Objective::VariableSizedBinPackingCuttingCost) {
+        throw std::logic_error(
+                FUNC_SIGNATURE + ": "
+                "use 'update_cutting_cost_bound' for the objective "
+                "'VariableSizedBinPackingCuttingCost'.");
+    }
     mutex_.lock();
     if (cost > output_.variable_sized_bin_packing_bound) {
         output_.variable_sized_bin_packing_bound = cost;
@@ -267,8 +315,12 @@ void AlgorithmFormatter::update_bounds(
     case Objective::BinPacking:
         update_bin_packing_bound(output.bin_packing_bound);
         break;
-    case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers:
+    case Objective::VariableSizedBinPacking:
+    case Objective::VariableSizedBinPackingWithLeftovers:
         update_variable_sized_bin_packing_bound(output.variable_sized_bin_packing_bound);
+        break;
+    case Objective::VariableSizedBinPackingCuttingCost:
+        update_cutting_cost_bound(output.cutting_cost_bound);
         break;
     default:
         break;

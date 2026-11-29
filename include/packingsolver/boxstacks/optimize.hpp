@@ -30,6 +30,12 @@ struct Output: packingsolver::Output<Instance, Solution>
     /** Variable-sized bin packing bound. */
     Profit variable_sized_bin_packing_bound = 0;
 
+    /**
+     * Bound on the cutting cost, for the 'VariableSizedBinPackingCuttingCost'
+     * objective. Not supported yet by this problem type: always 0.
+     */
+    Profit cutting_cost_bound = 0;
+
     /** True if the instance has been proven infeasible. */
     bool is_proven_infeasible = false;
 
