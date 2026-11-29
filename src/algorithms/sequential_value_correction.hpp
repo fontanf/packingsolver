@@ -404,6 +404,9 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         std::vector<std::pair<Solution, Profit>> solutions_cur(
                 instance.number_of_bin_types(),
                 {Solution(instance), 0.0});
+        // With pattern costs, the ratio of the solution of each bin type (see
+        // the multiplicities below).
+        std::vector<double> ratios_cur(instance.number_of_bin_types(), 0.0);
 
         for (;;) {
 
@@ -506,6 +509,7 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                     bin_fixed_copies[fixed_item.item_type_id]++;
 
                 if (is_variable_sized_bin_packing(instance.objective())
+                        && instance.objective() != Objective::VariableSizedBinPackingCuttingCost
                         && solutions_cur[bin_type_id].first.number_of_items() > 0) {
                     // Check if previous solution is still valid.
                     bool valid = true;
@@ -529,142 +533,213 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                     }
                 }
 
-                // Build Knapsack subproblem instance.
-                // Copies = k_orig - k_fixed - k_sol_free + k_i.
-                InstanceBuilder kp_instance_builder = InstanceBuilder();
-                kp_instance_builder.set_objective(Objective::Knapsack);
-                kp_instance_builder.set_parameters(instance.parameters());
-                kp_instance_builder.set_original_instance(instance);
-                BinTypeId kp_bin_type_id = kp_instance_builder.add_bin_type_from_original_instance(bin_type_id);
-                kp_instance_builder.set_bin_type_copies(kp_bin_type_id, 1);
-                kp_instance_builder.set_bin_type_copies_min(kp_bin_type_id, 0);
-                std::vector<ItemTypeId> kp2orig;
-                for (ItemTypeId item_type_id = 0;
-                        item_type_id < instance.number_of_item_types();
-                        ++item_type_id) {
-                    ItemPos copies = instance.item_type(item_type_id).copies
-                        - instance.item_type(item_type_id).copies_fixed
-                        - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id])
-                        + bin_fixed_copies[item_type_id];
-                    if (copies <= 0)
-                        continue;
-                    ItemTypeId kp_item_type_id = kp_instance_builder.add_item_type_from_original_instance(item_type_id);
-                    kp_instance_builder.set_item_type_profit(kp_item_type_id, profits[item_type_id]);
-                    kp_instance_builder.set_item_type_copies(kp_item_type_id, copies);
-                    kp2orig.push_back(item_type_id);
-                }
-                Instance kp_instance = kp_instance_builder.build();
-
-                // Solve Knapsack subproblem instance.
-                auto kp_output = function(kp_instance);
-                if (parameters.timer.needs_to_end())
-                    return output;
-                if (!kp_output.is_proven_optimal())
-                    effort_all_subproblems_proven_optimal = false;
-
-                auto kp_solution = kp_output.solution_pool.best();
-
-                if (kp_solution.number_of_different_bins() == 0) {
-                    solutions_cur[bin_type_id].first = Solution(instance);
-                    solutions_cur[bin_type_id].second = 0;
-                    for (const auto& fixed_item: bin_type.fixed_items)
-                        bin_fixed_copies[fixed_item.item_type_id]--;
-                    continue;
-                }
-
-                // Compute the number of copies of the selected Knapsack solution
-                // to add. Only free items limit number_of_copies; fixed items
-                // are always present in the bin type.
-                BinPos number_of_copies
-                    = instance.bin_type(bin_type_id).copies
-                    - solution.bin_copies(bin_type_id);
-                for (ItemTypeId kp_item_type_id = 0;
-                        kp_item_type_id < kp_instance.number_of_item_types();
-                        ++kp_item_type_id) {
-                    ItemTypeId item_type_id = kp2orig[kp_item_type_id];
-                    ItemPos free_remaining = instance.item_type(item_type_id).copies
-                        - instance.item_type(item_type_id).copies_fixed
-                        - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
-                    ItemPos free_packed = kp_solution.item_copies(kp_item_type_id)
-                        - bin_fixed_copies[item_type_id];
-                    if (free_packed > 0) {
-                        number_of_copies = std::min(
-                                number_of_copies,
-                                (BinPos)(free_remaining / free_packed));
-                    }
-                }
-                if (number_of_copies < 1) {
-                    throw std::logic_error(
-                            FUNC_SIGNATURE + "; "
-                            "number_of_copies: " + std::to_string(number_of_copies) + ".");
-                }
-
-                // If the objective is BinPackingWithLeftovers and this is the
-                // last bin, then we re-optimize it to maximize the leftover
-                // value.
-                if (instance.objective() == Objective::BinPackingWithLeftovers
-                        && solution.number_of_items()
-                        + number_of_copies * kp_solution.number_of_items()
-                        == instance.number_of_items()) {
-
-                    InstanceBuilder bppl_instance_builder;
-                    bppl_instance_builder.set_objective(Objective::BinPackingWithLeftovers);
-                    bppl_instance_builder.set_parameters(instance.parameters());
-                    bppl_instance_builder.set_original_instance(instance);
-                    BinTypeId bppl_bin_type_id = bppl_instance_builder.add_bin_type_from_original_instance(bin_type_id);
-                    bppl_instance_builder.set_bin_type_copies(bppl_bin_type_id, 1);
-                    bppl_instance_builder.set_bin_type_copies_min(bppl_bin_type_id, 0);
-                    for (ItemTypeId item_type_id: kp2orig) {
+                // Multiplicities tried. Without pattern costs, only the
+                // knapsack problem with all the remaining copies is solved.
+                // With pattern costs (objective
+                // 'VariableSizedBinPackingCuttingCost'), a pattern used n
+                // times costs n times the cost of the bin plus the pattern
+                // cost of the bin type, so the patterns which can be used
+                // many times are preferred: the knapsack problem is also
+                // solved with at most 'free_copies / m' copies of each item
+                // type, for m = 2, 4, 8... (see 'ratios_cur').
+                std::vector<BinPos> multiplicities = {1};
+                if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
+                    ItemPos largest_free_copies = 0;
+                    for (ItemTypeId item_type_id = 0;
+                            item_type_id < instance.number_of_item_types();
+                            ++item_type_id) {
                         ItemPos free_copies = instance.item_type(item_type_id).copies
                             - instance.item_type(item_type_id).copies_fixed
                             - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
-                        ItemPos copies = (free_copies / number_of_copies)
-                            + bin_fixed_copies[item_type_id];
-                        ItemTypeId bppl_item_type_id = bppl_instance_builder.add_item_type_from_original_instance(item_type_id);
-                        bppl_instance_builder.set_item_type_profit(bppl_item_type_id, profits[item_type_id]);
-                        bppl_instance_builder.set_item_type_copies(bppl_item_type_id, copies);
+                        largest_free_copies = (std::max)(largest_free_copies, free_copies);
                     }
-                    Instance bppl_instance = bppl_instance_builder.build();
-
-                    auto bppl_output = function(bppl_instance);
-                    if (parameters.timer.needs_to_end())
-                        return output;
-                    if (!bppl_output.is_proven_optimal())
-                        effort_all_subproblems_proven_optimal = false;
-
-                    auto bppl_solution = bppl_output.solution_pool.best();
-
-                    Solution kp_solution_tmp(bppl_instance);
-                    kp_solution_tmp.append_bin(kp_solution, 0, 1);
-                    if (!(bppl_solution < kp_solution_tmp))
-                        kp_solution = bppl_solution;
+                    BinPos maximum_multiplicity = (std::min)(
+                            (BinPos)largest_free_copies,
+                            instance.bin_type(bin_type_id).copies - solution.bin_copies(bin_type_id));
+                    for (BinPos multiplicity = 2;
+                            multiplicity <= maximum_multiplicity;
+                            multiplicity *= 2) {
+                        multiplicities.push_back(multiplicity);
+                    }
+                    ratios_cur[bin_type_id] = 0;
                 }
 
-                Solution kp_solution_orig(instance);
-                kp_solution_orig.append_bin(kp_solution, 0, 1, {bin_type_id}, kp2orig);
-                solutions_cur[bin_type_id].first = kp_solution_orig;
-                solutions_cur[bin_type_id].second = kp_solution.profit();
-                output.all_patterns.push_back(kp_solution_orig);
+                std::vector<ItemPos> previous_copies;
+                for (BinPos multiplicity: multiplicities) {
+                    // Build Knapsack subproblem instance.
+                    // Copies = (k_orig - k_fixed - k_sol_free) / multiplicity + k_i.
+                    std::vector<ItemPos> copies_vector(instance.number_of_item_types(), 0);
+                    for (ItemTypeId item_type_id = 0;
+                            item_type_id < instance.number_of_item_types();
+                            ++item_type_id) {
+                        ItemPos free_copies = instance.item_type(item_type_id).copies
+                            - instance.item_type(item_type_id).copies_fixed
+                            - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
+                        copies_vector[item_type_id] = ((multiplicity == 1)?
+                                free_copies:
+                                (std::max)((ItemPos)0, free_copies) / multiplicity)
+                            + bin_fixed_copies[item_type_id];
+                    }
+                    // Same knapsack problem as for the previous multiplicity.
+                    if (copies_vector == previous_copies)
+                        continue;
+                    previous_copies = copies_vector;
+                    InstanceBuilder kp_instance_builder = InstanceBuilder();
+                    kp_instance_builder.set_objective(Objective::Knapsack);
+                    kp_instance_builder.set_parameters(instance.parameters());
+                    kp_instance_builder.set_original_instance(instance);
+                    BinTypeId kp_bin_type_id = kp_instance_builder.add_bin_type_from_original_instance(bin_type_id);
+                    kp_instance_builder.set_bin_type_copies(kp_bin_type_id, 1);
+                    kp_instance_builder.set_bin_type_copies_min(kp_bin_type_id, 0);
+                    std::vector<ItemTypeId> kp2orig;
+                    for (ItemTypeId item_type_id = 0;
+                            item_type_id < instance.number_of_item_types();
+                            ++item_type_id) {
+                        ItemPos copies = copies_vector[item_type_id];
+                        if (copies <= 0)
+                            continue;
+                        ItemTypeId kp_item_type_id = kp_instance_builder.add_item_type_from_original_instance(item_type_id);
+                        kp_instance_builder.set_item_type_profit(kp_item_type_id, profits[item_type_id]);
+                        kp_instance_builder.set_item_type_copies(kp_item_type_id, copies);
+                        kp2orig.push_back(item_type_id);
+                    }
+                    // No item left for this multiplicity, nor for the larger ones.
+                    if (kp2orig.empty()) {
+                        if (multiplicity == 1) {
+                            solutions_cur[bin_type_id].first = Solution(instance);
+                            solutions_cur[bin_type_id].second = 0;
+                        }
+                        break;
+                    }
+                    Instance kp_instance = kp_instance_builder.build();
 
-                // If the objective is VariableSizedBinPacking and the
-                // current solution is full, check if it is the new best
-                // solution.
-                if (is_variable_sized_bin_packing(instance.objective())
-                        && solution.number_of_items()
-                        + number_of_copies * kp_solution.number_of_items()
-                        == instance.number_of_items()) {
+                    // Solve Knapsack subproblem instance.
+                    auto kp_output = function(kp_instance);
+                    if (parameters.timer.needs_to_end())
+                        return output;
+                    if (!kp_output.is_proven_optimal())
+                        effort_all_subproblems_proven_optimal = false;
 
-                    // Update current solution.
-                    Solution solution_tmp = solution;
-                    solution_tmp.append_bin(
-                            kp_solution_orig,
-                            0,
-                            number_of_copies);
+                    auto kp_solution = kp_output.solution_pool.best();
 
-                    // Update best solution.
-                    std::stringstream ss;
-                    ss << "iteration " << output.number_of_iterations;
-                    algorithm_formatter.update_solution(solution_tmp, ss.str());
+                    if (kp_solution.number_of_different_bins() == 0) {
+                        if (multiplicity == 1) {
+                            solutions_cur[bin_type_id].first = Solution(instance);
+                            solutions_cur[bin_type_id].second = 0;
+                        }
+                        break;
+                    }
+
+                    // Compute the number of copies of the selected Knapsack solution
+                    // to add. Only free items limit number_of_copies; fixed items
+                    // are always present in the bin type.
+                    BinPos number_of_copies
+                        = instance.bin_type(bin_type_id).copies
+                        - solution.bin_copies(bin_type_id);
+                    for (ItemTypeId kp_item_type_id = 0;
+                            kp_item_type_id < kp_instance.number_of_item_types();
+                            ++kp_item_type_id) {
+                        ItemTypeId item_type_id = kp2orig[kp_item_type_id];
+                        ItemPos free_remaining = instance.item_type(item_type_id).copies
+                            - instance.item_type(item_type_id).copies_fixed
+                            - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
+                        ItemPos free_packed = kp_solution.item_copies(kp_item_type_id)
+                            - bin_fixed_copies[item_type_id];
+                        if (free_packed > 0) {
+                            number_of_copies = std::min(
+                                    number_of_copies,
+                                    (BinPos)(free_remaining / free_packed));
+                        }
+                    }
+                    if (number_of_copies < 1) {
+                        throw std::logic_error(
+                                FUNC_SIGNATURE + "; "
+                                "number_of_copies: " + std::to_string(number_of_copies) + ".");
+                    }
+
+                    // If the objective is BinPackingWithLeftovers and this is the
+                    // last bin, then we re-optimize it to maximize the leftover
+                    // value.
+                    if (instance.objective() == Objective::BinPackingWithLeftovers
+                            && solution.number_of_items()
+                            + number_of_copies * kp_solution.number_of_items()
+                            == instance.number_of_items()) {
+
+                        InstanceBuilder bppl_instance_builder;
+                        bppl_instance_builder.set_objective(Objective::BinPackingWithLeftovers);
+                        bppl_instance_builder.set_parameters(instance.parameters());
+                        bppl_instance_builder.set_original_instance(instance);
+                        BinTypeId bppl_bin_type_id = bppl_instance_builder.add_bin_type_from_original_instance(bin_type_id);
+                        bppl_instance_builder.set_bin_type_copies(bppl_bin_type_id, 1);
+                        bppl_instance_builder.set_bin_type_copies_min(bppl_bin_type_id, 0);
+                        for (ItemTypeId item_type_id: kp2orig) {
+                            ItemPos free_copies = instance.item_type(item_type_id).copies
+                                - instance.item_type(item_type_id).copies_fixed
+                                - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
+                            ItemPos copies = (free_copies / number_of_copies)
+                                + bin_fixed_copies[item_type_id];
+                            ItemTypeId bppl_item_type_id = bppl_instance_builder.add_item_type_from_original_instance(item_type_id);
+                            bppl_instance_builder.set_item_type_profit(bppl_item_type_id, profits[item_type_id]);
+                            bppl_instance_builder.set_item_type_copies(bppl_item_type_id, copies);
+                        }
+                        Instance bppl_instance = bppl_instance_builder.build();
+
+                        auto bppl_output = function(bppl_instance);
+                        if (parameters.timer.needs_to_end())
+                            return output;
+                        if (!bppl_output.is_proven_optimal())
+                            effort_all_subproblems_proven_optimal = false;
+
+                        auto bppl_solution = bppl_output.solution_pool.best();
+
+                        Solution kp_solution_tmp(bppl_instance);
+                        kp_solution_tmp.append_bin(kp_solution, 0, 1);
+                        if (!(bppl_solution < kp_solution_tmp))
+                            kp_solution = bppl_solution;
+                    }
+
+                    Solution kp_solution_orig(instance);
+                    kp_solution_orig.append_bin(kp_solution, 0, 1, {bin_type_id}, kp2orig);
+                    output.all_patterns.push_back(kp_solution_orig);
+                    if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
+                        // Ratio of the profit of the pattern to the cost of its
+                        // bin, times the part of the cost of the pattern used
+                        // 'number_of_copies' times which is the cost of its bins.
+                        const auto& bin_type = instance.bin_type(bin_type_id);
+                        double bins_cost = (double)number_of_copies * bin_type.cost;
+                        double ratio = kp_solution.profit() / bin_type.cost
+                            * bins_cost / (bins_cost + bin_type.pattern_cost);
+                        if (ratio > ratios_cur[bin_type_id]) {
+                            ratios_cur[bin_type_id] = ratio;
+                            solutions_cur[bin_type_id].first = kp_solution_orig;
+                            solutions_cur[bin_type_id].second = kp_solution.profit();
+                        }
+                    } else {
+                        solutions_cur[bin_type_id].first = kp_solution_orig;
+                        solutions_cur[bin_type_id].second = kp_solution.profit();
+                    }
+
+                    // If the objective is VariableSizedBinPacking and the
+                    // current solution is full, check if it is the new best
+                    // solution.
+                    if (is_variable_sized_bin_packing(instance.objective())
+                            && solution.number_of_items()
+                            + number_of_copies * kp_solution.number_of_items()
+                            == instance.number_of_items()) {
+
+                        // Update current solution.
+                        Solution solution_tmp = solution;
+                        solution_tmp.append_bin(
+                                kp_solution_orig,
+                                0,
+                                number_of_copies);
+
+                        // Update best solution.
+                        std::stringstream ss;
+                        ss << "iteration " << output.number_of_iterations;
+                        algorithm_formatter.update_solution(solution_tmp, ss.str());
+                    }
+
                 }
 
                 // Revert bin_fixed_copies for the next bin type.
@@ -680,7 +755,9 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                 const auto& bin_type = instance.bin_type(bin_type_id);
 
                 // Update next solution.
-                double ratio = solutions_cur[bin_type_id].second / bin_type.cost;
+                double ratio = (instance.objective() == Objective::VariableSizedBinPackingCuttingCost)?
+                    ratios_cur[bin_type_id]:
+                    solutions_cur[bin_type_id].second / bin_type.cost;
                 //std::cout << "bin_type_id " << bin_type_id
                 //    << " cost " << bin_type.cost
                 //    << " profit " << solutions_cur[bin_type_id].second
