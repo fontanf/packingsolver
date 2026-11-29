@@ -86,4 +86,24 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "users" / "2024-04-09_parameters.csv",
                 fs::path("data") / "onedimensional" / "users" / "2024-04-09_solution.csv",
                 packingsolver::OptimizationMode::Anytime,
+            }, {
+                // Bins of length 10, of cost 10 and pattern cost 3, and 2
+                // copies of two item types of length 5. The sequential value
+                // correction prefers the pattern {0, 1} which can be used
+                // twice: a single pattern.
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_repeated_pattern" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_repeated_pattern" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_repeated_pattern" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_repeated_pattern" / "solution.csv",
+            }, {
+                // Bins of length 9, of cost 10 and pattern cost 20, 6 copies
+                // of an item type of length 3 and 3 copies of an item type of
+                // length 2. The only pattern which can be used 3 times is
+                // {0, 0, 1}: it is found with multiplicity 3, but neither
+                // with multiplicity 2 (pattern {0, 0, 0}, used twice), nor
+                // with multiplicity 4.
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_multiplicity_3" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_multiplicity_3" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_multiplicity_3" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_multiplicity_3" / "solution.csv",
             }}));
