@@ -14,6 +14,9 @@ struct OneDimensionalColumnGenerationTestParams
     fs::path bins_path;
     fs::path parameters_path;
     fs::path certificate_path;
+
+    /** If 'true', the solution must be proven optimal. */
+    bool proven_optimal = false;
 };
 
 inline std::ostream& operator<<(
@@ -54,6 +57,8 @@ TEST_P(OneDimensionalColumnGenerationTest, OneDimensionalColumnGeneration)
 
     EXPECT_EQ(!(output.solution_pool.best() < solution), true);
     EXPECT_EQ(!(solution < output.solution_pool.best()), true);
+    if (test_params.proven_optimal)
+        EXPECT_TRUE(output.is_proven_optimal());
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -89,4 +94,16 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "users" / "2026-12-05_bins.csv",
                 fs::path("data") / "onedimensional" / "users" / "2026-12-05_parameters.csv",
                 fs::path("data") / "onedimensional" / "users" / "2026-12-05_solution.csv",
+            }, {
+                // Bins of length 10, of cost 1 and pattern cost 10, 6 copies
+                // of an item type of length 4 and 6 copies of an item type of
+                // length 6. A single pattern is optimal: 6 copies of a bin
+                // {4, 6}, cutting cost 6 + 10. A solution with two patterns,
+                // for example 3 bins {4, 4} and 6 bins {6}, costs 9 + 20. The
+                // column generation with pattern costs proves it optimal.
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_single_pattern" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_single_pattern" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_single_pattern" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_single_pattern" / "solution.csv",
+                true,
             }}));
