@@ -116,7 +116,7 @@ The cutting cost of a solution is given in the field ``CuttingCost`` of the outp
 
 **Over-production.** An item type can have a minimum number of copies (``copies_min``) smaller than its number of copies (``copies``): between ``copies_min`` and ``copies`` copies are cut. Cutting a few more copies than needed often saves patterns. Only the column generation supports it.
 
-The solutions are found by the algorithms of the :code:`variable-sized-bin-packing` objective; the identical bins of their solutions are grouped into patterns.
+The solutions are found by a :ref:`column generation algorithm <internals_generic_algorithms_column_generation_patterns>` in which each column is a pattern with the number of bins cut with it (Vanderbeck, 2000), which also gives a lower bound on the cutting cost, together with the algorithms of the :code:`variable-sized-bin-packing` objective.
 
 Open-dimension
 --------------
