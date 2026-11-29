@@ -444,12 +444,24 @@ INSTANTIATE_TEST_SUITE_P(
             }, {
                 // Instance 'fiber13b' of the 'Fiber' set, with a roll length
                 // of 5180 and over-production allowed: the automatic
-                // selection runs the column generation and the multiplicity
-                // enumeration, which proves the optimality.
+                // selection runs the column generation with pattern costs and
+                // the multiplicity enumeration, which proves the optimality.
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_fiber13b_5180_over_production" / "items.csv",
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_fiber13b_5180_over_production" / "bins.csv",
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_fiber13b_5180_over_production" / "parameters.csv",
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_fiber13b_5180_over_production" / "solution.csv",
+                -1,
+                true,
+            }, {
+                // Bins of length 10, of cost 10 and pattern cost 3, and 2
+                // copies of two item types of length 5. The optimal solution
+                // is two copies of a bin {a, b}, the cost of 2 bins and one
+                // pattern; the column generation with pattern costs proves it
+                // optimal.
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_repeated_pattern" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_repeated_pattern" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_repeated_pattern" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_repeated_pattern" / "solution.csv",
                 -1,
                 true,
             }}));
@@ -746,23 +758,16 @@ TEST(OneDimensional, VariableSizedBinPackingCuttingCostPatterns)
     EXPECT_TRUE(split_solution < mixed_solution);
     EXPECT_FALSE(mixed_solution < split_solution);
     EXPECT_TRUE(separate_solution < mixed_solution);
-
-    // The algorithms of the 'VariableSizedBinPacking' objective use 2 bins;
-    // the identical bins of their solutions are grouped, and each different
-    // bin is charged a pattern. The bound is the cost of 2 bins plus a
-    // pattern.
-    OptimizeParameters parameters;
-    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
-    const Output output = optimize(instance, parameters);
-    const Solution& solution = output.solution_pool.best();
-    ASSERT_TRUE(solution.feasible());
-    EXPECT_EQ(solution.number_of_bins(), 2);
-    EXPECT_DOUBLE_EQ(
-            solution.cutting_cost(),
-            2 * 10 + 3 * solution.number_of_different_bins());
-    EXPECT_DOUBLE_EQ(output.cutting_cost_bound, 2 * 10 + 3);
 }
 
+/**
+ * Bins of length 10, of cost 1 and pattern cost 10, between 2 and 3 copies of
+ * an item type of length 4 and 2 copies of an item type of length 6. With
+ * exactly 3 copies of the first item type, the best solution has 3 bins and
+ * 2 patterns (2 bins {4, 6} and 1 bin {4}), cutting cost 3 + 20. With the
+ * over-production allowed, only 2 copies of it are cut: 2 bins {4, 6}, a
+ * single pattern, cutting cost 2 + 10.
+ */
 Instance build_over_production_instance()
 {
     InstanceBuilder instance_builder;
