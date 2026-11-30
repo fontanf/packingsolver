@@ -12,6 +12,7 @@
 #include "algorithms/dichotomic_search.hpp"
 #include "algorithms/sequential_value_correction.hpp"
 #include "algorithms/column_generation.hpp"
+#include "algorithms/column_generation_patterns.hpp"
 #include "algorithms/thread_pool.hpp"
 
 
@@ -41,6 +42,25 @@ void update_solution_with_grouped_bins(
     }
     GroupIdenticalBinsOutput gib_output = group_identical_bins(solution);
     algorithm_formatter.update_solution(gib_output.solution_pool.best(), s);
+}
+
+/**
+ * Return 'true' iff some item types of the instance have optional copies
+ * ('copies_min' < 'copies'): an allowed over-production, for the
+ * 'VariableSizedBinPackingCuttingCost' objective.
+ */
+bool has_optional_item_copies(const Instance& instance)
+{
+    if (instance.objective() == Objective::Knapsack)
+        return false;
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        const ItemType& item_type = instance.item_type(item_type_id);
+        if (item_type.copies_min < item_type.copies)
+            return true;
+    }
+    return false;
 }
 
 /**
@@ -363,12 +383,80 @@ void optimize_dichotomic_search(
     }
 }
 
+/**
+ * Pricing function of the column generation with pattern costs (see
+ * 'column_generation_patterns').
+ */
+ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> column_generation_patterns_pricing_function(
+        const OptimizeParameters& parameters)
+{
+    return [&parameters](const Instance& kp_instance, PricingType)
+        {
+            OptimizeParameters kp_parameters;
+            kp_parameters.verbosity_level = 0;
+            kp_parameters.timer = parameters.timer;
+            kp_parameters.optimization_mode
+                = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
+                OptimizationMode::NotAnytimeSequential:
+                OptimizationMode::NotAnytimeDeterministic;
+            kp_parameters.not_anytime_tree_search_queue_size
+                = parameters.column_generation_subproblem_tree_search_queue_size;
+            kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+            kp_parameters.dynamic_programming_subset_sum_maximum_size
+                = parameters.dynamic_programming_subset_sum_maximum_size;
+            kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
+                = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+            return optimize(kp_instance, kp_parameters);
+        };
+}
+
+/**
+ * Column generation with pattern costs, for the
+ * 'VariableSizedBinPackingCuttingCost' objective (see
+ * 'column_generation_patterns').
+ */
+void optimize_column_generation_patterns(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> pricing_function
+        = column_generation_patterns_pricing_function(parameters);
+
+    ColumnGenerationPatternsParameters<Instance, Solution, onedimensional::Output> cgp_parameters;
+    cgp_parameters.verbosity_level = 0;
+    cgp_parameters.timer = parameters.timer;
+    cgp_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    cgp_parameters.optimization_mode = parameters.optimization_mode;
+    cgp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+    cgp_parameters.pattern_branching = parameters.column_generation_pattern_branching;
+    cgp_parameters.pattern_branching_tie_break
+        = (parameters.column_generation_pattern_branching_tie_break_setup_paid)?
+        PatternBranchingTieBreak::SetupPaid:
+        PatternBranchingTieBreak::FractionalPart;
+    cgp_parameters.new_solution_callback = [&algorithm_formatter](
+            const onedimensional::Output& ps_output)
+    {
+        algorithm_formatter.update_solution(ps_output.solution_pool.best(), "CGP " + ps_output.solution_pool.best_label());
+        algorithm_formatter.update_bounds(ps_output);
+    };
+    column_generation_patterns<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(
+            instance, pricing_function, cgp_parameters);
+}
+
 void optimize_column_generation(
         const Instance& instance,
         const OptimizeParameters& parameters,
         AlgorithmFormatter& algorithm_formatter,
         BinPos lower_bound)
 {
+    // With pattern costs, the column generation which handles them is used
+    // instead, when it applies.
+    if (column_generation_patterns_applies(instance)) {
+        optimize_column_generation_patterns(instance, parameters, algorithm_formatter);
+        return;
+    }
+
     ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> pricing_function
         = [&parameters](const Instance& kp_instance, PricingType)
         {
@@ -477,7 +565,8 @@ void optimize_item_types_fit(
     for (ItemTypeId item_type_id = 0;
             item_type_id < instance.number_of_item_types();
             ++item_type_id) {
-        if (instance.item_type(item_type_id).copies == 0)
+        // An item type with no mandatory copy can be left out.
+        if (instance.item_type(item_type_id).copies_min == 0)
             continue;
         if (!instance.fits_some_bin(item_type_id)) {
             algorithm_formatter.update_is_proven_infeasible();
@@ -503,6 +592,21 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         return output;
     }
 
+    // Over-production allowed ('copies_min' < 'copies', see
+    // 'has_optional_item_copies'): the other algorithms (reduction, bounds,
+    // heuristics) assume that every copy is packed, so only the column
+    // generation with pattern costs, whose demand rows have both bounds, is
+    // run.
+    bool optional_item_copies = has_optional_item_copies(instance);
+    if (optional_item_copies
+            && !column_generation_patterns_applies(instance)) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "item types with 'copies_min' < 'copies' are only "
+                "supported by the column generation with pattern costs, "
+                "which doesn't support fixed items.");
+    }
+
     // Instance reduction (see 'Reduction'): applied once, upfront, wrapping
     // the whole dispatch logic below uniformly for every algorithm -
     // mirrors 'rectangle::optimize()''s own wiring. Gated directly on
@@ -513,7 +617,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     // representation. 'reduced_parameters.reduction_parameters.reduce' is
     // set to 'false' below to avoid re-running the reduction recursively on
     // the already-reduced instance.
-    if (parameters.reduction_parameters.reduce) {
+    if (parameters.reduction_parameters.reduce && !optional_item_copies) {
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
         Reduction reduction(instance, reduction_parameters);
@@ -581,7 +685,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         return output;
     }
 
-    optimize_trivial_bound(instance, parameters, algorithm_formatter);
+    if (!optional_item_copies)
+        optimize_trivial_bound(instance, parameters, algorithm_formatter);
 
     if (instance.objective() == Objective::BinPacking
             || instance.objective() == Objective::Feasibility
@@ -640,7 +745,16 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         && instance.objective() != Objective::BinPackingWithLeftovers
         && has_extra_constraints(instance)
         && milp_assignment_models_all_constraints(instance);
-    if (instance.number_of_bins() <= 1) {
+    if (optional_item_copies) {
+        // Only the column generation with pattern costs supports the
+        // over-production.
+        use_tree_search = false;
+        use_sequential_single_knapsack = false;
+        use_sequential_value_correction = false;
+        use_dichotomic_search = false;
+        use_milp_assignment = false;
+        use_column_generation = true;
+    } else if (instance.number_of_bins() <= 1) {
         use_sequential_single_knapsack = false;
         use_sequential_value_correction = false;
         use_dichotomic_search = false;
@@ -799,6 +913,11 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     use_column_generation = true;
                 }
             }
+            // With pattern costs, the column generation with pattern costs
+            // provides the bound on the cutting cost and the solutions with
+            // few patterns (see 'optimize_column_generation_patterns').
+            if (column_generation_patterns_applies(instance))
+                use_column_generation = true;
         }
     }
 

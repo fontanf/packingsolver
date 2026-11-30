@@ -110,7 +110,7 @@ An **item type** has the following fields:
    * - ``copies``
      - The number of copies of the item type. Default: ``1``; ``-1`` for an unlimited number of copies (knapsack objective only)
    * - ``copies_min``
-     - The minimum number of copies of the item type to pack, for the knapsack objective. Default: ``0`` for the knapsack objective, ``copies`` otherwise
+     - The minimum number of copies of the item type to pack, for the knapsack objective. For the ``variable-sized-bin-packing-cutting-cost`` objective, a value smaller than ``copies`` allows over-production: between ``copies_min`` and ``copies`` copies are cut. Default: ``0`` for the knapsack objective, ``copies`` otherwise
    * - ``profit``
      - The profit of an item of this type, for the knapsack objective. Default: the length of the item
    * - ``nesting_length``
