@@ -1,7 +1,7 @@
 #include "packingsolver/boxstacks/reduction.hpp"
 
 #include "packingsolver/boxstacks/instance_builder.hpp"
-#include "boxstacks/solution_builder.hpp"
+#include "packingsolver/boxstacks/solution_builder.hpp"
 #include "algorithms/subset_sum_bound.hpp"
 #include "algorithms/dominated_items.hpp"
 

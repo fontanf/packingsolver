@@ -129,7 +129,7 @@ In Python, the optional fields of the bin types and of the item types are keywor
 Certificate format
 ^^^^^^^^^^^^^^^^^^
 
-The solution is written (command-line option ``--certificate``, ``Solution.write``) as a CSV file with the columns ``TYPE``, ``ID``, ``COPIES``, ``BIN``, ``X``, ``LX``. Each line is:
+The solution is written (command-line option ``--certificate``, ``Solution.write``) and read back (``Solution.read``) as a CSV file with the columns ``TYPE``, ``ID``, ``COPIES``, ``BIN``, ``X``, ``LX``. Each line is:
 
 * a bin (``TYPE`` ``BIN``): ``ID`` is its bin type, ``COPIES`` the number of identical bins it stands for, ``BIN`` its index in the solution, and ``LX`` its length;
 * an item (``TYPE`` ``ITEM``): ``ID`` is its item type, ``BIN`` the index of its bin, ``X`` the position of its start in the bin, and ``LX`` its length.

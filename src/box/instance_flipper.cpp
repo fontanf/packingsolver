@@ -1,7 +1,7 @@
 #include "box/instance_flipper.hpp"
 
 #include "packingsolver/box/instance_builder.hpp"
-#include "box/solution_builder.hpp"
+#include "packingsolver/box/solution_builder.hpp"
 
 using namespace packingsolver;
 using namespace packingsolver::box;

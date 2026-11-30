@@ -1,7 +1,7 @@
 #include "onedimensional/dynamic_programming.hpp"
 
 #include "packingsolver/onedimensional/algorithm_formatter.hpp"
-#include "onedimensional/solution_builder.hpp"
+#include "packingsolver/onedimensional/solution_builder.hpp"
 
 #include "knapsacksolver/instance_builder.hpp"
 #include "knapsacksolver/algorithms/dynamic_programming_primal_dual.hpp"

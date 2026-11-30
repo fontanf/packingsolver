@@ -176,7 +176,7 @@ In Python, the optional fields of the bin types and of the item types are keywor
 Certificate format
 ^^^^^^^^^^^^^^^^^^
 
-The solution is written (command-line option ``--certificate``, ``Solution.write``) as a CSV file with the columns ``PLATE_ID``, ``COPIES``, ``NODE_ID``, ``X``, ``Y``, ``WIDTH``, ``HEIGHT``, ``TYPE``, ``CUT``, ``PARENT``. Each line is a node of the cutting tree of a plate (a bin of the solution), or a defect:
+The solution is written (command-line option ``--certificate``, ``Solution.write``) and read back (``Solution.read``) as a CSV file with the columns ``PLATE_ID``, ``COPIES``, ``NODE_ID``, ``X``, ``Y``, ``WIDTH``, ``HEIGHT``, ``TYPE``, ``CUT``, ``PARENT``. Each line is a node of the cutting tree of a plate (a bin of the solution), or a defect:
 
 * ``PLATE_ID``: the index of the plate in the solution, and ``COPIES`` the number of identical plates it stands for;
 * ``NODE_ID``: the id of the node, and ``PARENT`` the id of its parent node (empty for the plates and the defects);

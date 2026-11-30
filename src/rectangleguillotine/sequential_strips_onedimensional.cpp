@@ -3,7 +3,7 @@
 #include "packingsolver/rectangleguillotine/algorithm_formatter.hpp"
 #include "packingsolver/rectangleguillotine/instance_builder.hpp"
 #include "rectangleguillotine/column_generation_strips.hpp"
-#include "rectangleguillotine/solution_builder.hpp"
+#include "packingsolver/rectangleguillotine/solution_builder.hpp"
 #include "algorithms/thread_pool.hpp"
 
 #include "packingsolver/onedimensional/instance_builder.hpp"

@@ -2,7 +2,7 @@
 #include "rectangleguillotine/tree_search_maximal_spaces.hpp"
 #include "rectangleguillotine/block.hpp"
 #include "packingsolver/rectangleguillotine/reduction.hpp"
-#include "rectangleguillotine/solution_builder.hpp"
+#include "packingsolver/rectangleguillotine/solution_builder.hpp"
 
 #include "treesearchsolver/iterative_beam_search.hpp"
 

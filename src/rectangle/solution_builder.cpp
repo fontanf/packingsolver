@@ -1,4 +1,4 @@
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 
 #include "optimizationtools/utils/utils.hpp"
 

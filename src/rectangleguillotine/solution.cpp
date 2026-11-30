@@ -1,6 +1,6 @@
 #include "packingsolver/rectangleguillotine/solution.hpp"
 
-#include "rectangleguillotine/solution_builder.hpp"
+#include "packingsolver/rectangleguillotine/solution_builder.hpp"
 
 #include "algorithms/leftover.hpp"
 

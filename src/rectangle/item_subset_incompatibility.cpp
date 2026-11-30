@@ -1,6 +1,6 @@
 #include "rectangle/item_subset_incompatibility.hpp"
 
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 
 #include <algorithm>
 #include <functional>

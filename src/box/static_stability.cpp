@@ -1,6 +1,6 @@
 #include "box/static_stability.hpp"
 
-#include "box/solution_builder.hpp"
+#include "packingsolver/box/solution_builder.hpp"
 
 #include "mathoptsolverscmake/mathopt.hpp"
 #ifdef HIGHS_FOUND

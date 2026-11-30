@@ -3,7 +3,7 @@
 #include "packingsolver/onedimensional/algorithm_formatter.hpp"
 #include "packingsolver/onedimensional/instance_builder.hpp"
 #include "packingsolver/onedimensional/post_process.hpp"
-#include "onedimensional/solution_builder.hpp"
+#include "packingsolver/onedimensional/solution_builder.hpp"
 #include "onedimensional/tree_search.hpp"
 #include "onedimensional/milp_assignment.hpp"
 #include "onedimensional/dual_feasible_functions.hpp"

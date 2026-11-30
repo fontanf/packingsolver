@@ -125,6 +125,40 @@ void solution_write_stream(
     stream.attr("write")(ss.str());
 }
 
+/** 'Solution.read(instance, certificate_path)'. */
+template <typename SolutionBuilder, typename Instance>
+auto solution_read_path(
+        const std::shared_ptr<Instance>& instance,
+        const std::string& certificate_path)
+{
+    SolutionBuilder solution_builder(*instance);
+    solution_builder.read(certificate_path);
+    return solution_builder.build();
+}
+
+/**
+ * 'Solution.read(instance, stream)': read a certificate from a Python text
+ * stream (any object with a 'read()' method returning a 'str', e.g.
+ * 'io.StringIO'). Path-like objects (e.g. 'pathlib.Path') are read from the
+ * file they designate.
+ */
+template <typename SolutionBuilder, typename Instance>
+auto solution_read_stream(
+        const std::shared_ptr<Instance>& instance,
+        nb::handle stream)
+{
+    if (nb::hasattr(stream, "__fspath__")) {
+        nb::object path = nb::module_::import_("os").attr("fspath")(stream);
+        return solution_read_path<SolutionBuilder>(instance, nb::cast<std::string>(path));
+    }
+    if (!nb::hasattr(stream, "read"))
+        throw nb::type_error("expected a path or a text stream with a 'read' method.");
+    std::istringstream ss(nb::cast<std::string>(stream.attr("read")()));
+    SolutionBuilder solution_builder(*instance);
+    solution_builder.read(ss);
+    return solution_builder.build();
+}
+
 /** 'InstanceBuilder.read(instance_path)'. */
 template <typename InstanceBuilder>
 void instance_builder_read_path(

@@ -1,4 +1,4 @@
-#include "rectangleguillotine/solution_builder.hpp"
+#include "packingsolver/rectangleguillotine/solution_builder.hpp"
 
 #include "optimizationtools/utils/utils.hpp"
 
@@ -342,23 +342,29 @@ void SolutionBuilder::add_node(
 void SolutionBuilder::read(
         const std::string& certificate_path)
 {
-    std::ifstream f(certificate_path);
-    if (!f.good()) {
+    std::ifstream file(certificate_path);
+    if (!file.good()) {
         throw std::runtime_error(
                 FUNC_SIGNATURE + ": "
                 "unable to open file \"" + certificate_path + "\".");
     }
 
+    read(file);
+}
+
+void SolutionBuilder::read(
+        std::istream& certificate_stream)
+{
     std::string tmp;
     std::vector<std::string> line;
     std::vector<std::string> labels;
 
-    getline(f, tmp);
+    getline(certificate_stream, tmp);
     labels = optimizationtools::split(tmp, ',');
     std::vector<std::vector<SolutionNode>> nodes;
     std::vector<BinPos> bin_copies;
     SolutionNodeId offset = 0;
-    while (getline(f, tmp)) {
+    while (getline(certificate_stream, tmp)) {
         line = optimizationtools::split(tmp, ',');
 
         SolutionNode node;

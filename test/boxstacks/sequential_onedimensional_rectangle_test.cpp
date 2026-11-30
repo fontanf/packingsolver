@@ -1,6 +1,6 @@
 #include "packingsolver/boxstacks/instance_builder.hpp"
 #include "boxstacks/sequential_onedimensional_rectangle.hpp"
-#include "boxstacks/solution_builder.hpp"
+#include "packingsolver/boxstacks/solution_builder.hpp"
 
 #include <gtest/gtest.h>
 #include <boost/filesystem.hpp>

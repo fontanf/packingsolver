@@ -1,6 +1,6 @@
 #include "irregular/tree_search.hpp"
 #include "irregular/sequential_feasibility.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 #include "packingsolver/irregular/algorithm_formatter.hpp"
 #include "algorithms/thread_pool.hpp"

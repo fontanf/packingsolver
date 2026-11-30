@@ -2,7 +2,7 @@
 
 #include "rectangle/sequential_feasibility.hpp"
 
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 #include "packingsolver/rectangle/algorithm_formatter.hpp"
 #include "packingsolver/algorithms/resource.hpp"
 #include "algorithms/thread_pool.hpp"

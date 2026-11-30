@@ -1,6 +1,6 @@
 #include "packingsolver/onedimensional/instance_builder.hpp"
 #include "onedimensional/dynamic_programming.hpp"
-#include "onedimensional/solution_builder.hpp"
+#include "packingsolver/onedimensional/solution_builder.hpp"
 
 #include <gtest/gtest.h>
 #include <boost/filesystem.hpp>

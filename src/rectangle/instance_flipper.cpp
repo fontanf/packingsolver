@@ -1,7 +1,7 @@
 #include "rectangle/instance_flipper.hpp"
 
 #include "packingsolver/rectangle/instance_builder.hpp"
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 
 using namespace packingsolver;
 using namespace packingsolver::rectangle;
