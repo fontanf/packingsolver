@@ -10,6 +10,7 @@ target_sources(PackingSolver_onedimensional PRIVATE
     dual_feasible_functions.cpp
     dynamic_programming.cpp
     milp_assignment.cpp
+    multiplicity_enumeration.cpp
     post_process.cpp
     reduction.cpp
     tree_search.cpp
