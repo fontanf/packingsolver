@@ -639,3 +639,30 @@ def test_column_generation_strips():
     assert output.solution.feasible()
     assert output.solution.profit() > 0
     assert output.solution.profit() <= output.knapsack_bound + 1e-6
+
+
+def test_solution_read(tmp_path):
+    """A certificate written by 'Solution.write' reads back as the same solution."""
+    instance = bin_packing_instance(5)
+    output = psg.optimize(instance, quiet_parameters())
+    certificate_path = str(tmp_path / "solution.csv")
+    output.solution.write(certificate_path)
+    solution = psg.Solution.read(instance, certificate_path)
+    assert solution.number_of_items() == output.solution.number_of_items() == 5
+    assert solution.number_of_bins() == output.solution.number_of_bins()
+    assert solution.cost() == output.solution.cost()
+    assert solution.to_json() == output.solution.to_json()
+    certificate_path_2 = str(tmp_path / "solution_2.csv")
+    solution.write(certificate_path_2)
+    with open(certificate_path) as f1, open(certificate_path_2) as f2:
+        assert f1.read() == f2.read()
+
+
+def test_solution_read_keeps_the_instance_alive(tmp_path):
+    output = psg.optimize(bin_packing_instance(5), quiet_parameters())
+    certificate_path = str(tmp_path / "solution.csv")
+    output.solution.write(certificate_path)
+    solution = psg.Solution.read(bin_packing_instance(5), certificate_path)
+    gc.collect()
+    assert solution.number_of_items() == 5
+    assert solution.to_json()["NumberOfBins"] == 2

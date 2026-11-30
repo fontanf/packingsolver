@@ -2,6 +2,7 @@
 
 #include "packingsolver/rectangleguillotine/instance_builder.hpp"
 #include "packingsolver/rectangleguillotine/optimize.hpp"
+#include "rectangleguillotine/solution_builder.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -406,6 +407,17 @@ void bind_rectangleguillotine(nb::module_& m)
         .def_ro("resource_consumption", &SolutionBin::resource_consumption);
 
     nb::class_<Solution>(m, "Solution")
+        .def_static(
+                "read",
+                [](std::shared_ptr<Instance> instance, const std::string& certificate_path)
+                {
+                    SolutionBuilder solution_builder(*instance);
+                    solution_builder.read(certificate_path);
+                    return solution_builder.build();
+                },
+                nb::arg("instance"), nb::arg("certificate_path"),
+                nb::keep_alive<0, 1>(),
+                "Read a solution of 'instance' from a certificate (the format 'Solution.write' writes).")
         .def("number_of_stages_feasible", &Solution::number_of_stages_feasible)
         .def("minimum_waste_length_feasible", &Solution::minimum_waste_length_feasible)
         .def("minimum_distance_1_cuts_feasible", &Solution::minimum_distance_1_cuts_feasible)
