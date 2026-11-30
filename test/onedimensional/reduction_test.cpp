@@ -1,7 +1,7 @@
 #include "packingsolver/onedimensional/instance_builder.hpp"
 #include "packingsolver/onedimensional/optimize.hpp"
 #include "packingsolver/onedimensional/reduction.hpp"
-#include "onedimensional/solution_builder.hpp"
+#include "packingsolver/onedimensional/solution_builder.hpp"
 
 #include <gtest/gtest.h>
 #include <boost/filesystem.hpp>

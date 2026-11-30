@@ -7,7 +7,7 @@
 #include "packingsolver/algorithms/resource.hpp"
 #include "irregular/rotations.hpp"
 #include "irregular/leftover.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 #include "irregular/tree_search_periodic_packing.hpp"
 #include "algorithms/thread_pool.hpp"
 #include "treesearchsolver/iterative_beam_search.hpp"

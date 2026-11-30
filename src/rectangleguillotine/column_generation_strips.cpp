@@ -2,7 +2,7 @@
 
 #include "packingsolver/rectangleguillotine/algorithm_formatter.hpp"
 #include "rectangleguillotine/instance_flipper.hpp"
-#include "rectangleguillotine/solution_builder.hpp"
+#include "packingsolver/rectangleguillotine/solution_builder.hpp"
 #include "algorithms/thread_pool.hpp"
 
 #include "packingsolver/rectangleguillotine/instance_builder.hpp"

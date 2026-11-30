@@ -4,7 +4,7 @@
 #include "algorithms/thread_pool.hpp"
 #include "treesearchsolver/iterative_beam_search_2.hpp"
 
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 
 #include <algorithm>
 #include <iostream>

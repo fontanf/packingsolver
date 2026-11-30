@@ -134,7 +134,7 @@ In Python, the shapes are built with ``psi.build_rectangle``, ``psi.build_circle
 Certificate format
 ^^^^^^^^^^^^^^^^^^
 
-The solution is written (command-line option ``--certificate``, ``Solution.write``) as a JSON file with a ``bins`` array. Each entry is a bin of the solution, with:
+The solution is written (command-line option ``--certificate``, ``Solution.write``) and read back (``Solution.read``) as a JSON file with a ``bins`` array. Each entry is a bin of the solution, with:
 
 * ``id``: its bin type, and ``copies``: the number of identical bins it stands for;
 * ``shape``: its shape;

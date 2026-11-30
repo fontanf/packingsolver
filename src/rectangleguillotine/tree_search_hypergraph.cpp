@@ -1,7 +1,7 @@
 #include "rectangleguillotine/tree_search_hypergraph.hpp"
 
 #include "packingsolver/rectangleguillotine/algorithm_formatter.hpp"
-#include "rectangleguillotine/solution_builder.hpp"
+#include "packingsolver/rectangleguillotine/solution_builder.hpp"
 #include "rectangleguillotine/normal_positions.hpp"
 
 #include "optimizationtools/utils/utils.hpp"

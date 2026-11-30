@@ -1,7 +1,7 @@
 #include "packingsolver/box/instance_builder.hpp"
 #include "packingsolver/box/optimize.hpp"
 #include "packingsolver/box/post_process.hpp"
-#include "box/solution_builder.hpp"
+#include "packingsolver/box/solution_builder.hpp"
 #include "algorithms/leftover.hpp"
 
 #include <gtest/gtest.h>

@@ -6,7 +6,7 @@
 #include "rectangle/dual_feasible_functions.hpp"
 #include "rectangle/bar_relaxation.hpp"
 #include "rectangle/item_subset_incompatibility.hpp"
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 
 #include "onedimensional/milp_assignment.hpp"
 #include "packingsolver/onedimensional/instance_builder.hpp"

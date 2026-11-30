@@ -1,7 +1,7 @@
 #include "boxstacks/tree_search.hpp"
 
 #include "packingsolver/boxstacks/algorithm_formatter.hpp"
-#include "boxstacks/solution_builder.hpp"
+#include "packingsolver/boxstacks/solution_builder.hpp"
 #include "algorithms/thread_pool.hpp"
 #include "treesearchsolver/iterative_beam_search_2.hpp"
 

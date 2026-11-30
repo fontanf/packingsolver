@@ -1,7 +1,7 @@
 #include "irregular/milp_raster.hpp"
 
 #include "irregular/rotations.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 #include "packingsolver/irregular/algorithm_formatter.hpp"
 
 #include "shape/rasterization.hpp"

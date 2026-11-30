@@ -2,7 +2,7 @@
 
 #include "irregular/linear_programming/separation_model.hpp"
 #include "irregular/utils.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 #ifdef CBC_FOUND
 #include "mathoptsolverscmake/mathopt_cbc.hpp"

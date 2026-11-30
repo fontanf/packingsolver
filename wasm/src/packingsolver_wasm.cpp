@@ -68,10 +68,10 @@
 #include "packingsolver/box/post_process.hpp"
 #include "packingsolver/boxstacks/post_process.hpp"
 #include "packingsolver/irregular/post_process.hpp"
-#include "rectangle/solution_builder.hpp"
-#include "box/solution_builder.hpp"
-#include "boxstacks/solution_builder.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
+#include "packingsolver/box/solution_builder.hpp"
+#include "packingsolver/boxstacks/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 #include <emscripten/bind.h>
 

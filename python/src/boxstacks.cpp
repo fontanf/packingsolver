@@ -2,6 +2,7 @@
 
 #include "packingsolver/boxstacks/instance_builder.hpp"
 #include "packingsolver/boxstacks/optimize.hpp"
+#include "packingsolver/boxstacks/solution_builder.hpp"
 
 using namespace packingsolver;
 using namespace packingsolver::python;
@@ -392,6 +393,14 @@ void bind_boxstacks(nb::module_& m)
         .def_ro("profit", &SolutionBin::profit);
 
     nb::class_<Solution>(m, "Solution")
+        .def_static("read", &solution_read_path<SolutionBuilder, Instance>,
+                nb::arg("instance"), nb::arg("certificate_path"),
+                nb::keep_alive<0, 1>(),
+                "Read a solution of 'instance' from a certificate file (the format 'Solution.write' writes).")
+        .def_static("read", &solution_read_stream<SolutionBuilder, Instance>,
+                nb::arg("instance"), nb::arg("stream"),
+                nb::keep_alive<0, 1>(),
+                "Read a solution of 'instance' from a certificate text stream (e.g. 'io.StringIO').")
         .def("feasible", &Solution::feasible)
         .def("callback_feasible", &Solution::callback_feasible)
         .def("total_weight_feasible", &Solution::total_weight_feasible)

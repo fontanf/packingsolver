@@ -1,7 +1,7 @@
 #include "packingsolver/boxstacks/instance_builder.hpp"
 #include "packingsolver/boxstacks/optimize.hpp"
 #include "packingsolver/boxstacks/reduction.hpp"
-#include "boxstacks/solution_builder.hpp"
+#include "packingsolver/boxstacks/solution_builder.hpp"
 
 #include <gtest/gtest.h>
 #include <boost/filesystem.hpp>

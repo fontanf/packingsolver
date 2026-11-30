@@ -2,7 +2,7 @@
 #include "packingsolver/rectangle/instance_builder.hpp"
 #include "packingsolver/rectangle/optimize.hpp"
 #include "packingsolver/rectangle/post_process.hpp"
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 
 #include "algorithms/leftover.hpp"
 

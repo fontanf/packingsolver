@@ -2,6 +2,7 @@
 
 #include "packingsolver/rectangle/instance_builder.hpp"
 #include "packingsolver/rectangle/optimize.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 
 using namespace packingsolver;
 using namespace packingsolver::python;
@@ -250,6 +251,14 @@ void bind_rectangle(nb::module_& m)
         .def_ro("items", &SolutionBin::items);
 
     nb::class_<Solution>(m, "Solution")
+        .def_static("read", &solution_read_path<SolutionBuilder, Instance>,
+                nb::arg("instance"), nb::arg("certificate_path"),
+                nb::keep_alive<0, 1>(),
+                "Read a solution of 'instance' from a certificate file (the format 'Solution.write' writes).")
+        .def_static("read", &solution_read_stream<SolutionBuilder, Instance>,
+                nb::arg("instance"), nb::arg("stream"),
+                nb::keep_alive<0, 1>(),
+                "Read a solution of 'instance' from a certificate text stream (e.g. 'io.StringIO').")
         .def("feasible", &Solution::feasible)
         .def("full", &Solution::full)
         .def("number_of_bins", &Solution::number_of_bins)

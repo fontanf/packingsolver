@@ -1,6 +1,6 @@
 #include "packingsolver/irregular/instance_builder.hpp"
 #include "irregular/milp_raster.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 #include "shape/offset.hpp"
 #include "shape/shapes_intersections.hpp"

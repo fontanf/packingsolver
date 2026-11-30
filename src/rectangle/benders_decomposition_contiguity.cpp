@@ -2,7 +2,7 @@
 
 #include "packingsolver/rectangle/algorithm_formatter.hpp"
 #include "packingsolver/rectangle/instance_builder.hpp"
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 #include "rectangle/instance_flipper.hpp"
 #include "rectangle/onedimentional_contiguity/milp.hpp"
 #include "rectangle/onedimentional_contiguity/tree_search.hpp"

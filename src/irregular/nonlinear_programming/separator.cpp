@@ -1,7 +1,7 @@
 #include "irregular/nonlinear_programming/separator.hpp"
 
 #include "irregular/utils.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 #include <algorithm>
 #include <cmath>

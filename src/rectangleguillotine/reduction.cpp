@@ -1,7 +1,7 @@
 #include "packingsolver/rectangleguillotine/reduction.hpp"
 
 #include "packingsolver/rectangleguillotine/instance_builder.hpp"
-#include "rectangleguillotine/solution_builder.hpp"
+#include "packingsolver/rectangleguillotine/solution_builder.hpp"
 #include "algorithms/subset_sum_bound.hpp"
 #include "algorithms/dominated_items.hpp"
 

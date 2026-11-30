@@ -1,7 +1,7 @@
 #include "boxstacks/sequential_onedimensional_rectangle.hpp"
 
 #include "packingsolver/boxstacks/algorithm_formatter.hpp"
-#include "boxstacks/solution_builder.hpp"
+#include "packingsolver/boxstacks/solution_builder.hpp"
 #include "boxstacks/instance_flipper.hpp"
 #include "boxstacks/tree_search.hpp"
 #include "algorithms/thread_pool.hpp"
@@ -10,7 +10,7 @@
 
 #include "packingsolver/rectangle/instance_builder.hpp"
 #include "rectangle/tree_search.hpp"
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 
 #include "treesearchsolver/iterative_beam_search_2.hpp"
 

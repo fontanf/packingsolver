@@ -2,7 +2,7 @@
 
 #include "irregular/rotations.hpp"
 #include "irregular/shape_simplification.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 #include <algorithm>
 #include <atomic>

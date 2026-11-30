@@ -1,6 +1,6 @@
 #include "packingsolver/irregular/instance_builder.hpp"
 #include "irregular/linear_programming/anchor.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 #include <gtest/gtest.h>
 #include <boost/filesystem.hpp>

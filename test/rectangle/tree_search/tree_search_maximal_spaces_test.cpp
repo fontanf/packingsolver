@@ -1,6 +1,6 @@
 #include "packingsolver/rectangle/instance_builder.hpp"
 #include "packingsolver/rectangle/optimize.hpp"
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 #include "packingsolver/rectangle/reduction.hpp"
 #include "rectangle/block.hpp"
 #include "rectangle/tree_search_maximal_spaces.hpp"

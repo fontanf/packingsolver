@@ -1,4 +1,4 @@
-#include "onedimensional/solution_builder.hpp"
+#include "packingsolver/onedimensional/solution_builder.hpp"
 
 #include "optimizationtools/utils/utils.hpp"
 
@@ -38,21 +38,27 @@ void SolutionBuilder::add_item(
 void SolutionBuilder::read(
         const std::string& certificate_path)
 {
-    std::ifstream f(certificate_path);
-    if (!f.good()) {
+    std::ifstream file(certificate_path);
+    if (!file.good()) {
         throw std::runtime_error(
                 FUNC_SIGNATURE + ": "
                 "unable to open file \"" + certificate_path + "\".");
     }
 
+    read(file);
+}
+
+void SolutionBuilder::read(
+        std::istream& certificate_stream)
+{
     std::string tmp;
     std::vector<std::string> line;
     std::vector<std::string> labels;
 
     // read bin file
-    getline(f, tmp);
+    getline(certificate_stream, tmp);
     labels = optimizationtools::split(tmp, ',');
-    while (getline(f, tmp)) {
+    while (getline(certificate_stream, tmp)) {
         line = optimizationtools::split(tmp, ',');
 
         std::string type;
@@ -80,32 +86,32 @@ void SolutionBuilder::read(
         if (type == "") {
             throw std::runtime_error(
                     FUNC_SIGNATURE + ": "
-                    "missing \"TYPE\" value in \"" + certificate_path + "\".");
+                    "missing \"TYPE\" value in the certificate.");
         }
         if (type_id == -1) {
             throw std::runtime_error(
                     FUNC_SIGNATURE + ": "
-                    "missing \"ID\" value in \"" + certificate_path + "\".");
+                    "missing \"ID\" value in the certificate.");
         }
         if (copies == -1) {
             throw std::runtime_error(
                     FUNC_SIGNATURE + ": "
-                    "missing \"COPIES\" value in \"" + certificate_path + "\".");
+                    "missing \"COPIES\" value in the certificate.");
         }
         if (bin_pos == -1) {
             throw std::runtime_error(
                     FUNC_SIGNATURE + ": "
-                    "missing \"BIN\" value in \"" + certificate_path + "\".");
+                    "missing \"BIN\" value in the certificate.");
         }
         if (x == -1) {
             throw std::runtime_error(
                     FUNC_SIGNATURE + ": "
-                    "missing \"X\" value in \"" + certificate_path + "\".");
+                    "missing \"X\" value in the certificate.");
         }
         if (lx == -1) {
             throw std::runtime_error(
                     FUNC_SIGNATURE + ": "
-                    "missing \"LX\" value in \"" + certificate_path + "\".");
+                    "missing \"LX\" value in the certificate.");
         }
 
         if (type == "BIN") {
@@ -119,7 +125,7 @@ void SolutionBuilder::read(
         } else {
             throw std::runtime_error(
                     FUNC_SIGNATURE + ": "
-                    "wrong \"TYPE\" value in \"" + certificate_path + "\".");
+                    "wrong \"TYPE\" value in the certificate.");
         }
     }
 }

@@ -1,6 +1,7 @@
 import _thread
 import csv
 import gc
+import io
 import math
 import os
 import random
@@ -654,6 +655,36 @@ def test_write(tmp_path):
     certificate_path = str(tmp_path / "solution.csv")
     output.solution.write(certificate_path)
     assert os.path.getsize(certificate_path) > 0
+
+
+def test_solution_read(tmp_path):
+    """A certificate written by 'Solution.write' reads back as the same solution."""
+    instance = bin_packing_instance(5)
+    output = psbs.optimize(instance, quiet_parameters())
+    certificate_path = tmp_path / "solution.csv"
+    output.solution.write(str(certificate_path))
+    for source in (str(certificate_path), certificate_path, io.StringIO(certificate_path.read_text())):
+        solution = psbs.Solution.read(instance, source)
+        assert solution.feasible()
+        assert solution.number_of_bins() == output.solution.number_of_bins()
+        assert solution.to_json() == output.solution.to_json()
+        stream = io.StringIO()
+        solution.write(stream)
+        assert stream.getvalue() == certificate_path.read_text()
+
+
+def test_solution_read_keeps_the_instance_alive(tmp_path):
+    output = psbs.optimize(bin_packing_instance(5), quiet_parameters())
+    certificate_path = str(tmp_path / "solution.csv")
+    output.solution.write(certificate_path)
+    solution = psbs.Solution.read(bin_packing_instance(5), certificate_path)
+    gc.collect()
+    assert solution.to_json() == output.solution.to_json()
+
+
+def test_solution_read_invalid_source():
+    with pytest.raises(TypeError):
+        psbs.Solution.read(bin_packing_instance(5), 0)
 
 
 def test_to_json():

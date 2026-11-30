@@ -1,6 +1,6 @@
 #include "packingsolver/box/instance_builder.hpp"
 #include "packingsolver/box/optimize.hpp"
-#include "box/solution_builder.hpp"
+#include "packingsolver/box/solution_builder.hpp"
 #include "box/static_stability.hpp"
 
 #include <gtest/gtest.h>

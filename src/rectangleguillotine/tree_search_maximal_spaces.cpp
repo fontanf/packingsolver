@@ -1,7 +1,7 @@
 #include "rectangleguillotine/tree_search_maximal_spaces.hpp"
 
 #include "rectangleguillotine/sequential_feasibility.hpp"
-#include "rectangleguillotine/solution_builder.hpp"
+#include "packingsolver/rectangleguillotine/solution_builder.hpp"
 #include "packingsolver/rectangleguillotine/algorithm_formatter.hpp"
 #include "packingsolver/algorithms/resource.hpp"
 #include "algorithms/thread_pool.hpp"

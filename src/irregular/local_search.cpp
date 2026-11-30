@@ -1,7 +1,7 @@
 #include "irregular/local_search.hpp"
 #include "irregular/sequential_feasibility.hpp"
 #include "irregular/linear_programming/separator.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 #include "packingsolver/irregular/algorithm_formatter.hpp"
 

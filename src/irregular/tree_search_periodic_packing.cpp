@@ -6,7 +6,7 @@
 #include "irregular/periodic_packing.hpp"
 #include "irregular/rotations.hpp"
 #include "irregular/shape_simplification.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 #include "algorithms/thread_pool.hpp"
 #include "treesearchsolver/iterative_beam_search.hpp"
 

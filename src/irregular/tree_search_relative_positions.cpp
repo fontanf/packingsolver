@@ -1,6 +1,6 @@
 #include "irregular/tree_search_relative_positions.hpp"
 
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 #include "packingsolver/irregular/algorithm_formatter.hpp"
 
 #include "shape/no_fit_polygon.hpp"

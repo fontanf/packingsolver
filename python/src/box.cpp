@@ -2,6 +2,7 @@
 
 #include "packingsolver/box/instance_builder.hpp"
 #include "packingsolver/box/optimize.hpp"
+#include "packingsolver/box/solution_builder.hpp"
 
 using namespace packingsolver;
 using namespace packingsolver::python;
@@ -280,6 +281,14 @@ void bind_box(nb::module_& m)
         .def_ro("maximum_weight_above_feasible", &SolutionBin::maximum_weight_above_feasible);
 
     nb::class_<Solution>(m, "Solution")
+        .def_static("read", &solution_read_path<SolutionBuilder, Instance>,
+                nb::arg("instance"), nb::arg("certificate_path"),
+                nb::keep_alive<0, 1>(),
+                "Read a solution of 'instance' from a certificate file (the format 'Solution.write' writes).")
+        .def_static("read", &solution_read_stream<SolutionBuilder, Instance>,
+                nb::arg("instance"), nb::arg("stream"),
+                nb::keep_alive<0, 1>(),
+                "Read a solution of 'instance' from a certificate text stream (e.g. 'io.StringIO').")
         // Feasibility.
         .def("callback_feasible", &Solution::callback_feasible)
         .def("feasible", &Solution::feasible)

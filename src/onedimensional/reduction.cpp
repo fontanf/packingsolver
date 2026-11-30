@@ -1,7 +1,7 @@
 #include "packingsolver/onedimensional/reduction.hpp"
 
 #include "packingsolver/onedimensional/instance_builder.hpp"
-#include "onedimensional/solution_builder.hpp"
+#include "packingsolver/onedimensional/solution_builder.hpp"
 #include "algorithms/dominated_items.hpp"
 
 #include "subsetsumsolver/instance_builder.hpp"

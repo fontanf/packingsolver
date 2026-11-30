@@ -1,7 +1,7 @@
 #include "packingsolver/irregular/instance_builder.hpp"
 #include "packingsolver/irregular/optimize.hpp"
 #include "packingsolver/irregular/solution.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 #include "irregular/shape_simplification.hpp"
 
 #include <gtest/gtest.h>

@@ -1,5 +1,5 @@
 #include "packingsolver/irregular/instance_builder.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 #include "irregular/tree_search_maximal_spaces.hpp"
 
 #include <gtest/gtest.h>

@@ -6,6 +6,7 @@
 
 #include "packingsolver/irregular/instance_builder.hpp"
 #include "packingsolver/irregular/optimize.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 using namespace packingsolver;
 using namespace packingsolver::python;
@@ -588,6 +589,14 @@ void bind_irregular(nb::module_& m)
         .def_ro("resource_consumption", &SolutionBin::resource_consumption);
 
     nb::class_<Solution>(m, "Solution")
+        .def_static("read", &solution_read_path<SolutionBuilder, Instance>,
+                nb::arg("instance"), nb::arg("certificate_path"),
+                nb::keep_alive<0, 1>(),
+                "Read a solution of 'instance' from a certificate file (the format 'Solution.write' writes).")
+        .def_static("read", &solution_read_stream<SolutionBuilder, Instance>,
+                nb::arg("instance"), nb::arg("stream"),
+                nb::keep_alive<0, 1>(),
+                "Read a solution of 'instance' from a certificate text stream (e.g. 'io.StringIO').")
         .def("feasible", &Solution::feasible)
         .def("resource_feasible", &Solution::resource_feasible)
         .def("full", &Solution::full)

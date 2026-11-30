@@ -1,6 +1,6 @@
 #include "packingsolver/irregular/instance_builder.hpp"
 #include "irregular/global_nonlinear_programming.hpp"
-#include "irregular/solution_builder.hpp"
+#include "packingsolver/irregular/solution_builder.hpp"
 
 #include <gtest/gtest.h>
 #include <boost/filesystem.hpp>

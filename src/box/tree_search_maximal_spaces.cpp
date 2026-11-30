@@ -4,7 +4,7 @@
 
 #include "packingsolver/box/solution.hpp"
 #include "packingsolver/box/algorithm_formatter.hpp"
-#include "box/solution_builder.hpp"
+#include "packingsolver/box/solution_builder.hpp"
 #include "box/static_stability.hpp"
 #include "packingsolver/algorithms/resource.hpp"
 #include "algorithms/thread_pool.hpp"

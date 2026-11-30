@@ -1,7 +1,7 @@
 #include "rectangle/tree_search_packing_classes.hpp"
 
 #include "packingsolver/rectangle/algorithm_formatter.hpp"
-#include "rectangle/solution_builder.hpp"
+#include "packingsolver/rectangle/solution_builder.hpp"
 
 #include <algorithm>
 #include <array>
