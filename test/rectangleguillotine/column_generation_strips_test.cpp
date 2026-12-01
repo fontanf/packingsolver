@@ -427,4 +427,16 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_2nho_2" / "bins.csv",
                 fs::path(""),
                 fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_2nho_2" / "parameters.csv",
-                fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_2nho_2" / "solution.csv",}}));
+                fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_2nho_2" / "solution.csv",
+            }, {
+                // From the instance of #911 which 'sequential_strips_onedimensional'
+                // passes to 'column_generation_strips'. The pricing looped
+                // forever: when the bound of a strip width exceeded the
+                // threshold by less than the tolerance, the next width wasn't
+                // smaller.
+                fs::path("data") / "rectangleguillotine" / "tests" / "open_dimension_y_column_generation_strips_minimum_waste_length" / "items.csv",
+                fs::path("data") / "rectangleguillotine" / "tests" / "open_dimension_y_column_generation_strips_minimum_waste_length" / "bins.csv",
+                fs::path(""),
+                fs::path("data") / "rectangleguillotine" / "tests" / "open_dimension_y_column_generation_strips_minimum_waste_length" / "parameters.csv",
+                fs::path("data") / "rectangleguillotine" / "tests" / "open_dimension_y_column_generation_strips_minimum_waste_length" / "solution.csv",
+            }}));

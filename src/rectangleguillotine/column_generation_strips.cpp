@@ -1712,7 +1712,11 @@ void ColumnGenerationPricingSolver::generate_lower_stage_patterns(
                     - 1e-9;
                 if (bound < 1)
                     break;
-                width = (Length)bound;
+                // 'max_profit_sum' may exceed the threshold by less than the
+                // tolerance of 'strictly_greater', and then 'bound' isn't
+                // smaller than 'width': decrease it anyway, otherwise the
+                // loop never ends.
+                width = (std::min)(width - 1, (Length)bound);
                 continue;
             }
         }
