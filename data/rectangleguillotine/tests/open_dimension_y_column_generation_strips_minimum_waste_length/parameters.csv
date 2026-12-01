@@ -1,0 +1,7 @@
+NAME,VALUE
+objective,open-dimension-y
+number_of_stages,3
+cut_type,exact
+first_stage_orientation,horizontal
+maximum_distance_1_cuts,20700
+minimum_waste_length,100
