@@ -491,6 +491,28 @@ bool tree_search_maximal_spaces_supported(
 }
 
 /**
+ * Return true iff 'column_generation_strips' supports the parameters of
+ * 'instance': it doesn't handle the minimum waste length, the maximum number
+ * of 1-cuts and 2-cuts, stacks and defects (see 'check_feasibility' in
+ * 'column_generation_strips.cpp'). These are the conditions under which the
+ * automatic selection enables it.
+ *
+ * 'sequential_strips_onedimensional' builds its strips with
+ * 'column_generation_strips', so it has the same restrictions: otherwise,
+ * every strip covering found in phase 1 may be infeasible, phase 2 discards
+ * it, and no solution is ever reported.
+ */
+bool column_generation_strips_supported(
+        const Instance& instance)
+{
+    return instance.number_of_defects() == 0
+        && instance.number_of_non_empty_stacks() == instance.number_of_item_types()
+        && instance.parameters().minimum_waste_length == 0
+        && instance.parameters().maximum_number_1_cuts == -1
+        && instance.parameters().maximum_number_2_cuts == -1;
+}
+
+/**
  * Compute the blocks of the tree search maximal spaces of 'instance' if this
  * algorithm may solve its sub-instances, so that they are computed once for
  * all the subproblems of the algorithms which solve sub-instances, instead
@@ -1124,7 +1146,8 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                 && instance.number_of_bin_types() > 1) {
             use_column_generation = false;
         }
-        if (instance.number_of_bin_types() > 1) {
+        if (instance.number_of_bin_types() > 1
+                || !column_generation_strips_supported(instance)) {
             use_sequential_strips_onedimensional = false;
         }
         use_dichotomic_search = false;

@@ -707,3 +707,44 @@ TEST(RectangleGuillotine, WriteCsvRoundTripGoals)
     EXPECT_EQ(read_instance.knapsack_goal(), 1.0445144262560912);
     EXPECT_EQ(read_instance.knapsack_cutoff(), 0.98765432101234567);
 }
+
+TEST(RectangleGuillotine, SequentialStripsOnedimensionalMinimumWasteLength)
+{
+    // 'use_sequential_strips_onedimensional' builds its strips with
+    // 'column_generation_strips', which doesn't handle the minimum waste
+    // length: its strip coverings may violate it, phase 2 then discards
+    // them, and on this instance the solve doesn't terminate. With a minimum
+    // waste length, the algorithm is now disabled and the automatic
+    // selection runs instead.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::BinPacking);
+    instance_builder.set_number_of_stages(3);
+    instance_builder.set_cut_type(CutType::Exact);
+    instance_builder.set_first_stage_orientation(CutOrientation::Horizontal);
+    instance_builder.set_minimum_waste_length(100);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(28000, 20700);
+    instance_builder.set_bin_type_copies(bin_type_id, 3);
+    // Width, height, copies; all oriented.
+    std::vector<std::vector<packingsolver::Length>> item_types = {
+        {6420, 4470, 2}, {3640, 8600, 3}, {3380, 3300, 2}, {3300, 2400, 2},
+        {3300, 2140, 2}, {3200, 1500, 8}, {1000, 11300, 1}};
+    packingsolver::ItemPos number_of_items = 0;
+    for (const std::vector<packingsolver::Length>& item_type: item_types) {
+        packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(
+                item_type[0],
+                item_type[1],
+                true);
+        instance_builder.set_item_type_copies(item_type_id, item_type[2]);
+        number_of_items += item_type[2];
+    }
+    Instance instance = instance_builder.build();
+
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeDeterministic;
+    parameters.use_sequential_strips_onedimensional = true;
+    // Bounded, so that the test fails instead of hanging without the fix.
+    parameters.timer.set_time_limit(60);
+    const Output output = optimize(instance, parameters);
+    ASSERT_TRUE(output.solution_pool.best().feasible());
+    EXPECT_EQ(output.solution_pool.best().number_of_items(), number_of_items);
+}
