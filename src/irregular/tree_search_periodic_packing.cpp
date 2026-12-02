@@ -2121,12 +2121,21 @@ BranchingSchemePeriodicPacking::insertions(
             LengthDbl anchor_x = best.anchor.dir_x? space.xe(): space.xs();
             LengthDbl anchor_y = best.anchor.dir_y? space.ye(): space.ys();
 
+            // Each insertion gives a solution: the parent with the block.
+            // The best one is reported (see 'report_solution').
+            Profit best_insertion_profit = -std::numeric_limits<Profit>::infinity();
+            ItemPos best_insertion_pos = -1;
             for (ItemPos block_id: parent->valid_block_ids) {
                 const PeriodicBlock& block = blocks_[block_id];
                 if (shape::strictly_greater(block.bx, space.bx)
                         || shape::strictly_greater(block.by, space.by))
                     continue;
 
+                Profit profit = parent->profit + insertion_profit(*parent, block);
+                if (profit > best_insertion_profit) {
+                    best_insertion_profit = profit;
+                    best_insertion_pos = (ItemPos)insertions_.size();
+                }
                 Insertion insertion;
                 insertion.space_id = best.space_idx;
                 insertion.block_id = block_id;
@@ -2136,6 +2145,13 @@ BranchingSchemePeriodicPacking::insertions(
                     anchor_y - block.by: anchor_y;
                 insertion.guide = compute_insertion_guide(*parent, insertion, contact_info);
                 insertions_.push_back(insertion);
+            }
+            if (best_insertion_pos != -1 && best_insertion_profit > best_profit_) {
+                Node node = *parent;
+                node.cached_insertions.clear();
+                node.next_child_pos = 0;
+                apply_insertion(node, insertions_[best_insertion_pos]);
+                report_solution(node, "insertion");
             }
         }
     }
@@ -2285,7 +2301,19 @@ Profit BranchingSchemePeriodicPacking::compute_guide_greedy(const Node& node) co
             break;
         apply_insertion(greedy_node, insertion);
     }
+    report_solution(greedy_node, "greedy");
     return greedy_node.profit;
+}
+
+void BranchingSchemePeriodicPacking::report_solution(
+        const Node& node,
+        const std::string& label) const
+{
+    if (node.profit <= best_profit_)
+        return;
+    best_profit_ = node.profit;
+    if (new_solution_callback_)
+        new_solution_callback_(node_to_solution(node), label);
 }
 
 std::shared_ptr<BranchingSchemePeriodicPacking::Node>
@@ -2368,7 +2396,12 @@ Solution BranchingSchemePeriodicPacking::to_solution(
             break;
         apply_insertion(greedy_node, insertion);
     }
+    return node_to_solution(greedy_node);
+}
 
+Solution BranchingSchemePeriodicPacking::node_to_solution(
+        const Node& node) const
+{
     SolutionBuilder solution_builder(instance_);
     BinTypeId bin_type_id = instance_.bin_type_id(0);
     BinPos bin_pos = solution_builder.add_bin(bin_type_id, 1);
@@ -2377,7 +2410,7 @@ Solution BranchingSchemePeriodicPacking::to_solution(
     // frame (see bin_x_min()/bin_y_min()'s comment in the header), so all
     // that is left here is to unscale them into absolute solution coordinates.
     double scale = 1.0 / instance_.parameters().scale_value;
-    for (const Node::PlacedBlock& pb: greedy_node.placed_blocks) {
+    for (const Node::PlacedBlock& pb: node.placed_blocks) {
         const PeriodicBlock& block = blocks_[pb.block_id];
         for (const SolutionItem& solution_item: block.items) {
             Point item_bl_corner;
@@ -2549,6 +2582,16 @@ packingsolver::irregular::tree_search_periodic_packing(
         AlgorithmFormatter* scheme_algorithm_formatter = (deterministic)?
             local_algorithm_formatters[(size_t)scheme_idx].get():
             &algorithm_formatter;
+        // The solutions seen by the branching scheme which are not nodes of
+        // the search (see 'BranchingSchemePeriodicPacking::
+        // set_new_solution_callback').
+        branching_schemes[scheme_idx].set_new_solution_callback(
+                [scheme_algorithm_formatter](
+                    const Solution& solution,
+                    const std::string& label)
+                {
+                    scheme_algorithm_formatter->update_solution(solution, label);
+                });
         ibs_parameters_list[scheme_idx].new_solution_callback
             = [scheme_algorithm_formatter, &branching_schemes, scheme_idx](
                     const treesearchsolver::Output<BranchingSchemePeriodicPacking>& tss_output)

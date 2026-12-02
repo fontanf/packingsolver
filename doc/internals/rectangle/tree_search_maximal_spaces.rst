@@ -119,7 +119,7 @@ The figure below shows the first three children of the node of the previous figu
 The greedy value is used everywhere a node has to be evaluated:
 
 * **Guide.** The nodes with the largest greedy value come first in the queues, then the ones with the largest profit.
-* **Solutions.** The greedy completion of a node is a solution: each node is compared to the best solution found through its greedy value, and the solution returned is the greedy completion of the best node.
+* **Solutions.** The greedy completion of a node is a solution: each node is compared to the best solution found through its greedy value, and the solution returned is the greedy completion of the best node. The branching scheme also sees solutions which are not nodes of the search: when it generates the insertions of a node, each block which fits in the selected space gives a solution (the node with this block), and each greedy completion is a solution. Every time one of them is better than the best solution seen so far, it is stored, even if the corresponding node is never explored.
 * **Dominance.** Two nodes with the same number of copies of each item type packed are compared, and the one with the smallest greedy value is dominated. Since the number of items packed doesn't determine the depth of a node, which is its number of blocks, the nodes are compared to the nodes of all the queues (global dominance).
 * **Bound.** The nodes are only discarded once a node packing all the items is found. For the :code:`feasibility` objective, the search stops as soon as the greedy completion of a node packs all the items.
 

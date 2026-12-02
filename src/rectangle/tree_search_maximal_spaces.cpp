@@ -288,6 +288,10 @@ const std::vector<BranchingSchemeMaximalSpaces::Insertion>& BranchingSchemeMaxim
             const EmptySpace& space = parent->empty_spaces[best.space_idx];
             SpaceContactInfo contact_info = compute_space_contact_info(
                     parent->placed_blocks, bin_type_id, space, delta);
+            // Each insertion gives a solution: the parent with the block.
+            // The best one is reported (see 'report_solution').
+            Profit best_insertion_profit = -std::numeric_limits<Profit>::infinity();
+            ItemPos best_insertion_pos = -1;
             for (ItemPos block_id: parent->valid_block_ids) {
                 const Block& block = blocks_[bin_type_id][block_id];
                 if (block.rect.x > space.rect.x
@@ -297,12 +301,24 @@ const std::vector<BranchingSchemeMaximalSpaces::Insertion>& BranchingSchemeMaxim
                 // 'valid_block_ids' (pruned in 'apply_insertion' - both only
                 // ever grow monotonically, so a block ruled out there stays
                 // ruled out for the rest of this subtree).
+                Profit profit = parent->profit + insertion_profit(*parent, block, bin_type_id);
+                if (profit > best_insertion_profit) {
+                    best_insertion_profit = profit;
+                    best_insertion_pos = (ItemPos)insertions_.size();
+                }
                 Insertion insertion;
                 insertion.space_id = best.space_idx;
                 insertion.block_id = block_id;
                 insertion.bl_corner = compute_block_position(best.anchor, space, block.rect);
                 insertion.guide = compute_insertion_guide(*parent, insertion, contact_info);
                 insertions_.push_back(insertion);
+            }
+            if (best_insertion_pos != -1 && best_insertion_profit > best_profit_) {
+                Node node = *parent;
+                node.cached_insertions.clear();
+                node.next_child_pos = 0;
+                apply_insertion(node, insertions_[best_insertion_pos]);
+                report_solution(node, "insertion");
             }
         }
     }
@@ -628,11 +644,15 @@ Solution BranchingSchemeMaximalSpaces::to_solution(const std::shared_ptr<Node>& 
             break;
         apply_insertion(greedy_node, insertion);
     }
+    return node_to_solution(greedy_node);
+}
 
+Solution BranchingSchemeMaximalSpaces::node_to_solution(const Node& node) const
+{
     SolutionBuilder solution_builder(instance_);
     BinTypeId bin_type_id = instance_.bin_type_id(0);
     BinPos bin_pos = solution_builder.add_bin(bin_type_id, 1);
-    for (const Node::PlacedBlock& pb: greedy_node.placed_blocks) {
+    for (const Node::PlacedBlock& pb: node.placed_blocks) {
         const Block& block = blocks_[bin_type_id][pb.block_id];
         for (const SolutionItem& solution_item: block.items) {
             Point item_bl_corner;
@@ -658,7 +678,19 @@ Profit BranchingSchemeMaximalSpaces::compute_guide_greedy(const Node& node) cons
             break;
         apply_insertion(greedy_node, insertion);
     }
+    report_solution(greedy_node, "greedy");
     return greedy_node.profit;
+}
+
+void BranchingSchemeMaximalSpaces::report_solution(
+        const Node& node,
+        const std::string& label) const
+{
+    if (node.profit <= best_profit_)
+        return;
+    best_profit_ = node.profit;
+    if (new_solution_callback_)
+        new_solution_callback_(node_to_solution(node), label);
 }
 
 std::shared_ptr<BranchingSchemeMaximalSpaces::Node> BranchingSchemeMaximalSpaces::next_child(
@@ -874,6 +906,16 @@ const packingsolver::rectangle::TreeSearchMaximalSpacesOutput packingsolver::rec
         AlgorithmFormatter* scheme_algorithm_formatter = (deterministic)?
             local_algorithm_formatters[(size_t)scheme_idx].get():
             &algorithm_formatter;
+        // The solutions seen by the branching scheme which are not nodes of
+        // the search (see 'BranchingSchemeMaximalSpaces::
+        // set_new_solution_callback').
+        branching_schemes[scheme_idx].set_new_solution_callback(
+                [scheme_algorithm_formatter](
+                    const Solution& solution,
+                    const std::string& label)
+                {
+                    scheme_algorithm_formatter->update_solution(solution, label);
+                });
         ibs_parameters_list[scheme_idx].new_solution_callback
             = [scheme_algorithm_formatter, &branching_schemes, scheme_idx](
                     const treesearchsolver::Output<BranchingSchemeMaximalSpaces>& tss_output)

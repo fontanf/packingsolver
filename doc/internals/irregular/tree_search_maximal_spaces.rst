@@ -160,6 +160,8 @@ Search
 
 **Children.** The children of a node are generated one by one, in the order of the scores of its insertions; the insertion of each child is computed when the child is generated, so the blocks which can't be ranked among the children generated are not slid. Each child is evaluated by its greedy completion: its *greedy value* is the profit of the greedy completion. The solution of a node is its greedy completion, converted back into the original frame.
 
+**Solutions seen by the branching scheme.** For the :code:`knapsack` and :code:`feasibility` objectives, the branching scheme also stores the solutions it sees which are not nodes of the search, when they are better than the best solution seen so far: the node with each block slid in the selected empty space when generating the insertions of a node (only the blocks actually slid, see the score bounds above), and the greedy completions.
+
 **Beam search.** The tree is explored by an iterative beam search (:code:`treesearchsolver::iterative_beam_search`). At each depth, the beam keeps the nodes with the largest greedy values (then the largest profits); at most as many children as the size of the beam are generated for each node. The best solution found is the one of the node with the largest greedy value.
 
 **Dominance.** Among the nodes with the same number of copies of each item type, only the one with the largest greedy value is kept (with a history shared by all the depths).

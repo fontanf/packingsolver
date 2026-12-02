@@ -7,6 +7,7 @@
 
 #include "optimizationtools/utils/utils.hpp"
 
+#include <functional>
 #include <sstream>
 
 namespace packingsolver
@@ -344,7 +345,25 @@ public:
         return ss.str();
     }
 
+    /** Convert the greedy completion of 'node' into a solution. */
     Solution to_solution(const std::shared_ptr<Node>& node) const;
+
+    /**
+     * Set the function called with each new best solution that the
+     * branching scheme sees, and a label describing where it was found.
+     *
+     * Besides the nodes of the search, the branching scheme sees solutions
+     * which are not nodes of the search: the nodes obtained by inserting
+     * each block in the selected space of a node when generating its
+     * insertions, and the greedy completions of the nodes. They are all
+     * passed to this function when they are better than the best solution
+     * seen so far.
+     */
+    void set_new_solution_callback(
+            const std::function<void(const Solution&, const std::string&)>& new_solution_callback)
+    {
+        new_solution_callback_ = new_solution_callback;
+    }
 
     inline bool operator()(
             const std::shared_ptr<Node>& node_1,
@@ -382,6 +401,15 @@ private:
     mutable std::vector<double> insertion_resource_consumption_;
 
     mutable std::vector<Insertion> insertions_;
+
+    /**
+     * Profit of the best solution seen by the branching scheme (see
+     * 'report_solution'). The root, with no item, is a solution of profit 0.
+     */
+    mutable Profit best_profit_ = 0;
+
+    /** See 'set_new_solution_callback'. */
+    std::function<void(const Solution&, const std::string&)> new_solution_callback_;
 
     /** Scratch buffers reused across calls to avoid repeated heap allocations. */
     mutable std::vector<uint8_t> scratch_reachable_x_;
@@ -497,6 +525,18 @@ private:
             BinTypeId bin_type_id) const;
 
     Profit compute_guide_greedy(const Node& node) const;
+
+    /** Convert 'node' into a solution, without completing it. */
+    Solution node_to_solution(const Node& node) const;
+
+    /**
+     * If 'node' is better than the best solution seen so far, make it the
+     * best one and pass it to the new solution callback (see
+     * 'set_new_solution_callback').
+     */
+    void report_solution(
+            const Node& node,
+            const std::string& label) const;
 
     double active_delta(const Node& node) const;
 
