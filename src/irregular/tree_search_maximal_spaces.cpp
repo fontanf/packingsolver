@@ -984,6 +984,13 @@ bool BranchingSchemeMaximalSpaces::insertion(
             found_insertion.insertion = best_insertion(node, generator, candidate.block_id);
             if (found_insertion.insertion.block_id == -1)
                 continue;
+            // Each insertion gives a solution: the node with the block (see
+            // 'report_solution').
+            if (node.profit + insertion_profit(node, blocks()[candidate.block_id]) > best_profit_) {
+                Node inserted_node = node;
+                apply_insertion(inserted_node, found_insertion.insertion);
+                report_solution(inserted_node, "insertion");
+            }
             found_insertion.valid_block_pos = candidate.valid_block_pos;
             auto it = std::upper_bound(
                     generator.insertions.begin(),
@@ -1210,6 +1217,7 @@ std::shared_ptr<BranchingSchemeMaximalSpaces::Node> BranchingSchemeMaximalSpaces
     apply_insertion(*node, insertion);
     Node greedy_node = *node;
     complete_greedily(greedy_node);
+    report_solution(greedy_node, "greedy");
     node->greedy_value = greedy_node.profit;
     node->greedy_number_of_items = greedy_node.number_of_items;
     if (minimize_extent_)
@@ -1286,12 +1294,32 @@ Solution BranchingSchemeMaximalSpaces::to_solution(
 {
     Node greedy_node = *node;
     complete_greedily(greedy_node);
+    return node_to_solution(greedy_node);
+}
 
+void BranchingSchemeMaximalSpaces::report_solution(
+        const Node& node,
+        const std::string& label) const
+{
+    if (instance().objective() != Objective::Knapsack
+            && instance().objective() != Objective::Feasibility) {
+        return;
+    }
+    if (node.profit <= best_profit_)
+        return;
+    best_profit_ = node.profit;
+    if (new_solution_callback_)
+        new_solution_callback_(node_to_solution(node), label);
+}
+
+Solution BranchingSchemeMaximalSpaces::node_to_solution(
+        const Node& node) const
+{
     SolutionBuilder solution_builder(instance());
     BinTypeId bin_type_id = instance().bin_type_id(0);
     BinPos bin_pos = solution_builder.add_bin(bin_type_id, 1);
     double scale = 1.0 / instance().parameters().scale_value;
-    for (const Node::PlacedBlock& placed_block: greedy_node.placed_blocks) {
+    for (const Node::PlacedBlock& placed_block: node.placed_blocks) {
         const Block& block = blocks()[placed_block.block_id];
         for (const BlockItem& item: block.items) {
             const TrapezoidSet& trapezoid_set = corners_[0].trapezoid_sets[item.trapezoid_set_id];
@@ -1542,6 +1570,18 @@ const packingsolver::irregular::TreeSearchMaximalSpacesOutput packingsolver::irr
                 branching_scheme_parameters.maximum_approximation_ratio = parameters.maximum_approximation_ratio;
                 branching_scheme_parameters.timer = ibs_parameters.timer;
                 BranchingSchemeMaximalSpaces branching_scheme(instance, branching_scheme_parameters);
+                // The solutions seen by the branching scheme which are not
+                // nodes of the search (see 'BranchingSchemeMaximalSpaces::
+                // set_new_solution_callback').
+                branching_scheme.set_new_solution_callback(
+                        [scheme_algorithm_formatter, direction](
+                            const Solution& solution,
+                            const std::string& label)
+                        {
+                            std::stringstream ss;
+                            ss << "d " << (int)direction << " " << label;
+                            scheme_algorithm_formatter->update_solution(solution, ss.str());
+                        });
 
                 ibs_parameters.new_solution_callback = [scheme_algorithm_formatter, &branching_scheme, direction](
                         const treesearchsolver::Output<BranchingSchemeMaximalSpaces>& tss_output)
