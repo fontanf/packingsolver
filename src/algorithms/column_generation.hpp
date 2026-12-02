@@ -673,6 +673,14 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
         // pricing solver can stop as soon as it finds one (with a small
         // margin, so that the column is not discarded because of rounding
         // errors).
+        //
+        // The knapsack cutoff: the columns below this same profit have a
+        // non-negative reduced cost, so they are not useful (with a small
+        // margin, so that a useful column is not cut because of rounding
+        // errors). The pricing solvers can prune the parts of their search
+        // which can't reach it. The duals are the actual duals of the master
+        // problem (the dual smoothing of 'columngenerationsolver' is not
+        // used), so no column below the cutoff is useful.
         {
             Profit threshold = std::numeric_limits<Profit>::infinity();
             if (is_variable_sized_bin_packing(instance_.objective())
@@ -699,11 +707,9 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
             // column above it can prevent the node from being cut. The
             // bound returned by a dual pricing call stopped early is still
             // valid.
-            //
-            // The other pricing calls have no cutoff: they may use smoothed
-            // duals, at which a column below the goal may still have a
-            // negative reduced cost at the actual duals.
             Profit cutoff = -std::numeric_limits<Profit>::infinity();
+            if (std::isfinite(threshold))
+                cutoff = threshold - 1e-6 * (std::max)(1.0, std::abs(threshold));
             if (std::isfinite(overcost_goal) && maximum_number_of_bins > 0) {
                 Profit overcost_target = -std::numeric_limits<Profit>::infinity();
                 if (is_variable_sized_bin_packing(instance_.objective())
@@ -719,7 +725,7 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
                 }
                 overcost_target -= 1e-6 * (std::max)(1.0, std::abs(overcost_target));
                 goal = (std::max)(goal, overcost_target);
-                cutoff = overcost_target;
+                cutoff = (std::max)(cutoff, overcost_target);
             }
 
             if (use_pricing_knapsack_goal_)

@@ -93,6 +93,28 @@ BranchingSchemeMaximalSpaces::BranchingSchemeMaximalSpaces(
             max_reachable_lengths[length] = max_reachable_length;
         }
     }
+
+    // Item types by decreasing efficiency, for the upper bound.
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance_.number_of_item_types();
+            ++item_type_id) {
+        if (instance_.item_type(item_type_id).profit > 0)
+            item_type_ids_by_efficiency_.push_back(item_type_id);
+    }
+    std::sort(
+            item_type_ids_by_efficiency_.begin(),
+            item_type_ids_by_efficiency_.end(),
+            [this](
+                ItemTypeId item_type_id_1,
+                ItemTypeId item_type_id_2)
+            {
+                const ItemType& item_type_1 = instance_.item_type(item_type_id_1);
+                const ItemType& item_type_2 = instance_.item_type(item_type_id_2);
+                return item_type_1.profit / item_type_1.area()
+                    > item_type_2.profit / item_type_2.area();
+            });
+
+    knapsack_cutoff_ = instance_.knapsack_cutoff();
 }
 
 const std::vector<double>& BranchingSchemeMaximalSpaces::insertion_resource_consumption(
@@ -133,6 +155,47 @@ Profit BranchingSchemeMaximalSpaces::insertion_profit(
             instance_.bin_type_id(0),
             node.resource_consumption,
             insertion_resource_consumption(node, block));
+}
+
+Profit BranchingSchemeMaximalSpaces::upper_bound(const Node& node) const
+{
+    // The resource penalties only decrease the profits of the insertions:
+    // they are ignored.
+    Area capacity = 0;
+    for (const EmptySpace& space: node.empty_spaces)
+        capacity += usable_area(space.width, space.height);
+    Profit bound = node.profit;
+    for (ItemTypeId item_type_id: item_type_ids_by_efficiency_) {
+        if (capacity <= 0)
+            break;
+        const ItemType& item_type = instance_.item_type(item_type_id);
+        ItemPos remaining_copies = item_type.copies
+            - node.item_number_of_copies[item_type_id];
+        if (remaining_copies <= 0)
+            continue;
+        bool fits = false;
+        for (const EmptySpace& space: node.empty_spaces) {
+            int number_of_rotations = item_type.oriented? 1: 2;
+            for (int rotation = 0; rotation < number_of_rotations; ++rotation) {
+                bool rotate = (rotation == 1);
+                if (item_type.width(rotate) <= space.width
+                        && item_type.height(rotate) <= space.height) {
+                    fits = true;
+                    break;
+                }
+            }
+            if (fits)
+                break;
+        }
+        if (!fits)
+            continue;
+        Area area = (std::min)(
+                capacity,
+                (Area)remaining_copies * item_type.area());
+        bound += item_type.profit / item_type.area() * area;
+        capacity -= area;
+    }
+    return bound;
 }
 
 Area BranchingSchemeMaximalSpaces::usable_area(
@@ -288,10 +351,19 @@ BranchingSchemeMaximalSpaces::insertions(
         && first_cut_can_be_flipped(space.depth);
 
     BinTypeId bin_type_id = instance_.bin_type_id(0);
+    // Each insertion gives a solution: the parent with the block. The best
+    // one is reported (see 'report_solution').
+    Profit best_insertion_profit = -std::numeric_limits<Profit>::infinity();
+    ItemPos best_insertion_pos = -1;
     for (ItemPos block_id: parent->valid_block_ids) {
         const Block& block = blocks_[bin_type_id][block_id];
         if (block.rect.w > space.width || block.rect.h > space.height)
             continue;
+        Profit profit = parent->profit + insertion_profit(*parent, block);
+        if (profit > best_insertion_profit) {
+            best_insertion_profit = profit;
+            best_insertion_pos = (ItemPos)insertions_.size();
+        }
         {
             Insertion ins;
             ins.block_id = block_id;
@@ -331,6 +403,14 @@ BranchingSchemeMaximalSpaces::insertions(
                     cut_is_vertical(space.depth + 1, ins.cut_orientation));
             insertions_.push_back(ins);
         }
+    }
+
+    if (best_insertion_pos != -1 && best_insertion_profit > best_profit_) {
+        Node node = *parent;
+        node.cached_insertions.clear();
+        node.next_child_pos = 0;
+        apply_insertion(node, insertions_[best_insertion_pos]);
+        report_solution(node, "insertion");
     }
 
     std::sort(
@@ -535,7 +615,21 @@ Profit BranchingSchemeMaximalSpaces::compute_guide_greedy(const Node& node) cons
             break;
         apply_insertion(greedy_node, ins);
     }
+    report_solution(greedy_node, "greedy");
     return greedy_node.profit;
+}
+
+void BranchingSchemeMaximalSpaces::report_solution(
+        const Node& node,
+        const std::string& label) const
+{
+    if (node.profit <= best_profit_)
+        return;
+    best_profit_ = node.profit;
+    if (instance_.objective() == Objective::Knapsack)
+        knapsack_cutoff_ = (std::max)(knapsack_cutoff_, node.profit);
+    if (new_solution_callback_)
+        new_solution_callback_(node_to_solution(node), label);
 }
 
 std::shared_ptr<BranchingSchemeMaximalSpaces::Node>
@@ -591,7 +685,10 @@ bool BranchingSchemeMaximalSpaces::bound(
     case Objective::Knapsack: {
         if (leaf(node_2))
             return true;
-        return false;
+        Profit node_upper_bound = upper_bound(*node_1);
+        if (node_upper_bound < knapsack_cutoff_)
+            return true;
+        return node_upper_bound <= node_2->profit;
     } case Objective::Feasibility: {
         if (leaf(node_2))
             return true;
@@ -622,14 +719,19 @@ Solution BranchingSchemeMaximalSpaces::to_solution(
             break;
         apply_insertion(greedy_node, ins);
     }
+    return node_to_solution(greedy_node);
+}
 
+Solution BranchingSchemeMaximalSpaces::node_to_solution(
+        const Node& packed_node) const
+{
     BinTypeId bin_type_id = instance_.bin_type_id(0);
     const BinType& bin_type = instance_.bin_type(bin_type_id);
 
     // All placed blocks share the same cut_orientation (inherited from first placement).
-    CutOrientation fco = greedy_node.placed_blocks.empty()?
+    CutOrientation fco = packed_node.placed_blocks.empty()?
         CutOrientation::Vertical:
-        greedy_node.placed_blocks[0].cut_orientation;
+        packed_node.placed_blocks[0].cut_orientation;
 
     // Local cut-tree node used to build the tree in memory before feeding it
     // to SolutionBuilder via DFS.
@@ -864,7 +966,7 @@ Solution BranchingSchemeMaximalSpaces::to_solution(
 
     // Replay each placed block in placement order and build the cut tree in
     // cut_nodes.
-    for (const Node::PlacedBlock& pb: greedy_node.placed_blocks) {
+    for (const Node::PlacedBlock& pb: packed_node.placed_blocks) {
         // Select the URS of the block: the one whose bottom-left corner is
         // the one of the block, since the URSs don't overlap. Selecting it
         // again as the search does would require replaying the removal of
@@ -1154,6 +1256,16 @@ const packingsolver::rectangleguillotine::TreeSearchMaximalSpacesOutput packings
     AlgorithmFormatter* tree_search_algorithm_formatter = (deterministic)?
         &local_algorithm_formatter:
         &algorithm_formatter;
+
+    // The solutions seen by the branching scheme which are not nodes of the
+    // search (see 'BranchingSchemeMaximalSpaces::set_new_solution_callback').
+    branching_scheme.set_new_solution_callback(
+            [tree_search_algorithm_formatter](
+                const Solution& solution,
+                const std::string& label)
+            {
+                tree_search_algorithm_formatter->update_solution(solution, label);
+            });
 
     ibs_parameters.new_solution_callback
         = [tree_search_algorithm_formatter, &branching_scheme](

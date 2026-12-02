@@ -280,9 +280,46 @@ public:
             const std::shared_ptr<Node>& node_1,
             const std::shared_ptr<Node>& node_2) const;
 
+    /**
+     * For the 'Knapsack' objective, return 'true' iff no completion of
+     * 'node_1' is better than 'node_2' or reaches the knapsack cutoff (see
+     * 'knapsack_cutoff').
+     */
     bool bound(
             const std::shared_ptr<Node>& node_1,
             const std::shared_ptr<Node>& node_2) const;
+
+    /**
+     * Upper bound on the profit of the completions of 'node', for the
+     * 'Knapsack' objective.
+     *
+     * The empty spaces of a node are disjoint: the items of a completion
+     * cover at most the sum of their usable areas (see 'usable_area'). The
+     * bound is the profit of 'node' plus the fractional knapsack of the
+     * remaining copies of the item types of positive profit which fit in
+     * some empty space, in this capacity.
+     */
+    Profit upper_bound(const Node& node) const;
+
+    /** Get the knapsack cutoff. */
+    Profit knapsack_cutoff() const { return knapsack_cutoff_; }
+
+    /**
+     * Set the function called with each new best solution that the
+     * branching scheme sees, and a label describing where it was found.
+     *
+     * Besides the nodes of the search, the branching scheme sees solutions
+     * which are not nodes of the search: the nodes obtained by inserting
+     * each block in the selected space of a node when generating its
+     * insertions, and the greedy completions of the nodes. They are all
+     * passed to this function when they are better than the best solution
+     * seen so far.
+     */
+    void set_new_solution_callback(
+            const std::function<void(const Solution&, const std::string&)>& new_solution_callback)
+    {
+        new_solution_callback_ = new_solution_callback;
+    }
 
     bool equals(
             const std::shared_ptr<Node>&,
@@ -338,6 +375,7 @@ public:
         return ss.str();
     }
 
+    /** Convert the greedy completion of 'node' into a solution. */
     Solution to_solution(const std::shared_ptr<Node>& node) const;
 
     inline bool operator()(
@@ -368,6 +406,29 @@ private:
      */
     std::vector<Length> max_reachable_widths_;
     std::vector<Length> max_reachable_heights_;
+
+    /**
+     * Item types of positive profit, sorted by decreasing profit per unit of
+     * area (see 'upper_bound').
+     */
+    std::vector<ItemTypeId> item_type_ids_by_efficiency_;
+
+    /**
+     * Knapsack cutoff: the completions of a node which can't reach it are
+     * pruned. Initialized with the knapsack cutoff of the instance (see
+     * 'Instance::knapsack_cutoff'), and raised with the profits of the new
+     * best solutions (see 'report_solution').
+     */
+    mutable Profit knapsack_cutoff_ = -std::numeric_limits<Profit>::infinity();
+
+    /**
+     * Profit of the best solution seen by the branching scheme (see
+     * 'report_solution'). The root, with no item, is a solution of profit 0.
+     */
+    mutable Profit best_profit_ = 0;
+
+    /** See 'set_new_solution_callback'. */
+    std::function<void(const Solution&, const std::string&)> new_solution_callback_;
 
     mutable NodeId node_id_ = 0;
     mutable std::vector<Insertion> insertions_;
@@ -455,6 +516,18 @@ private:
             const EmptySpace& space,
             const Block& block,
             bool vertical_first) const;
+
+    /** Convert 'node' into a solution, without completing it. */
+    Solution node_to_solution(const Node& node) const;
+
+    /**
+     * If 'node' is better than the best solution seen so far, make it the
+     * best one: raise the knapsack cutoff to its profit and pass it to the
+     * new solution callback (see 'set_new_solution_callback').
+     */
+    void report_solution(
+            const Node& node,
+            const std::string& label) const;
 
     /** Index of the URS with smallest area in node.empty_spaces. */
     ItemPos find_best_space(const Node& node) const;
