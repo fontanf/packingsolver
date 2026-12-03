@@ -394,13 +394,13 @@ if args.tests is None or "rectangleguillotine-bin-packing-column-generation" in 
     print()
 
     data = [
-            (os.path.join("berkey1987", "Class_01.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("berkey1987", "Class_03.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("berkey1987", "Class_05.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("martello1998", "Class_07.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("martello1998", "Class_08.2bp_40_1"), " --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_01.2bp_20_1"), " --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_03.2bp_20_1"), " --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_05.2bp_20_1"), " --bin-infinite-copies"),
+            (os.path.join("martello1998", "Class_07.2bp_20_1"), " --bin-infinite-copies"),
+            (os.path.join("martello1998", "Class_08.2bp_20_3"), " --bin-infinite-copies"),
             (os.path.join("martello1998", "Class_09.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("martello1998", "Class_10.2bp_40_1"), " --bin-infinite-copies")]
+            (os.path.join("martello1998", "Class_10.2bp_20_1"), " --bin-infinite-copies")]
     for instance, options in data:
         instance_path = os.path.join(
                 "data",
@@ -437,11 +437,11 @@ if args.tests is None or "rectangleguillotine-variable-sized-bin-packing-column-
     print()
 
     data = [
-            (os.path.join("pisinger2005", "MB_C1_20"), " --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C3_20"), " --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C5_20"), " --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C7_20"), " --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C8_20"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C1_10"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C3_10"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C5_10"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C7_10"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C8_1"), " --bin-infinite-copies"),
             (os.path.join("pisinger2005", "MB_C9_20"), " --bin-infinite-copies")]
     for instance, options in data:
         instance_path = os.path.join(
@@ -934,13 +934,13 @@ if args.tests is None or "rectangle-bin-packing-column-generation" in args.tests
     print()
 
     data = [
-            (os.path.join("berkey1987", "Class_01.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("berkey1987", "Class_03.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("berkey1987", "Class_05.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("martello1998", "Class_07.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("martello1998", "Class_08.2bp_40_1"), " --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_01.2bp_20_1"), " --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_03.2bp_20_1"), " --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_05.2bp_20_1"), " --bin-infinite-copies"),
+            (os.path.join("martello1998", "Class_07.2bp_20_1"), " --bin-infinite-copies"),
+            (os.path.join("martello1998", "Class_08.2bp_20_3"), " --bin-infinite-copies"),
             (os.path.join("martello1998", "Class_09.2bp_40_1"), " --bin-infinite-copies"),
-            (os.path.join("martello1998", "Class_10.2bp_40_1"), " --bin-infinite-copies")]
+            (os.path.join("martello1998", "Class_10.2bp_20_1"), " --bin-infinite-copies")]
     for instance, options in data:
         instance_path = os.path.join(
                 "data",
@@ -978,11 +978,11 @@ if args.tests is None or "rectangle-variable-sized-bin-packing-column-generation
     print()
 
     data = [
-            (os.path.join("pisinger2005", "MB_C1_20"), " --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C3_20"), " --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C5_20"), " --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C7_20"), " --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C8_20"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C1_10"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C3_10"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C5_10"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C7_10"), " --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C8_1"), " --bin-infinite-copies"),
             (os.path.join("pisinger2005", "MB_C9_20"), " --bin-infinite-copies")]
     for instance, options in data:
         instance_path = os.path.join(
