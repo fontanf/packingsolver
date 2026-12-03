@@ -12,8 +12,8 @@
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start" font-weight="bold"><tspan x="360.4" y="109.2">adjusted space</tspan><tspan x="360.4" y="123.6">of a copy</tspan></text>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start" font-weight="bold"><tspan x="496.4" y="109.2">corrected</tspan><tspan x="496.4" y="123.6">profits</tspan></text>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start" font-weight="bold"><tspan x="0" y="140.2">pass 1</tspan></text>
-<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="0" y="162.3">A: 8.50</tspan></text>
-<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="0" y="179.3">B: 2.14</tspan></text>
+<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="0" y="162.3">A: 7.00</tspan></text>
+<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="0" y="179.3">B: 2.00</tspan></text>
 <rect x="122.4" y="146.2" width="153.0" height="27.2" fill="#ffffff" stroke="#000000" stroke-width="1"/>
 <rect x="122.4" y="146.2" width="30.6" height="27.2" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="middle"><tspan x="137.7" y="164.0">B</tspan></text>
@@ -32,13 +32,13 @@
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="282.2" y="201.4">x 5</tspan></text>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="122.4" y="228.6">6 bins</tspan></text>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="360.4" y="162.3">A: 10.00</tspan></text>
-<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="496.4" y="162.3">A: (8.50 + 10.00) / 2 = 9.25</tspan></text>
+<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="496.4" y="162.3">A: (7.00 + 10.00) / 2 = 8.50</tspan></text>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="360.4" y="179.3">B: 2.00</tspan></text>
-<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="496.4" y="179.3">B: (2.14 + 2.00) / 2 = 2.07</tspan></text>
+<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="496.4" y="179.3">B: (2.00 + 2.00) / 2 = 2.00</tspan></text>
 <polyline points="0,244.8 680,244.8" fill="none" stroke="#999999" stroke-width="1" stroke-dasharray="3 3"/>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start" font-weight="bold"><tspan x="0" y="262.6">pass 2</tspan></text>
-<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="0" y="284.7">A: 9.25</tspan></text>
-<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="0" y="301.7">B: 2.07</tspan></text>
+<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="0" y="284.7">A: 8.50</tspan></text>
+<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="0" y="301.7">B: 2.00</tspan></text>
 <rect x="122.4" y="268.6" width="153.0" height="27.2" fill="#ffffff" stroke="#000000" stroke-width="1"/>
 <rect x="122.4" y="268.6" width="107.1" height="27.2" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="middle"><tspan x="175.95" y="286.4">A</tspan></text>
@@ -47,7 +47,7 @@
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="282.2" y="286.4">x 5</tspan></text>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="122.4" y="313.6">5 bins</tspan></text>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="360.4" y="284.7">A: 7.78</tspan></text>
-<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="496.4" y="284.7">A: (9.25 + 7.78) / 2 = 8.51</tspan></text>
+<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="496.4" y="284.7">A: (8.50 + 7.78) / 2 = 8.14</tspan></text>
 <text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="360.4" y="301.7">B: 2.22</tspan></text>
-<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="496.4" y="301.7">B: (2.07 + 2.22) / 2 = 2.15</tspan></text>
+<text font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#000000" text-anchor="start"><tspan x="496.4" y="301.7">B: (2.00 + 2.22) / 2 = 2.11</tspan></text>
 </svg>

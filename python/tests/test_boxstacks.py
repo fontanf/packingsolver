@@ -712,7 +712,6 @@ def test_parameters():
     assert parameters.tree_search_guides == [0, 1]
     parameters.not_anytime_tree_search_queue_size = 64
     assert parameters.not_anytime_tree_search_queue_size == 64
-    parameters.many_items_in_bins_threshold_2 = 32
     parameters.reduction_parameters.reduce = False
     assert not parameters.reduction_parameters.reduce
     assert parameters.reduction_parameters.merge_identical_items
@@ -780,8 +779,6 @@ def test_new_solution_callback_exception():
 
 @pytest.mark.parametrize("algorithm", [
     "use_box_bounds",
-    "use_sequential_single_knapsack",
-    "use_sequential_value_correction",
 ])
 def test_linear_programming_algorithms(algorithm):
     """The box bounds solve LPs (through 'onedimensional'), including in the

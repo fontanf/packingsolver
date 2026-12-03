@@ -6,7 +6,7 @@ Sequential one-dimensional / rectangle
 Objectives
 ----------
 
-This algorithm solves the :code:`feasibility`, :code:`knapsack` and :code:`open-dimension-x` objectives with a single bin. With several bins, the generic algorithms (sequential single knapsack, sequential value correction) use it to solve their single-bin sub-problems.
+This algorithm solves the :code:`feasibility`, :code:`knapsack` and :code:`open-dimension-x` objectives with a single bin. With several bins, the sequential value correction algorithm uses it to solve their single-bin sub-problems.
 
 Principle
 ---------

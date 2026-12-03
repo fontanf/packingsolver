@@ -33,7 +33,7 @@ It is very fast, and its solution is often optimal when the items have many copi
 Automatic selection
 -------------------
 
-With a single bin, it is run for the :code:`knapsack` objective when the item types have many copies compared to the number of items fitting in the bin (e.g. in the sub-problems of the sequential single knapsack and column generation algorithms), the bin is not too large, the number of stages is unlimited, and none of the features it doesn't support is used. See :ref:`algorithm selection <internals_algorithm_selection>`.
+With a single bin, it is run for the :code:`knapsack` objective when the item types have many copies compared to the number of items fitting in the bin (e.g. in the sub-problems of the sequential value correction and column generation algorithms), the bin is not too large, the number of stages is unlimited, and none of the features it doesn't support is used. See :ref:`algorithm selection <internals_algorithm_selection>`.
 
 It can be forced with :code:`--use-tree-search-hypergraph-infinite-copies 1` (CLI) or :code:`use_tree_search_hypergraph_infinite_copies` (Python).
 

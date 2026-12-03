@@ -197,12 +197,6 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      */
     bool use_box_bounds = true;
 
-    /** Use sequential single knapsack algorithm. */
-    bool use_sequential_single_knapsack = false;
-
-    /** Use sequential value correction algorithm. */
-    bool use_sequential_value_correction = false;
-
     /** Guides used in the tree search algorithm. */
     std::vector<GuideId> tree_search_guides;
 
@@ -220,42 +214,51 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     ItemPos post_process_last_bin_maximum_number_of_items = 32;
 
     /**
-     * Threshold to consider that a bin contains "many" items - see the
-     * automatic selection between 'use_sequential_single_knapsack' and
-     * 'use_sequential_value_correction' for multi-bin 'BinPacking' instances
-     * in 'optimize()'.
-     */
-    Counter many_items_in_bins_threshold = 16;
-
-    /** Threshold to consider that a bin contains "many" items. */
-    Counter many_items_in_bins_threshold_2 = 64;
-
-    /** Factor to consider that the number of copies of items is "high". */
-    Counter many_item_type_copies_factor = 1;
-
-    /**
-     * Size of the queue for the pricing knapsack subproblem of the sequential
-     * value correction algorithm.
-     */
-    NodeId sequential_value_correction_subproblem_tree_search_queue_size = 512;
-
-    /**
-     * For VariableSizedBinPacking, in the sequential value correction and the
-     * sequential single knapsack algorithms, restrict the bin types tried at
-     * each step to the ones in which the remaining item type which fits in
-     * the smallest number of available bins fits (see
+     * For VariableSizedBinPacking, in the sequential value correction
+     * algorithm, restrict the bin types tried at each step to the ones in
+     * which the remaining item type which fits in the smallest number of
+     * available bins fits (see
      * 'SequentialValueCorrectionParameters::restrict_bin_types').
      */
     bool sequential_value_correction_restrict_bin_types = true;
 
     /**
-     * For VariableSizedBinPacking, in the sequential value correction and the
-     * sequential single knapsack algorithms, exponent of the factor applied
-     * to the initial profit of the item types which compete for scarce bins
-     * (see 'SequentialValueCorrectionParameters::
+     * For VariableSizedBinPacking, in the sequential value correction
+     * algorithm, exponent of the factor applied to the initial profit of the
+     * item types which compete for scarce bins (see
+     * 'SequentialValueCorrectionParameters::
      * scarce_item_types_profit_factor_exponent'). 0 disables it.
      */
     double sequential_value_correction_scarce_item_types_profit_factor_exponent = 1.0;
+
+    /**
+     * Factor favoring the items which are large compared to the bins in the
+     * initial profits of the sequential value correction algorithm (see
+     * 'SequentialValueCorrectionParameters::
+     * initial_profit_relative_space_factor').
+     */
+    double sequential_value_correction_initial_profit_relative_space_factor = 0.5;
+
+    /**
+     * In anytime mode, the sequential value correction algorithm corrects the
+     * profits of the item types until correcting them can't improve the
+     * solution anymore, then increases the effort of the subproblems.
+     *
+     * Correcting the profits can't improve the solution anymore once the fill
+     * rates of the bins are uniform, that is, their spread is smaller than this
+     * value (see 'SequentialValueCorrectionParameters::minimum_fill_rate_spread').
+     */
+    double sequential_value_correction_minimum_fill_rate_spread = 0.05;
+
+    /**
+     * In anytime mode, correcting the profits can't improve the solution
+     * anymore after this number of consecutive iterations without improvement
+     * (see 'SequentialValueCorrectionParameters::
+     * maximum_number_of_iterations_without_improvement'). In the non-anytime
+     * modes, only 'not_anytime_sequential_value_correction_number_of_iterations'
+     * limits the number of iterations.
+     */
+    Counter sequential_value_correction_maximum_number_of_iterations_without_improvement = 2;
 
     /**
      * Size of the queue for the pricing knapsack subproblem of the column
@@ -297,20 +300,20 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
 
     /**
      * Size of the queue of the boxstacks branching scheme's 3D fallback
-     * inside the single knapsack subproblem of the sequential single
-     * knapsack algorithm (each subproblem call recurses into a single-bin
+     * inside the single knapsack subproblems of the sequential value
+     * correction algorithm (each subproblem call recurses into a single-bin
      * 'optimize()', which goes through
      * 'optimize_sequential_onedimensional_rectangle()' - see there).
      */
-    NodeId not_anytime_sequential_single_knapsack_subproblem_tree_search_queue_size = 512;
+    NodeId not_anytime_sequential_value_correction_subproblem_tree_search_queue_size = 512;
 
     /**
      * Size of the queue of the rectangle subproblem inside the single
-     * knapsack subproblem of the sequential single knapsack algorithm - see
-     * 'not_anytime_sequential_single_knapsack_subproblem_tree_search_queue_size'
+     * knapsack subproblems of the sequential value correction algorithm - see
+     * 'not_anytime_sequential_value_correction_subproblem_tree_search_queue_size'
      * above.
      */
-    NodeId not_anytime_sequential_single_knapsack_subproblem_rectangle_tree_search_queue_size = 1024;
+    NodeId not_anytime_sequential_value_correction_subproblem_rectangle_tree_search_queue_size = 1024;
 
     /**
      * Size of the queue of the rectangle subproblem inside the
@@ -321,7 +324,12 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      */
     NodeId not_anytime_sequential_onedimensional_rectangle_rectangle_tree_search_queue_size = 1024;
 
-    /** Number of iterations of the sequential value correction algorithm. */
+    /**
+     * Maximum number of iterations of the sequential value correction
+     * algorithm. It also stops when correcting the profits can't improve the
+     * solution anymore, see
+     * 'sequential_value_correction_minimum_fill_rate_spread'.
+     */
     Counter not_anytime_sequential_value_correction_number_of_iterations = 32;
 
     /** Parameters for the instance reduction. */

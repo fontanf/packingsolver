@@ -206,45 +206,6 @@ if args.tests is None or "rectangleguillotine-bin-packing-tree-search" in args.t
     print()
     print()
 
-if args.tests is None or "rectangleguillotine-bin-packing-sequential-single-knapsack" in args.tests:
-    print("rectangleguillotine, bin packing, sequential single knapsack")
-    print("------------------------------------------------------------")
-    print()
-
-    data = [
-            (os.path.join("berkey1987", "Class_02.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
-            (os.path.join("berkey1987", "Class_04.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
-            (os.path.join("berkey1987", "Class_06.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies")]
-    for instance, options in data:
-        instance_path = os.path.join(
-                "data",
-                "rectangle",
-                instance)
-        json_output_path = os.path.join(
-                args.directory,
-                "rectangleguillotine",
-                "bin_packing_sequential_single_knapsack",
-                instance + ".json")
-        if not os.path.exists(os.path.dirname(json_output_path)):
-            os.makedirs(os.path.dirname(json_output_path))
-        command = (
-                rectangleguillotine_main
-                + "  --verbosity-level 1"
-                + "  --items \"" + instance_path + "\""
-                + options
-                + " --objective bin-packing"
-                + "  --optimization-mode not-anytime-deterministic"
-                + " --use-sequential-single-knapsack 1"
-                + " --not-anytime-sequential-single-knapsack-subproblem-tree-search-queue-size 256"
-                + "  --output \"" + json_output_path + "\"")
-        print(command)
-        status = os.system(command)
-        if status != 0:
-            sys.exit(1)
-        print()
-    print()
-    print()
-
 if args.tests is None or "rectangleguillotine-bin-packing-sequential-strips-onedimensional" in args.tests:
     print("rectangleguillotine, bin packing, sequential strips onedimensional")
     print("--------------------------------------------------------------------")
@@ -297,6 +258,9 @@ if args.tests is None or "rectangleguillotine-bin-packing-sequential-value-corre
     print()
 
     data = [
+            (os.path.join("berkey1987", "Class_02.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_04.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_06.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("berkey1987", "Class_01.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("berkey1987", "Class_03.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("berkey1987", "Class_05.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
@@ -324,7 +288,7 @@ if args.tests is None or "rectangleguillotine-bin-packing-sequential-value-corre
                 + " --objective bin-packing"
                 + "  --optimization-mode not-anytime-deterministic"
                 + " --use-sequential-value-correction 1"
-                + " --sequential-value-correction-subproblem-tree-search-queue-size 256"
+                + " --not-anytime-sequential-value-correction-subproblem-tree-search-queue-size 256"
                 + " --not-anytime-sequential-value-correction-number-of-iterations 4"
                 + "  --output \"" + json_output_path + "\"")
         print(command)
@@ -511,51 +475,15 @@ if args.tests is None or "rectangleguillotine-variable-sized-bin-packing-dichoto
     print()
     print()
 
-if args.tests is None or "rectangleguillotine-variable-sized-bin-packing-sequential-single-knapsack" in args.tests:
-    print("rectangleguillotine, variable-sized bin packing, sequential single knapsack")
-    print("---------------------------------------------------------------------------")
-    print()
-
-    data = [
-            (os.path.join("pisinger2005", "MB_C2_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C4_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C6_10"), " --item-multiply-copies 100 --bin-infinite-copies")]
-    for instance, options in data:
-        instance_path = os.path.join(
-                "data",
-                "rectangle",
-                instance)
-        json_output_path = os.path.join(
-                args.directory,
-                "rectangleguillotine",
-                "variable_sized_bin_packing_sequential_single_knapsack",
-                instance + ".json")
-        if not os.path.exists(os.path.dirname(json_output_path)):
-            os.makedirs(os.path.dirname(json_output_path))
-        command = (
-                rectangleguillotine_main
-                + "  --verbosity-level 1"
-                + "  --items \"" + instance_path + "\""
-                + options
-                + " --objective variable-sized-bin-packing"
-                + "  --optimization-mode not-anytime-deterministic"
-                + " --use-sequential-single-knapsack 1"
-                + " --not-anytime-sequential-single-knapsack-subproblem-tree-search-queue-size 256"
-                + "  --output \"" + json_output_path + "\"")
-        print(command)
-        status = os.system(command)
-        if status != 0:
-            sys.exit(1)
-        print()
-    print()
-    print()
-
 if args.tests is None or "rectangleguillotine-variable-sized-bin-packing-sequential-value-correction" in args.tests:
     print("rectangleguillotine, variable-sized bin packing, sequential value correction")
     print("----------------------------------------------------------------------------")
     print()
 
     data = [
+            (os.path.join("pisinger2005", "MB_C2_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C4_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C6_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("pisinger2005", "MB_C1_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("pisinger2005", "MB_C3_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("pisinger2005", "MB_C5_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
@@ -582,7 +510,7 @@ if args.tests is None or "rectangleguillotine-variable-sized-bin-packing-sequent
                 + " --objective variable-sized-bin-packing"
                 + "  --optimization-mode not-anytime-deterministic"
                 + " --use-sequential-value-correction 1"
-                + " --sequential-value-correction-subproblem-tree-search-queue-size 256"
+                + " --not-anytime-sequential-value-correction-subproblem-tree-search-queue-size 256"
                 + " --not-anytime-sequential-value-correction-number-of-iterations 4"
                 + "  --output \"" + json_output_path + "\"")
         print(command)
@@ -790,52 +718,15 @@ if args.tests is None or "rectangle-bin-packing-tree-search" in args.tests:
     print()
     print()
 
-if args.tests is None or "rectangle-bin-packing-sequential-single-knapsack" in args.tests:
-    print("rectangle, bin packing, sequential single knapsack")
-    print("--------------------------------------------------")
-    print()
-
-    data = [
-            (os.path.join("berkey1987", "Class_02.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
-            (os.path.join("berkey1987", "Class_04.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
-            (os.path.join("berkey1987", "Class_06.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies")]
-    for instance, options in data:
-        instance_path = os.path.join(
-                "data",
-                "rectangle",
-                instance)
-        json_output_path = os.path.join(
-                args.directory,
-                "rectangle",
-                "bin_packing_sequential_single_knapsack",
-                instance + ".json")
-        if not os.path.exists(os.path.dirname(json_output_path)):
-            os.makedirs(os.path.dirname(json_output_path))
-        command = (
-                rectangle_main
-                + "  --verbosity-level 1"
-                + "  --items \"" + instance_path + "\""
-                + options
-                + " --objective bin-packing"
-                + "  --optimization-mode not-anytime-deterministic"
-                + " --use-sequential-single-knapsack 1"
-                + " --not-anytime-sequential-single-knapsack-subproblem-tree-search-queue-size 512"
-                + " --not-anytime-sequential-single-knapsack-subproblem-tree-search-maximal-spaces-queue-size 16"
-                + "  --output \"" + json_output_path + "\"")
-        print(command)
-        status = os.system(command)
-        if status != 0:
-            sys.exit(1)
-        print()
-    print()
-    print()
-
 if args.tests is None or "rectangle-bin-packing-sequential-value-correction" in args.tests:
     print("rectangle, bin packing, sequential value correction")
     print("---------------------------------------------------")
     print()
 
     data = [
+            (os.path.join("berkey1987", "Class_02.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_04.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
+            (os.path.join("berkey1987", "Class_06.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("berkey1987", "Class_01.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("berkey1987", "Class_03.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("berkey1987", "Class_05.2bp_20_1"), " --item-multiply-copies 100 --bin-infinite-copies"),
@@ -863,8 +754,8 @@ if args.tests is None or "rectangle-bin-packing-sequential-value-correction" in 
                 + " --objective bin-packing"
                 + "  --optimization-mode not-anytime-deterministic"
                 + " --use-sequential-value-correction 1"
-                + " --sequential-value-correction-subproblem-tree-search-queue-size 512"
-                + " --sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size 16"
+                + " --not-anytime-sequential-value-correction-subproblem-tree-search-queue-size 512"
+                + " --not-anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size 16"
                 + " --not-anytime-sequential-value-correction-number-of-iterations 4"
                 + "  --output \"" + json_output_path + "\"")
         print(command)
@@ -1053,52 +944,15 @@ if args.tests is None or "rectangle-variable-sized-bin-packing-dichotomic-search
     print()
     print()
 
-if args.tests is None or "rectangle-variable-sized-bin-packing-sequential-single-knapsack" in args.tests:
-    print("rectangle, variable-sized bin packing, sequential single knapsack")
-    print("-----------------------------------------------------------------")
-    print()
-
-    data = [
-            (os.path.join("pisinger2005", "MB_C2_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C4_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
-            (os.path.join("pisinger2005", "MB_C6_10"), " --item-multiply-copies 100 --bin-infinite-copies")]
-    for instance, options in data:
-        instance_path = os.path.join(
-                "data",
-                "rectangle",
-                instance)
-        json_output_path = os.path.join(
-                args.directory,
-                "rectangle",
-                "variable_sized_bin_packing_sequential_single_knapsack",
-                instance + ".json")
-        if not os.path.exists(os.path.dirname(json_output_path)):
-            os.makedirs(os.path.dirname(json_output_path))
-        command = (
-                rectangle_main
-                + "  --verbosity-level 1"
-                + "  --items \"" + instance_path + "\""
-                + options
-                + " --objective variable-sized-bin-packing"
-                + "  --optimization-mode not-anytime-deterministic"
-                + " --use-sequential-single-knapsack 1"
-                + " --not-anytime-sequential-single-knapsack-subproblem-tree-search-queue-size 512"
-                + " --not-anytime-sequential-single-knapsack-subproblem-tree-search-maximal-spaces-queue-size 16"
-                + "  --output \"" + json_output_path + "\"")
-        print(command)
-        status = os.system(command)
-        if status != 0:
-            sys.exit(1)
-        print()
-    print()
-    print()
-
 if args.tests is None or "rectangle-variable-sized-bin-packing-sequential-value-correction" in args.tests:
     print("rectangle, variable-sized bin packing, sequential value correction")
     print("------------------------------------------------------------------")
     print()
 
     data = [
+            (os.path.join("pisinger2005", "MB_C2_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C4_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
+            (os.path.join("pisinger2005", "MB_C6_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("pisinger2005", "MB_C1_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("pisinger2005", "MB_C3_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
             (os.path.join("pisinger2005", "MB_C5_10"), " --item-multiply-copies 100 --bin-infinite-copies"),
@@ -1125,8 +979,8 @@ if args.tests is None or "rectangle-variable-sized-bin-packing-sequential-value-
                 + " --objective variable-sized-bin-packing"
                 + "  --optimization-mode not-anytime-deterministic"
                 + " --use-sequential-value-correction 1"
-                + " --sequential-value-correction-subproblem-tree-search-queue-size 512"
-                + " --sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size 16"
+                + " --not-anytime-sequential-value-correction-subproblem-tree-search-queue-size 512"
+                + " --not-anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size 16"
                 + " --not-anytime-sequential-value-correction-number-of-iterations 4"
                 + "  --output \"" + json_output_path + "\"")
         print(command)

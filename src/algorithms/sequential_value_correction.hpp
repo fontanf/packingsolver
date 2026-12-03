@@ -13,6 +13,13 @@
  * in bins with high waste, such that they get packed earlier and hopefully
  * generate less waste.
  *
+ * Correcting the profits only helps while the bins are unevenly filled. Once
+ * the fill rates of the bins are (almost) uniform, or once the corrections
+ * stop improving the solution, only a greater subproblem effort can improve
+ * it: the algorithm then increases the effort of the subproblems, if the
+ * caller provides a way to do so, or stops - see
+ * 'SequentialValueCorrectionParameters::increase_subproblem_effort'.
+ *
  * For Variable-sized bin packing, this algorithm should require less
  * computational effort to find a good solution than the other algorithms for
  * this objective.
@@ -39,10 +46,13 @@
 #include "packingsolver/algorithms/common.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
+#include <limits>
 #include <map>
 #include <numeric>
 #include <sstream>
+#include <tuple>
 
 namespace packingsolver
 {
@@ -100,29 +110,75 @@ struct SequentialValueCorrectionParameters: packingsolver::Parameters<Instance, 
     double scarce_item_types_profit_factor_exponent = 1.0;
 
     /**
-     * Exponent applied to an item's space to get its initial profit for the
-     * BinPacking-family objectives (not used for 'Knapsack', which keeps the
-     * item's own profit) - see this file's own profit computation. Greater
-     * than 1 breaks the many exact-space ties a 1D dynamic programming
-     * subproblem would otherwise face, without changing the optimal
-     * *selection* whenever a bin's subproblem can pack everything given to
-     * it (profits stay strictly positive and monotonic in space either
-     * way). Harmless once later iterations adjust profits away from this
-     * initial value (the regular, multi-iteration scheme), but with only a
-     * single pass and nothing to correct it, distorting the search guide
-     * away from an otherwise-reachable full packing is a net loss - see
-     * 'optimize_sequential_single_knapsack' (in every domain that has one),
-     * which overrides this to 1.0.
+     * For the objectives other than 'Knapsack' (which keeps the item's own
+     * profit), the initial profit of an item of space s is
+     * s * (1 + factor * s / B), where B is the mean space of the bin types.
+     *
+     * A positive factor favors the items which are large compared to the
+     * bins, which breaks the ties between the solutions of the same space,
+     * while the profits of the small items stay close to their space.
      */
-    double initial_profit_exponent = 1.1;
+    double initial_profit_relative_space_factor = 0.0;
 
     /**
-     * If the objective is "BinPacking", stop as soon as a solution using this
-     * number of bins is found.
+     * Called when correcting the profits can't improve the solution anymore
+     * (see 'minimum_fill_rate_spread' and
+     * 'maximum_number_of_iterations_without_improvement'), to increase the
+     * effort of the subproblems solved by the function given to the
+     * algorithm. Returns false if the effort can't be increased.
+     *
+     * The algorithm stops if it is not set or if it returns false.
+     *
+     * After an increase, the next iteration starts again from the initial
+     * profits: the corrected profits favor the item types which ended up in
+     * poorly filled bins, which may prevent the greater effort from finding
+     * the denser packing it would find with the initial profits. The
+     * following iterations continue from the corrected profits.
+     */
+    std::function<bool()> increase_subproblem_effort;
+
+    /**
+     * If not negative, for the objectives other than 'Knapsack', the profits
+     * can't improve the solution anymore once all items are packed in bins
+     * whose fill rates are (almost) uniform: the coefficient of variation of
+     * the fill rates of the bins, except the last one, weighted by the space
+     * of the items they contain, is smaller than this value.
+     *
+     * The profit update multiplies the profit of an item type by the mean of
+     * 1 / fill rate of the bins containing its copies. With uniform fill
+     * rates, it multiplies all profits by the same factor, which doesn't
+     * change the knapsack subproblems: the next iterations would only
+     * reproduce the same solution, and only a greater subproblem effort can
+     * improve it. The last bin is excluded since it is usually not full,
+     * even in an optimal solution, except for 'VariableSizedBinPacking',
+     * where the type of the last bin is chosen like the others.
+     */
+    double minimum_fill_rate_spread = -1.0;
+
+    /**
+     * If not -1, the profits can't improve the solution anymore after this
+     * number of consecutive iterations without improvement with the current
+     * subproblem effort.
+     *
+     * When all items are packed (objectives other than 'Knapsack'), an
+     * iteration improves if the spread of the fill rates of its bins (see
+     * 'minimum_fill_rate_spread') is smaller than the ones of the previous
+     * iterations: the profit correction aims at filling the bins alike.
+     * Otherwise, it improves if its solution is better than the ones of the
+     * previous iterations.
+     */
+    Counter maximum_number_of_iterations_without_improvement = -1;
+
+    /**
+     * If the objective is "BinPacking", correcting the profits can't improve
+     * the solution anymore once a solution using this number of bins is
+     * found (at least 2). The algorithm stops once a solution using a single
+     * bin is found.
      *
      * If all items fit in the first bin, but the first solution found uses
      * more bins, then it is very unlikely that the solutions of the next
-     * iterations manage to pack all items in the first bin only.
+     * iterations manage to pack all items in the first bin only, unless the
+     * subproblem effort increases.
      */
     BinPos bin_packing_goal = 2;
 };
@@ -142,6 +198,13 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         return output;
 
     // Initialize profits.
+    double mean_bin_space = 0.0;
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance.number_of_bin_types();
+            ++bin_type_id) {
+        mean_bin_space += instance.bin_type(bin_type_id).space();
+    }
+    mean_bin_space /= instance.number_of_bin_types();
     std::vector<Profit> profits(instance.number_of_item_types());
     for (ItemTypeId item_type_id = 0;
             item_type_id < instance.number_of_item_types();
@@ -149,9 +212,10 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         if (instance.objective() == Objective::Knapsack) {
             profits[item_type_id] = instance.item_type(item_type_id).profit;
         } else {
-            profits[item_type_id] = std::pow(
-                    instance.item_type(item_type_id).space(),
-                    parameters.initial_profit_exponent);
+            double space = instance.item_type(item_type_id).space();
+            profits[item_type_id] = space * (1.0
+                    + parameters.initial_profit_relative_space_factor
+                    * space / mean_bin_space);
         }
         //std::cout << "item_type_id " << item_type_id
         //    << " profit " << profits[item_type_id]
@@ -296,9 +360,25 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         }
     }
 
+    // Profits to start from after an increase of the subproblem effort.
+    const std::vector<Profit> initial_profits = profits;
+    // Corrected profits to continue from after the first iteration following
+    // an increase of the subproblem effort.
+    std::vector<Profit> corrected_profits;
+
+    // Best solution and smallest fill rate spread found with the current
+    // subproblem effort, for
+    // 'maximum_number_of_iterations_without_improvement'.
+    Solution effort_best_solution(instance);
+    double effort_best_fill_rate_spread = std::numeric_limits<double>::infinity();
+    Counter number_of_iterations_without_improvement = 0;
     for (output.number_of_iterations = 0;; output.number_of_iterations++) {
         // track fixed copies from bins added to the partial solution in this iteration
         std::vector<ItemPos> partial_fixed_copies(instance.number_of_item_types(), 0);
+        // Space of the items and space of the bin of each bin appended to
+        // the solution, with its number of copies, for
+        // 'minimum_fill_rate_spread'.
+        std::vector<std::tuple<double, double, BinPos>> bins_spaces;
         //std::cout << "it " << output.number_of_iterations
         //    << " / " << parameters.maximum_number_of_iterations
         //    << std::endl;
@@ -684,6 +764,10 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                             + ratio * waste);
                 //std::cout << " adjusted_space " << item_type_adjusted_space[item_type_id] << std::endl;
             }
+            bins_spaces.push_back({
+                    item_space,
+                    (double)instance.bin_type(bin_type_id_best).space(),
+                    number_of_copies});
 
             // Update partial_fixed_copies, then current solution.
             for (const auto& fixed_item: instance.bin_type(bin_type_id_best).fixed_items)
@@ -711,16 +795,76 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         //std::cout << solution.number_of_items() << " " << solution.number_of_bins() << std::endl;
         //solution.write("solution_svc_" + std::to_string(output.number_of_iterations) + ".json");
 
+        // Compute the spread of the fill rates of the bins, see
+        // 'minimum_fill_rate_spread'.
+        bool all_items_packed = (instance.objective() != Objective::Knapsack
+                && solution.number_of_items() == instance.number_of_items()
+                && !bins_spaces.empty());
+        double fill_rate_spread = 0.0;
+        if (all_items_packed) {
+            // Exclude one copy of the last bin, which is usually not full,
+            // even in an optimal solution. For variable-sized bin packing,
+            // the type of the last bin is chosen like the others, so it is
+            // kept.
+            if (!is_variable_sized_bin_packing(instance.objective()))
+                std::get<2>(bins_spaces.back())--;
+            double weight_sum = 0.0;
+            double fill_rate_sum = 0.0;
+            for (const auto& bin_spaces: bins_spaces) {
+                double item_space = std::get<0>(bin_spaces);
+                double fill_rate = item_space / std::get<1>(bin_spaces);
+                BinPos copies = std::get<2>(bin_spaces);
+                weight_sum += copies * item_space;
+                fill_rate_sum += copies * item_space * fill_rate;
+            }
+            // With a single bin, the fill rates are uniform.
+            if (weight_sum > 0) {
+                double fill_rate_mean = fill_rate_sum / weight_sum;
+                double variance = 0.0;
+                for (const auto& bin_spaces: bins_spaces) {
+                    double item_space = std::get<0>(bin_spaces);
+                    double fill_rate = item_space / std::get<1>(bin_spaces);
+                    BinPos copies = std::get<2>(bin_spaces);
+                    variance += copies * item_space
+                        * (fill_rate - fill_rate_mean) * (fill_rate - fill_rate_mean);
+                }
+                variance /= weight_sum;
+                fill_rate_spread = std::sqrt(variance) / fill_rate_mean;
+            }
+        }
+
+        // Update the number of iterations without improvement.
+        bool improved = (all_items_packed)?
+            (fill_rate_spread < effort_best_fill_rate_spread):
+            (effort_best_solution < solution);
+        if (effort_best_solution < solution)
+            effort_best_solution = solution;
+        if (all_items_packed
+                && fill_rate_spread < effort_best_fill_rate_spread) {
+            effort_best_fill_rate_spread = fill_rate_spread;
+        }
+        if (improved) {
+            number_of_iterations_without_improvement = 0;
+        } else {
+            number_of_iterations_without_improvement++;
+        }
+
         // Update best solution.
         std::stringstream ss;
         ss << "iteration " << output.number_of_iterations;
         algorithm_formatter.update_solution(solution, ss.str());
 
         // Check BinPacking goal.
+        bool bin_packing_goal_reached = false;
         if (instance.objective() == Objective::BinPacking
-                && output.solution_pool.best().number_of_items() == instance.number_of_items()
-                && output.solution_pool.best().number_of_bins() <= std::max(parameters.bin_packing_goal, (BinPos)2))
-            return output;
+                && output.solution_pool.best().number_of_items() == instance.number_of_items()) {
+            if (output.solution_pool.best().number_of_bins() <= 1)
+                return output;
+            if (output.solution_pool.best().number_of_bins()
+                    <= std::max(parameters.bin_packing_goal, (BinPos)2)) {
+                bin_packing_goal_reached = true;
+            }
+        }
 
         // If the objective is "Knapsack" and all items have been packed, stop.
         if (instance.objective() == Objective::Knapsack
@@ -775,6 +919,44 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
             //std::cout << " -> " << profits[item_type_id] << std::endl;
         }
 
+        // Check if correcting the profits can still improve the solution.
+        bool increase_subproblem_effort = bin_packing_goal_reached;
+        if (parameters.maximum_number_of_iterations_without_improvement != -1
+                && number_of_iterations_without_improvement
+                >= parameters.maximum_number_of_iterations_without_improvement) {
+            increase_subproblem_effort = true;
+        }
+        if (parameters.minimum_fill_rate_spread >= 0
+                && all_items_packed
+                && fill_rate_spread < parameters.minimum_fill_rate_spread) {
+            increase_subproblem_effort = true;
+        }
+
+        // After the first iteration following an increase of the subproblem
+        // effort, continue from the corrected profits, unless correcting the
+        // profits can't improve its solution either.
+        if (!corrected_profits.empty()
+                && !increase_subproblem_effort) {
+            profits = corrected_profits;
+            corrected_profits.clear();
+            continue;
+        }
+
+        // Increase the subproblem effort.
+        if (increase_subproblem_effort) {
+            if (!parameters.increase_subproblem_effort
+                    || !parameters.increase_subproblem_effort()) {
+                break;
+            }
+            // Right after a previous increase, keep the corrected profits
+            // carried from the previous efforts.
+            if (corrected_profits.empty())
+                corrected_profits = profits;
+            profits = initial_profits;
+            effort_best_solution = Solution(instance);
+            effort_best_fill_rate_spread = std::numeric_limits<double>::infinity();
+            number_of_iterations_without_improvement = 0;
+        }
     }
 
     algorithm_formatter.end();

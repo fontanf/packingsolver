@@ -34,7 +34,7 @@ Algorithms
 Automatic selection
 -------------------
 
-It is run first, before the other algorithms, for the :code:`knapsack` objective with a single bin. If it proves its solution optimal, the other algorithms aren't run. It is also used to solve the knapsack subproblems of the generic algorithms (sequential single knapsack, sequential value correction, column generation, dichotomic search).
+It is run first, before the other algorithms, for the :code:`knapsack` objective with a single bin. If it proves its solution optimal, the other algorithms aren't run. It is also used to solve the knapsack subproblems of the generic algorithms (sequential value correction, column generation, dichotomic search).
 
 Source files
 ------------

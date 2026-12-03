@@ -294,9 +294,6 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     /** Use MILP raster algorithm. */
     bool use_milp_raster = false;
 
-    /** Use sequential single knapsack algorithm. */
-    bool use_sequential_single_knapsack = false;
-
     /** Use sequential value correction algorithm. */
     bool use_sequential_value_correction = false;
 
@@ -409,40 +406,51 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     ItemPos post_process_last_bin_maximum_number_of_items = 32;
 
     /**
-     * Size of the queue for the pricing knapsack subproblem of the sequential
-     * value correction algorithm.
-     */
-    NodeId sequential_value_correction_subproblem_tree_search_queue_size = 128;
-
-    /**
-     * In anytime mode, before running with a queue of size
-     * 'sequential_value_correction_subproblem_tree_search_queue_size', the
-     * sequential value correction algorithm runs with a growing queue size,
-     * like the sequential single knapsack algorithm. This is the number of
-     * iterations for each queue size.
-     *
-     * With limited bin copies (VariableSizedBinPacking), a single iteration
-     * without profit correction might never manage to pack all the items.
-     */
-    Counter anytime_sequential_value_correction_growing_queue_maximum_number_of_iterations = 3;
-
-    /**
-     * For VariableSizedBinPacking, in the sequential value correction and the
-     * sequential single knapsack algorithms, restrict the bin types tried at
-     * each step to the ones in which the remaining item type which fits in
-     * the smallest number of available bins fits (see
+     * For VariableSizedBinPacking, in the sequential value correction
+     * algorithm, restrict the bin types tried at each step to the ones in
+     * which the remaining item type which fits in the smallest number of
+     * available bins fits (see
      * 'SequentialValueCorrectionParameters::restrict_bin_types').
      */
     bool sequential_value_correction_restrict_bin_types = true;
 
     /**
-     * For VariableSizedBinPacking, in the sequential value correction and the
-     * sequential single knapsack algorithms, exponent of the factor applied
-     * to the initial profit of the item types which compete for scarce bins
-     * (see 'SequentialValueCorrectionParameters::
+     * For VariableSizedBinPacking, in the sequential value correction
+     * algorithm, exponent of the factor applied to the initial profit of the
+     * item types which compete for scarce bins (see
+     * 'SequentialValueCorrectionParameters::
      * scarce_item_types_profit_factor_exponent'). 0 disables it.
      */
     double sequential_value_correction_scarce_item_types_profit_factor_exponent = 1.0;
+
+    /**
+     * Factor favoring the items which are large compared to the bins in the
+     * initial profits of the sequential value correction algorithm (see
+     * 'SequentialValueCorrectionParameters::
+     * initial_profit_relative_space_factor').
+     */
+    double sequential_value_correction_initial_profit_relative_space_factor = 0.5;
+
+    /**
+     * In anytime mode, the sequential value correction algorithm corrects the
+     * profits of the item types until correcting them can't improve the
+     * solution anymore, then increases the effort of the subproblems.
+     *
+     * Correcting the profits can't improve the solution anymore once the fill
+     * rates of the bins are uniform, that is, their spread is smaller than this
+     * value (see 'SequentialValueCorrectionParameters::minimum_fill_rate_spread').
+     */
+    double sequential_value_correction_minimum_fill_rate_spread = 0.05;
+
+    /**
+     * In anytime mode, correcting the profits can't improve the solution
+     * anymore after this number of consecutive iterations without improvement
+     * (see 'SequentialValueCorrectionParameters::
+     * maximum_number_of_iterations_without_improvement'). In the non-anytime
+     * modes, only 'not_anytime_sequential_value_correction_number_of_iterations'
+     * limits the number of iterations.
+     */
+    Counter sequential_value_correction_maximum_number_of_iterations_without_improvement = 2;
 
     /**
      * Size of the queue for the pricing knapsack subproblem of the column
@@ -483,40 +491,40 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
 
     /**
      * Initial size of the queue of the tree search in the single knapsack
-     * subproblem of the sequential single knapsack algorithm.
+     * subproblems of the sequential value correction algorithm.
      *
-     * At each iteration of the sequential single knapsack algorithm, the
-     * effort of each algorithm of the subproblems is its own initial effort
-     * multiplied by a growth factor, doubled at each iteration. The initial
+     * The effort of each algorithm of the subproblems is its own initial
+     * effort multiplied by a growth factor, doubled each time correcting the
+     * profits can't improve the solution anymore. The initial
      * efforts are chosen such that, in an iteration, the algorithms of a
      * subproblem take comparable times, so that an algorithm which doesn't
      * find the best solution of a subproblem doesn't slow down the
      * iteration.
      */
-    NodeId anytime_sequential_single_knapsack_subproblem_tree_search_initial_queue_size = 1;
+    NodeId anytime_sequential_value_correction_subproblem_tree_search_initial_queue_size = 1;
 
     /**
      * Initial size of the queue of the tree search periodic packing in the
-     * single knapsack subproblem of the sequential single knapsack algorithm
-     * (see 'anytime_sequential_single_knapsack_subproblem_tree_search_initial_queue_size').
+     * single knapsack subproblems of the sequential value correction algorithm
+     * (see 'anytime_sequential_value_correction_subproblem_tree_search_initial_queue_size').
      */
-    NodeId anytime_sequential_single_knapsack_subproblem_tree_search_periodic_packing_initial_queue_size = 4;
+    NodeId anytime_sequential_value_correction_subproblem_tree_search_periodic_packing_initial_queue_size = 4;
 
     /**
      * Initial size of the queue of the tree search maximal spaces in the
-     * single knapsack subproblem of the sequential single knapsack algorithm
-     * (see 'anytime_sequential_single_knapsack_subproblem_tree_search_initial_queue_size').
+     * single knapsack subproblems of the sequential value correction algorithm
+     * (see 'anytime_sequential_value_correction_subproblem_tree_search_initial_queue_size').
      */
-    NodeId anytime_sequential_single_knapsack_subproblem_tree_search_maximal_spaces_initial_queue_size = 1;
+    NodeId anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_initial_queue_size = 1;
 
     /**
      * Initial factor of the maximum number of moves of the local search with
      * the direct trigonometry engine (see
      * 'not_anytime_local_search_maximum_number_of_moves_factor') in the
-     * single knapsack subproblem of the sequential single knapsack algorithm
-     * (see 'anytime_sequential_single_knapsack_subproblem_tree_search_initial_queue_size').
+     * single knapsack subproblems of the sequential value correction algorithm
+     * (see 'anytime_sequential_value_correction_subproblem_tree_search_initial_queue_size').
      */
-    Counter anytime_sequential_single_knapsack_subproblem_local_search_initial_maximum_number_of_moves_factor = 4;
+    Counter anytime_sequential_value_correction_subproblem_local_search_initial_maximum_number_of_moves_factor = 4;
 
     /*
      * Parameters for non-anytime mode
@@ -535,33 +543,38 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     NodeId not_anytime_tree_search_maximal_spaces_queue_size = 4;
 
     /**
-     * Size of the queue in the single knapsack subproblem of the sequential
-     * single knapsack algorithm.
+     * Size of the queue in the single knapsack subproblems of the sequential
+     * value correction algorithm.
      */
-    NodeId not_anytime_sequential_single_knapsack_subproblem_tree_search_queue_size = 16;
+    NodeId not_anytime_sequential_value_correction_subproblem_tree_search_queue_size = 128;
 
     /**
      * Size of the queue of the tree search periodic packing in the single
-     * knapsack subproblem of the sequential single knapsack algorithm.
+     * knapsack subproblems of the sequential value correction algorithm.
      */
-    NodeId not_anytime_sequential_single_knapsack_subproblem_tree_search_periodic_packing_queue_size = 64;
+    NodeId not_anytime_sequential_value_correction_subproblem_tree_search_periodic_packing_queue_size = 64;
 
     /**
      * Size of the queue of the tree search maximal spaces in the single
-     * knapsack subproblem of the sequential single knapsack algorithm.
+     * knapsack subproblems of the sequential value correction algorithm.
      */
-    NodeId not_anytime_sequential_single_knapsack_subproblem_tree_search_maximal_spaces_queue_size = 4;
+    NodeId not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size = 4;
 
     /**
      * Factor of the maximum number of moves of the local search with the
      * direct trigonometry engine (see
      * 'not_anytime_local_search_maximum_number_of_moves_factor') in the
-     * single knapsack subproblem of the sequential single knapsack
+     * single knapsack subproblems of the sequential value correction
      * algorithm.
      */
-    Counter not_anytime_sequential_single_knapsack_subproblem_local_search_maximum_number_of_moves_factor = 64;
+    Counter not_anytime_sequential_value_correction_subproblem_local_search_maximum_number_of_moves_factor = 64;
 
-    /** Number of iterations of the sequential value correction algorithm. */
+    /**
+     * Maximum number of iterations of the sequential value correction
+     * algorithm. It also stops when correcting the profits can't improve the
+     * solution anymore, see
+     * 'sequential_value_correction_minimum_fill_rate_spread'.
+     */
     Counter not_anytime_sequential_value_correction_number_of_iterations = 32;
 
     /** Number of iterations of the Benders decomposition algorithm. */

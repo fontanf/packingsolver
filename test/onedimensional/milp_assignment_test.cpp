@@ -51,7 +51,6 @@ TEST_P(OneDimensionalMilpAssignmentTest, OneDimensionalMilpAssignment)
     OptimizeParameters optimize_parameters;
     optimize_parameters.use_milp_assignment = true;
     optimize_parameters.use_tree_search = false;
-    optimize_parameters.use_sequential_single_knapsack = false;
     optimize_parameters.use_sequential_value_correction = false;
     optimize_parameters.use_dichotomic_search = false;
     optimize_parameters.use_column_generation = false;

@@ -61,9 +61,6 @@ struct LargeItemFirstParameters: packingsolver::Parameters<Instance, Solution, O
     /** Use MILP raster in sub-problems. */
     bool use_milp_raster = false;
 
-    /** Use sequential single knapsack in sub-problems. */
-    bool use_sequential_single_knapsack = false;
-
     /** Use sequential value correction in sub-problems. */
     bool use_sequential_value_correction = false;
 
