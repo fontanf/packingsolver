@@ -52,7 +52,7 @@ With several bins, the generic algorithms are added. The rule is the same for mo
      - Algorithms
    * - many
      - many
-     - :ref:`sequential single knapsack <internals_generic_algorithms_sequential_single_knapsack>`
+     - :ref:`sequential value correction <internals_generic_algorithms_sequential_value_correction>`
    * - many
      - few
      - :ref:`sequential value correction <internals_generic_algorithms_sequential_value_correction>` and :ref:`column generation <internals_generic_algorithms_column_generation>`
@@ -62,13 +62,13 @@ With several bins, the generic algorithms are added. The rule is the same for mo
 
 The ideas behind it:
 
-* when the item types have many copies and many items fit in a bin, packing the bins one by one wastes little space, and the sequential single knapsack algorithm does it quickly;
-* when the item types have many copies but few items fit in a bin, the choice of the combinations of items in the bins matters, which is what the sequential value correction and the column generation are good at;
+* when the item types have many copies and many items fit in a bin, packing the bins one by one wastes little space, and the sequential value correction algorithm does it quickly; in the non-anytime modes, the bins of its first pass are then usually filled alike, and it stops after this single pass;
+* when the item types have many copies but few items fit in a bin, the choice of the combinations of items in the bins matters, which is what the sequential value correction and the column generation are good at; the sequential value correction then performs several passes;
 * when the item types have few copies, the tree search builds all the bins at once, and the column generation gives good bounds.
 
 The variations by objective and problem type:
 
-* :code:`bin-packing` and :code:`bin-packing-with-leftovers`: with few copies, the tree search is run together with the sequential single knapsack algorithm (if many items fit in a bin) or with the sequential value correction and the column generation (otherwise). For onedimensional, the tree search is skipped when the instance has no constraint other than the lengths: its sub-problems are then solved by dynamic programming, and the tree search wouldn't find better solutions. The column generation doesn't support the :code:`bin-packing-with-leftovers` objective with several bin types;
+* :code:`bin-packing` and :code:`bin-packing-with-leftovers`: with few copies, the tree search is run together with the sequential value correction, and with the column generation if few items fit in a bin. For onedimensional, the tree search is skipped when the instance has no constraint other than the lengths: its sub-problems are then solved by dynamic programming, and the tree search wouldn't find better solutions. The column generation doesn't support the :code:`bin-packing-with-leftovers` objective with several bin types;
 * :code:`variable-sized-bin-packing`: the :ref:`dichotomic search <internals_generic_algorithms_dichotomic_search>` is also used with several bin types, as illustrated below;
 * the algorithms which don't support an objective or a feature of the instance are removed from the selection.
 

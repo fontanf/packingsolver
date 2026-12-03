@@ -39,7 +39,6 @@ TEST_P(OneDimensionalSequentialValueCorrectionTest, OneDimensionalSequentialValu
     optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     optimize_parameters.use_sequential_value_correction = true;
     optimize_parameters.use_tree_search = false;
-    optimize_parameters.use_sequential_single_knapsack = false;
     optimize_parameters.use_dichotomic_search = false;
     optimize_parameters.use_column_generation = false;
     optimize_parameters.use_milp_assignment = false;

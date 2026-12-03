@@ -93,7 +93,6 @@ int main(int argc, char *argv[])
             ("use-local-search-direct-trigonometry,", po::value<bool>(), "enable local search algorithm with the direct trigonometry engine")
             ("use-local-search-black-box-optimization,", po::value<bool>(), "enable local search algorithm with the black-box optimization engine (requires Knitro)")
             ("local-search-weighting-scheme,", po::value<LocalSearchWeightingScheme>(), "set the weighting scheme of the local search: multiplicative, additive")
-            ("use-sequential-single-knapsack,", po::value<bool>(), "enable sequential-single-knapsack")
             ("use-sequential-value-correction,", po::value<bool>(), "enable sequential-value-correction")
             ("use-column-generation,", po::value<bool>(), "enable column-generation")
             ("use-benders-decomposition,", po::value<bool>(), "enable Benders decomposition algorithm")
@@ -109,27 +108,28 @@ int main(int argc, char *argv[])
             ("initial-maximum-approximation-ratio,", po::value<double>(), "initial maximum approximation ratio")
             ("maximum-approximation-ratio-factor,", po::value<double>(), "decrease factor for the maximum approximation ratio")
             ("minimum-maximum-approximation-ratio,", po::value<double>(), "minimum value of the maximum approximation ratio when it decreases")
-            ("sequential-value-correction-subproblem-tree-search-queue-size,", po::value<NodeId>(), "set sequential value correction subproblem queue size")
-            ("anytime-sequential-value-correction-growing-queue-maximum-number-of-iterations,", po::value<Counter>(), "")
             ("sequential-value-correction-restrict-bin-types,", po::value<bool>(), "")
             ("sequential-value-correction-scarce-item-types-profit-factor-exponent,", po::value<double>(), "")
+            ("sequential-value-correction-initial-profit-relative-space-factor,", po::value<double>(), "")
+            ("sequential-value-correction-minimum-fill-rate-spread,", po::value<double>(), "")
+            ("sequential-value-correction-maximum-number-of-iterations-without-improvement,", po::value<Counter>(), "")
             ("column-generation-subproblem-tree-search-queue-size,", po::value<NodeId>(), "set column generation subproblem queue size")
             ("post-process-last-bin-maximum-number-of-items,", po::value<ItemPos>(), "re-optimize the last bin in the post-process only if it contains fewer items")
             ("not-anytime-maximum-approximation-ratio,", po::value<double>(), "")
             ("not-anytime-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-tree-search-periodic-packing-queue-size,", po::value<Counter>(), "")
             ("not-anytime-tree-search-maximal-spaces-queue-size,", po::value<Counter>(), "")
-            ("not-anytime-sequential-single-knapsack-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
+            ("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-sequential-value-correction-number-of-iterations,", po::value<Counter>(), "")
             ("not-anytime-local-search-maximum-number-of-failed-separations,", po::value<Counter>(), "")
             ("not-anytime-local-search-maximum-number-of-moves-factor,", po::value<Counter>(), "")
-            ("anytime-sequential-single-knapsack-subproblem-tree-search-initial-queue-size,", po::value<NodeId>(), "")
-            ("anytime-sequential-single-knapsack-subproblem-tree-search-periodic-packing-initial-queue-size,", po::value<NodeId>(), "")
-            ("anytime-sequential-single-knapsack-subproblem-tree-search-maximal-spaces-initial-queue-size,", po::value<NodeId>(), "")
-            ("anytime-sequential-single-knapsack-subproblem-local-search-initial-maximum-number-of-moves-factor,", po::value<Counter>(), "")
-            ("not-anytime-sequential-single-knapsack-subproblem-tree-search-periodic-packing-queue-size,", po::value<NodeId>(), "")
-            ("not-anytime-sequential-single-knapsack-subproblem-tree-search-maximal-spaces-queue-size,", po::value<NodeId>(), "")
-            ("not-anytime-sequential-single-knapsack-subproblem-local-search-maximum-number-of-moves-factor,", po::value<Counter>(), "")
+            ("anytime-sequential-value-correction-subproblem-tree-search-initial-queue-size,", po::value<NodeId>(), "")
+            ("anytime-sequential-value-correction-subproblem-tree-search-periodic-packing-initial-queue-size,", po::value<NodeId>(), "")
+            ("anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-initial-queue-size,", po::value<NodeId>(), "")
+            ("anytime-sequential-value-correction-subproblem-local-search-initial-maximum-number-of-moves-factor,", po::value<Counter>(), "")
+            ("not-anytime-sequential-value-correction-subproblem-tree-search-periodic-packing-queue-size,", po::value<NodeId>(), "")
+            ("not-anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size,", po::value<NodeId>(), "")
+            ("not-anytime-sequential-value-correction-subproblem-local-search-maximum-number-of-moves-factor,", po::value<Counter>(), "")
             ("not-anytime-dichotomic-search-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
 
             ("group-identical-bins,", po::value<bool>(), "")
@@ -208,8 +208,6 @@ int main(int argc, char *argv[])
             parameters.use_local_search_direct_trigonometry = vm["use-local-search-direct-trigonometry"].as<bool>();
         if (vm.count("use-local-search-black-box-optimization"))
             parameters.use_local_search_black_box_optimization = vm["use-local-search-black-box-optimization"].as<bool>();
-        if (vm.count("use-sequential-single-knapsack"))
-            parameters.use_sequential_single_knapsack = vm["use-sequential-single-knapsack"].as<bool>();
         if (vm.count("use-sequential-value-correction"))
             parameters.use_sequential_value_correction = vm["use-sequential-value-correction"].as<bool>();
         if (vm.count("use-column-generation"))
@@ -241,14 +239,16 @@ int main(int argc, char *argv[])
             parameters.maximum_approximation_ratio_factor = vm["maximum-approximation-ratio-factor"].as<double>();
         if (vm.count("minimum-maximum-approximation-ratio"))
             parameters.minimum_maximum_approximation_ratio = vm["minimum-maximum-approximation-ratio"].as<double>();
-        if (vm.count("sequential-value-correction-subproblem-tree-search-queue-size"))
-            parameters.sequential_value_correction_subproblem_tree_search_queue_size = vm["sequential-value-correction-subproblem-tree-search-queue-size"].as<NodeId>();
-        if (vm.count("anytime-sequential-value-correction-growing-queue-maximum-number-of-iterations"))
-            parameters.anytime_sequential_value_correction_growing_queue_maximum_number_of_iterations = vm["anytime-sequential-value-correction-growing-queue-maximum-number-of-iterations"].as<Counter>();
         if (vm.count("sequential-value-correction-restrict-bin-types"))
             parameters.sequential_value_correction_restrict_bin_types = vm["sequential-value-correction-restrict-bin-types"].as<bool>();
         if (vm.count("sequential-value-correction-scarce-item-types-profit-factor-exponent"))
             parameters.sequential_value_correction_scarce_item_types_profit_factor_exponent = vm["sequential-value-correction-scarce-item-types-profit-factor-exponent"].as<double>();
+        if (vm.count("sequential-value-correction-initial-profit-relative-space-factor"))
+            parameters.sequential_value_correction_initial_profit_relative_space_factor = vm["sequential-value-correction-initial-profit-relative-space-factor"].as<double>();
+        if (vm.count("sequential-value-correction-minimum-fill-rate-spread"))
+            parameters.sequential_value_correction_minimum_fill_rate_spread = vm["sequential-value-correction-minimum-fill-rate-spread"].as<double>();
+        if (vm.count("sequential-value-correction-maximum-number-of-iterations-without-improvement"))
+            parameters.sequential_value_correction_maximum_number_of_iterations_without_improvement = vm["sequential-value-correction-maximum-number-of-iterations-without-improvement"].as<Counter>();
         if (vm.count("column-generation-subproblem-tree-search-queue-size"))
             parameters.column_generation_subproblem_tree_search_queue_size = vm["column-generation-subproblem-tree-search-queue-size"].as<NodeId>();
         if (vm.count("post-process-last-bin-maximum-number-of-items"))
@@ -261,8 +261,8 @@ int main(int argc, char *argv[])
             parameters.not_anytime_tree_search_periodic_packing_queue_size = vm["not-anytime-tree-search-periodic-packing-queue-size"].as<Counter>();
         if (vm.count("not-anytime-tree-search-maximal-spaces-queue-size"))
             parameters.not_anytime_tree_search_maximal_spaces_queue_size = vm["not-anytime-tree-search-maximal-spaces-queue-size"].as<Counter>();
-        if (vm.count("not-anytime-sequential-single-knapsack-subproblem-tree-search-queue-size"))
-            parameters.not_anytime_sequential_single_knapsack_subproblem_tree_search_queue_size = vm["not-anytime-sequential-single-knapsack-subproblem-tree-search-queue-size"].as<Counter>();
+        if (vm.count("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size"))
+            parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size = vm["not-anytime-sequential-value-correction-subproblem-tree-search-queue-size"].as<Counter>();
         if (vm.count("not-anytime-sequential-value-correction-number-of-iterations"))
             parameters.not_anytime_sequential_value_correction_number_of_iterations = vm["not-anytime-sequential-value-correction-number-of-iterations"].as<Counter>();
         if (vm.count("local-search-weighting-scheme"))
@@ -271,20 +271,20 @@ int main(int argc, char *argv[])
             parameters.not_anytime_local_search_maximum_number_of_failed_separations = vm["not-anytime-local-search-maximum-number-of-failed-separations"].as<Counter>();
         if (vm.count("not-anytime-local-search-maximum-number-of-moves-factor"))
             parameters.not_anytime_local_search_maximum_number_of_moves_factor = vm["not-anytime-local-search-maximum-number-of-moves-factor"].as<Counter>();
-        if (vm.count("anytime-sequential-single-knapsack-subproblem-tree-search-initial-queue-size"))
-            parameters.anytime_sequential_single_knapsack_subproblem_tree_search_initial_queue_size = vm["anytime-sequential-single-knapsack-subproblem-tree-search-initial-queue-size"].as<NodeId>();
-        if (vm.count("anytime-sequential-single-knapsack-subproblem-tree-search-periodic-packing-initial-queue-size"))
-            parameters.anytime_sequential_single_knapsack_subproblem_tree_search_periodic_packing_initial_queue_size = vm["anytime-sequential-single-knapsack-subproblem-tree-search-periodic-packing-initial-queue-size"].as<NodeId>();
-        if (vm.count("anytime-sequential-single-knapsack-subproblem-tree-search-maximal-spaces-initial-queue-size"))
-            parameters.anytime_sequential_single_knapsack_subproblem_tree_search_maximal_spaces_initial_queue_size = vm["anytime-sequential-single-knapsack-subproblem-tree-search-maximal-spaces-initial-queue-size"].as<NodeId>();
-        if (vm.count("anytime-sequential-single-knapsack-subproblem-local-search-initial-maximum-number-of-moves-factor"))
-            parameters.anytime_sequential_single_knapsack_subproblem_local_search_initial_maximum_number_of_moves_factor = vm["anytime-sequential-single-knapsack-subproblem-local-search-initial-maximum-number-of-moves-factor"].as<Counter>();
-        if (vm.count("not-anytime-sequential-single-knapsack-subproblem-tree-search-periodic-packing-queue-size"))
-            parameters.not_anytime_sequential_single_knapsack_subproblem_tree_search_periodic_packing_queue_size = vm["not-anytime-sequential-single-knapsack-subproblem-tree-search-periodic-packing-queue-size"].as<NodeId>();
-        if (vm.count("not-anytime-sequential-single-knapsack-subproblem-tree-search-maximal-spaces-queue-size"))
-            parameters.not_anytime_sequential_single_knapsack_subproblem_tree_search_maximal_spaces_queue_size = vm["not-anytime-sequential-single-knapsack-subproblem-tree-search-maximal-spaces-queue-size"].as<NodeId>();
-        if (vm.count("not-anytime-sequential-single-knapsack-subproblem-local-search-maximum-number-of-moves-factor"))
-            parameters.not_anytime_sequential_single_knapsack_subproblem_local_search_maximum_number_of_moves_factor = vm["not-anytime-sequential-single-knapsack-subproblem-local-search-maximum-number-of-moves-factor"].as<Counter>();
+        if (vm.count("anytime-sequential-value-correction-subproblem-tree-search-initial-queue-size"))
+            parameters.anytime_sequential_value_correction_subproblem_tree_search_initial_queue_size = vm["anytime-sequential-value-correction-subproblem-tree-search-initial-queue-size"].as<NodeId>();
+        if (vm.count("anytime-sequential-value-correction-subproblem-tree-search-periodic-packing-initial-queue-size"))
+            parameters.anytime_sequential_value_correction_subproblem_tree_search_periodic_packing_initial_queue_size = vm["anytime-sequential-value-correction-subproblem-tree-search-periodic-packing-initial-queue-size"].as<NodeId>();
+        if (vm.count("anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-initial-queue-size"))
+            parameters.anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_initial_queue_size = vm["anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-initial-queue-size"].as<NodeId>();
+        if (vm.count("anytime-sequential-value-correction-subproblem-local-search-initial-maximum-number-of-moves-factor"))
+            parameters.anytime_sequential_value_correction_subproblem_local_search_initial_maximum_number_of_moves_factor = vm["anytime-sequential-value-correction-subproblem-local-search-initial-maximum-number-of-moves-factor"].as<Counter>();
+        if (vm.count("not-anytime-sequential-value-correction-subproblem-tree-search-periodic-packing-queue-size"))
+            parameters.not_anytime_sequential_value_correction_subproblem_tree_search_periodic_packing_queue_size = vm["not-anytime-sequential-value-correction-subproblem-tree-search-periodic-packing-queue-size"].as<NodeId>();
+        if (vm.count("not-anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size"))
+            parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size = vm["not-anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size"].as<NodeId>();
+        if (vm.count("not-anytime-sequential-value-correction-subproblem-local-search-maximum-number-of-moves-factor"))
+            parameters.not_anytime_sequential_value_correction_subproblem_local_search_maximum_number_of_moves_factor = vm["not-anytime-sequential-value-correction-subproblem-local-search-maximum-number-of-moves-factor"].as<Counter>();
         if (vm.count("not-anytime-dichotomic-search-subproblem-tree-search-queue-size"))
             parameters.not_anytime_dichotomic_search_subproblem_tree_search_queue_size = vm["not-anytime-dichotomic-search-subproblem-tree-search-queue-size"].as<Counter>();
         const irregular::Output output = optimize(instance, parameters);

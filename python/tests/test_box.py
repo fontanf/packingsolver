@@ -497,7 +497,6 @@ def test_new_solution_callback():
 @pytest.mark.parametrize("algorithm", [
     "use_column_generation",
     "use_sequential_value_correction",
-    "use_sequential_single_knapsack",
 ])
 def test_multiple_bins_algorithms(algorithm):
     """Algorithms for multiple bins, the first one solving LPs."""

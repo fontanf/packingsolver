@@ -11,14 +11,23 @@ This algorithm solves the :code:`knapsack`, :code:`bin-packing`, :code:`bin-pack
 Principle
 ---------
 
-A *pass* builds a solution bin by bin, as the :ref:`sequential single knapsack <internals_generic_algorithms_sequential_single_knapsack>` algorithm: for each bin, it solves a single knapsack sub-problem with the remaining items, until all the items are packed or there is no bin left. Between two passes, the profits of the items in the sub-problems are *corrected*: the items which were packed in bins with a lot of waste get a higher profit, so that they are packed earlier in the next pass, together with other items, and hopefully generate less waste.
+A *pass* builds a solution bin by bin. For the first bin, it solves a *single knapsack* sub-problem: a :code:`knapsack` instance with this bin only and all the items. The items packed are removed, and the next bin is filled the same way with the remaining items, until all the items are packed or there is no bin left.
+
+Between two passes, the profits of the items in the sub-problems are *corrected*: the items which were packed in bins with a lot of waste get a higher profit, so that they are packed earlier in the next pass, together with other items, and hopefully generate less waste.
+
+Correcting the profits only helps while the bins are unevenly filled. Once they are all filled alike, or once the corrections stop improving the solution, only a greater effort for the sub-problems can improve it: in anytime mode, the effort is then increased.
 
 A pass
 ------
 
-**Sub-problems.** The sub-problem of a bin is a :code:`knapsack` instance with this bin only, and, for each item type, its remaining copies, with the current profit of the item type. It is solved with the regular algorithms of the problem type, in a non-anytime mode (a queue of size 128 for the tree searches by default; 512 for onedimensional and boxstacks).
+**Sub-problems.** The sub-problem of a bin is a :code:`knapsack` instance with this bin only, and, for each item type, its remaining copies, with the current profit of the item type. It is solved with the regular algorithms of the problem type (e.g. the tree search), in a non-anytime mode, with a given effort: the size of the queue of the tree searches (see :ref:`Search <internals_generic_algorithms_sequential_value_correction_search>`).
 
-**Repeated bins.** Once the sub-problem of a bin is solved, its solution is used for as many bins as possible: for each item type in the bin, its number of remaining copies divided by its number of copies in the bin (rounded down), and at most the number of bins left of the bin type.
+**Repeated bins.** When the item types have many copies, the content of a bin can be used for several bins. Once the sub-problem of a bin is solved, its solution is used for as many bins as possible: for each item type in the bin, its number of remaining copies divided by its number of copies in the bin (rounded down), and at most the number of bins left of the bin type. A single sub-problem then fills many bins.
+
+In the example below, with the initial profits, the bins have a length of 10. The first sub-problem fills a bin with an item A and an item B; since 4 copies of A remain, this bin is used 4 times. The second sub-problem only has the remaining items, B (2 copies) and C (5 copies), and so on:
+
+.. image:: ../../img/generic_algorithms_sequential_value_correction_pass.svg
+   :align: center
 
 **Order of the bins.** For the :code:`knapsack` objective, the bins are filled by increasing space; for the :code:`bin-packing` and :code:`bin-packing-with-leftovers` objectives, in the order of the instance (the order in which they must be used). If the sub-problem of a bin packs no item, the bin is left empty, and the next bin is tried.
 
@@ -34,7 +43,13 @@ The bin types tried are restricted: among the remaining item types, the one whic
 Profit correction
 -----------------
 
-**Initial profits.** For the :code:`knapsack` objective, the profit of an item is its own profit. For the other objectives, it is its space (length, area or volume) raised to the power 1.1: larger items are slightly preferred, which breaks the ties between solutions of the same space.
+**Initial profits.** For the :code:`knapsack` objective, the profit of an item is its own profit. For the other objectives, it is based on its space (length, area or volume), so that each bin is filled as much as possible. An item of space :math:`s` gets the initial profit
+
+.. math::
+
+   s \left( 1 + \beta \frac{s}{\bar{B}} \right)
+
+where :math:`\bar{B}` is the mean space of the bin types and :math:`\beta` is the parameter :code:`sequential_value_correction_initial_profit_relative_space_factor` (0.5 by default, 0 gives the space itself). An item which is small compared to the bins gets a profit close to its space; an item whose space is close to the space of the bins gets a larger profit, up to :math:`1 + \beta` times its space. The large items, which are the hardest to combine, are packed first, and the small items fill the remaining space.
 
 For the :code:`variable-sized-bin-packing` objective, the item types which only fit in a few bin types also get an initial profit increased by a factor: the ratio between the space of the items competing for these bin types divided by the space of these bins, and the same ratio for all the bins (when it is larger than 1), raised to the power given by the parameter :code:`sequential_value_correction_scarce_item_types_profit_factor_exponent` (1 by default, 0 disables it). They are packed first.
 
@@ -53,28 +68,38 @@ An item packed in a full bin keeps its space; an item packed in a bin with a lot
 
 The profit used in the next pass is the mean of the previous profit and of the new one.
 
-**Example.** The bins have a length of 10, and there are 5 items A of length 7 and 5 items B of length 2. In the first pass, the profit of B (2.14 per length 2, i.e. 1.07 per unit) is close to the profit of A (8.50 per length 7, i.e. 1.21 per unit), and five B (profit 10.72) are worth more than an A and a B (profit 10.64): the first bin gets the five B. Each A is then alone in a bin: 6 bins. The waste of these bins goes to A, whose adjusted space is 10, while the adjusted space of B is 2: A gets a profit of 9.25 and B of 2.07. In the second pass, an A and a B (11.32) are worth more than five B (10.36), and each bin gets an A and a B: 5 bins.
+**Example.** The bins have a length of 10, and there are 5 items A of length 7 and 5 items B of length 2. To show the corrections, the initial profits are the spaces (:math:`\beta = 0`); with the default :math:`\beta = 0.5`, A starts with a profit of 9.45 and B with 2.2, and the first pass already packs an A and a B in each bin. In the first pass, five B (profit 10) are worth more than an A and a B (profit 9): the first bin gets the five B. Each A is then alone in a bin: 6 bins. The waste of these bins goes to A, whose adjusted space is 10, while the adjusted space of B is 2: A gets a profit of 8.5 and B keeps a profit of 2. In the second pass, an A and a B (10.5) are worth more than five B (10), and each bin gets an A and a B: 5 bins.
 
 .. image:: ../../img/generic_algorithms_sequential_value_correction.svg
    :align: center
 
-The corrections can also overshoot: after the second pass, where A had no waste, the profit of A decreases to 8.51, and the third pass finds the solution of the first pass again. The best solution of all the passes is kept.
+The corrections can also overshoot: after the second pass, where A had no waste, the profit of A decreases to 8.14 and the profit of B increases to 2.11, and the third pass finds the solution of the first pass again. The best solution of all the passes is kept.
+
+.. _internals_generic_algorithms_sequential_value_correction_search:
 
 Search
 ------
 
-The passes are repeated, each one a new solution, until:
+After each pass, the algorithm checks whether correcting the profits can still improve the solution. It can't when:
 
-* :code:`bin-packing`: a solution packs all the items in at most 2 bins: if all the items didn't fit in a single bin in the first pass, the next passes are very unlikely to manage it;
+* :code:`bin-packing`: a solution packs all the items in at most 2 bins: if all the items didn't fit in a single bin in the first pass, the next passes are very unlikely to manage it with the same effort;
+* all the items are packed, and the bins, except the last one, are filled alike: the coefficient of variation of their fill rates, weighted by the space of their items, is smaller than the parameter :code:`sequential_value_correction_minimum_fill_rate_spread` (0.05 by default). The new profit of an item type is its space multiplied by the mean of 1 / fill rate of the bins containing its copies: with the same fill rate in all the bins, all the profits are multiplied by the same factor, and the next pass would find the same solution. The last bin is excluded since it is usually not full, even in an optimal solution, except for the :code:`variable-sized-bin-packing` objective, where the type of the last bin is chosen like the others;
+* or, in anytime mode, the last passes didn't improve (parameter :code:`sequential_value_correction_maximum_number_of_iterations_without_improvement`, 2 passes by default). With all the items packed, a pass improves if the coefficient of variation of the fill rates of its bins is smaller than the ones of the previous passes with the current effort: the corrections aim at filling the bins alike, and this measure follows the objective closely while changing at each pass, whereas the number of bins rarely does. Otherwise, a pass improves if its solution is better.
+
+In anytime mode, the effort of the sub-problems then doubles: it starts with a queue of size 1 for the tree searches. For the irregular problem type, the effort of each algorithm of the sub-problems grows the same way from its own initial value (queue of size 1 for the tree search, 4 for the tree search with periodic packings, a factor 4 on the number of moves of the local search), and the shapes are simplified with a smaller approximation. The first pass with a new effort uses the initial profits: the corrected profits favor the item types which ended up in poorly filled bins, which may prevent the greater effort from finding the denser packing it finds with the initial profits. If correcting the profits can't improve the solution of this pass either, the effort is increased again right away, as with a single pass per effort; otherwise, the next passes continue from the corrected profits.
+
+In the non-anytime modes, the effort is fixed (e.g. :code:`not_anytime_sequential_value_correction_subproblem_tree_search_queue_size`), and the algorithm stops instead of increasing it, or after at most :code:`not_anytime_sequential_value_correction_number_of_iterations` passes (32 by default). Since stopping doesn't increase the effort, the passes without improvement are not counted: the spread of the fill rates usually goes up and down from one pass to the next, and a better solution may still come after several passes without improvement. When many items fit in a bin, the bins of the first pass are usually filled alike already, and a single pass is performed.
+
+Each pass is a new solution, and the best one is kept. The algorithm also stops when:
+
+* :code:`bin-packing`: a solution packs all the items in a single bin;
 * :code:`knapsack`: a solution packs all the items;
-* the time limit in anytime mode, or a number of passes in the non-anytime modes (parameter :code:`not_anytime_sequential_value_correction_number_of_iterations`, 32 by default).
-
-For the irregular problem type in anytime mode, the passes first run with an increasing effort: 3 passes (parameter :code:`anytime_sequential_value_correction_growing_queue_maximum_number_of_iterations`) with a queue of size 1 for the tree searches of the sub-problems, then 3 passes with a queue of size 2, 4, and so on, up to the regular effort. These passes are run as the :ref:`sequential single knapsack <internals_generic_algorithms_sequential_single_knapsack>` algorithm runs them, and each effort starts again from the initial profits, without the exponent 1.1. The passes then continue with the regular effort until the time limit.
+* the time limit is reached.
 
 Automatic selection
 -------------------
 
-With several bins, it is run when the item types have many copies compared to the number of items fitting in a bin, but few items fit in a bin, and in some other cases depending on the problem type. See :ref:`algorithm selection <internals_algorithm_selection>`.
+With several bins, it is run when the item types have many copies compared to the number of items fitting in a bin, and in some other cases depending on the problem type. See :ref:`algorithm selection <internals_algorithm_selection>`.
 
 It can be forced with :code:`--use-sequential-value-correction 1` (CLI) or :code:`use_sequential_value_correction` (Python).
 
@@ -82,8 +107,8 @@ Source files
 ------------
 
 * :code:`src/algorithms/sequential_value_correction.hpp`
-* :code:`src/<problem type>/optimize.cpp`: the sub-problems
-* :code:`scripts/doc_figures/generic_algorithms.py`, :code:`scripts/doc_figures/generic_algorithms_model.py`: the figure, computed with the rules above
+* :code:`src/<problem type>/optimize.cpp`: the sub-problems and their effort
+* :code:`scripts/doc_figures/generic_algorithms.py`, :code:`scripts/doc_figures/generic_algorithms_model.py`: the figures, computed with the rules above
 
 References:
 

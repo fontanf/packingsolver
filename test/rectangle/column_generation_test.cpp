@@ -54,7 +54,6 @@ TEST_P(RectangleColumnGenerationBinPackingTest, RectangleColumnGenerationBinPack
     parameters.use_sequential_value_correction = false;
     parameters.use_column_generation = true;
     parameters.use_dichotomic_search = false;
-    parameters.use_sequential_single_knapsack = false;
     parameters.use_benders_decomposition = false;
     parameters.verbosity_level = 0;
     rectangle::Output output = optimize(instance, parameters);
@@ -141,7 +140,6 @@ TEST_P(RectangleColumnGenerationVariableSizedBinPackingTest, RectangleColumnGene
     parameters.use_sequential_value_correction = false;
     parameters.use_column_generation = true;
     parameters.use_dichotomic_search = false;
-    parameters.use_sequential_single_knapsack = false;
     parameters.use_benders_decomposition = false;
     parameters.verbosity_level = 0;
     rectangle::Output output = optimize(instance, parameters);

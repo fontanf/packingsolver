@@ -172,85 +172,23 @@ void optimize_tree_search(
     tree_search(instance, ts_parameters);
 }
 
-void optimize_sequential_single_knapsack(
-        const Instance& instance,
-        const OptimizeParameters& parameters,
-        AlgorithmFormatter& algorithm_formatter)
-{
-    for (Counter iteration = 0, queue_size = 1;; ++iteration) {
-
-        if (parameters.optimization_mode != OptimizationMode::Anytime
-                && parameters.optimization_mode != OptimizationMode::Exact)
-            queue_size = parameters.not_anytime_sequential_single_knapsack_subproblem_tree_search_queue_size;
-
-        SequentialValueCorrectionFunction<Instance, Solution> kp_solve
-            = [&algorithm_formatter, &parameters, &queue_size](const Instance& kp_instance)
-            {
-                OptimizeParameters kp_parameters;
-                kp_parameters.verbosity_level = 0;
-                kp_parameters.timer = parameters.timer;
-                kp_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
-                kp_parameters.optimization_mode
-                    = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
-                    OptimizationMode::NotAnytimeSequential:
-                    OptimizationMode::NotAnytimeDeterministic;
-                kp_parameters.not_anytime_tree_search_queue_size = queue_size;
-                kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
-                kp_parameters.dynamic_programming_subset_sum_maximum_size
-                    = parameters.dynamic_programming_subset_sum_maximum_size;
-                kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
-                    = parameters.dynamic_programming_knapsack_maximum_number_of_states;
-                auto kp_output = optimize(kp_instance, kp_parameters);
-                return kp_output.solution_pool;
-            };
-        SequentialValueCorrectionParameters<Instance, Solution, onedimensional::Output> svc_parameters;
-        svc_parameters.verbosity_level = 0;
-        svc_parameters.timer = parameters.timer;
-        svc_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
-        svc_parameters.restrict_bin_types
-            = parameters.sequential_value_correction_restrict_bin_types;
-        svc_parameters.scarce_item_types_profit_factor_exponent
-            = parameters.sequential_value_correction_scarce_item_types_profit_factor_exponent;
-        svc_parameters.maximum_number_of_iterations = 1;
-        // No later iteration to adjust profits away from this initial
-        // value - see 'SequentialValueCorrectionParameters::
-        // initial_profit_exponent''s own doc comment.
-        svc_parameters.initial_profit_exponent = 1.0;
-        svc_parameters.new_solution_callback = [
-            &algorithm_formatter, iteration](
-                    const onedimensional::Output& ps_output)
-            {
-                const SequentialValueCorrectionOutput<Instance, Solution, onedimensional::Output>& pssvc_output
-                    = static_cast<const SequentialValueCorrectionOutput<Instance, Solution, onedimensional::Output>&>(ps_output);
-                std::stringstream ss;
-                ss << "SSK it " << iteration;
-                algorithm_formatter.update_solution(pssvc_output.solution_pool.best(), ss.str());
-            };
-        sequential_value_correction<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(instance, kp_solve, svc_parameters);
-
-        // Check end.
-        if (algorithm_formatter.end_boolean())
-            break;
-        if (parameters.timer.needs_to_end())
-            break;
-
-        if (parameters.optimization_mode != OptimizationMode::Anytime
-                && parameters.optimization_mode != OptimizationMode::Exact)
-            break;
-
-        queue_size = std::max(
-                queue_size + 1,
-                (NodeId)(queue_size * 2));
-    }
-}
-
 void optimize_sequential_value_correction(
         const Instance& instance,
         const OptimizeParameters& parameters,
         AlgorithmFormatter& algorithm_formatter)
 {
+    bool anytime = (parameters.optimization_mode == OptimizationMode::Anytime
+            || parameters.optimization_mode == OptimizationMode::Exact);
+    // In anytime mode, the queue sizes of the subproblems start at 1 and
+    // double each time correcting the profits can't improve the solution
+    // anymore.
+    NodeId queue_size = 1;
+    if (!anytime) {
+        queue_size = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size;
+    }
+
     SequentialValueCorrectionFunction<Instance, Solution> kp_solve
-        = [&algorithm_formatter, &parameters](const Instance& kp_instance)
+        = [&algorithm_formatter, &parameters, &queue_size](const Instance& kp_instance)
         {
             OptimizeParameters kp_parameters;
             kp_parameters.verbosity_level = 0;
@@ -260,8 +198,7 @@ void optimize_sequential_value_correction(
                 = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
                 OptimizationMode::NotAnytimeSequential:
                 OptimizationMode::NotAnytimeDeterministic;
-            kp_parameters.not_anytime_tree_search_queue_size
-                = parameters.sequential_value_correction_subproblem_tree_search_queue_size;
+            kp_parameters.not_anytime_tree_search_queue_size = queue_size;
             kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
             kp_parameters.dynamic_programming_subset_sum_maximum_size
                 = parameters.dynamic_programming_subset_sum_maximum_size;
@@ -278,17 +215,33 @@ void optimize_sequential_value_correction(
         = parameters.sequential_value_correction_restrict_bin_types;
     svc_parameters.scarce_item_types_profit_factor_exponent
         = parameters.sequential_value_correction_scarce_item_types_profit_factor_exponent;
-    svc_parameters.initial_profit_exponent = 1.1;
-    if (parameters.optimization_mode != OptimizationMode::Anytime
-            && parameters.optimization_mode != OptimizationMode::Exact)
-        svc_parameters.maximum_number_of_iterations = parameters.not_anytime_sequential_value_correction_number_of_iterations;
-    svc_parameters.new_solution_callback = [&algorithm_formatter](
+    svc_parameters.initial_profit_relative_space_factor
+        = parameters.sequential_value_correction_initial_profit_relative_space_factor;
+    svc_parameters.minimum_fill_rate_spread
+        = parameters.sequential_value_correction_minimum_fill_rate_spread;
+    svc_parameters.maximum_number_of_iterations_without_improvement
+        = parameters.sequential_value_correction_maximum_number_of_iterations_without_improvement;
+    if (anytime) {
+        svc_parameters.increase_subproblem_effort = [&queue_size]()
+            {
+                queue_size = std::max(
+                        queue_size + 1,
+                        (NodeId)(queue_size * 2));
+                return true;
+            };
+    } else {
+        svc_parameters.maximum_number_of_iterations
+            = parameters.not_anytime_sequential_value_correction_number_of_iterations;
+        // Stopping only ends the search, it doesn't increase the effort.
+        svc_parameters.maximum_number_of_iterations_without_improvement = -1;
+    }
+    svc_parameters.new_solution_callback = [&algorithm_formatter, &queue_size](
             const onedimensional::Output& ps_output)
     {
         const SequentialValueCorrectionOutput<Instance, Solution, onedimensional::Output>& pssvc_output
             = static_cast<const SequentialValueCorrectionOutput<Instance, Solution, onedimensional::Output>&>(ps_output);
         std::stringstream ss;
-        ss << "SVC it " << pssvc_output.number_of_iterations;
+        ss << "SVC q " << queue_size << " it " << pssvc_output.number_of_iterations;
         algorithm_formatter.update_solution(pssvc_output.solution_pool.best(), ss.str());
     };
     sequential_value_correction<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(instance, kp_solve, svc_parameters);
@@ -626,7 +579,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     ItemPos mean_number_of_items_in_bins
         = largest_bin_space(instance) / mean_item_space(instance);
     bool use_tree_search = parameters.use_tree_search;
-    bool use_sequential_single_knapsack = parameters.use_sequential_single_knapsack;
     bool use_sequential_value_correction = parameters.use_sequential_value_correction;
     bool use_dichotomic_search = parameters.use_dichotomic_search;
     bool use_column_generation = parameters.use_column_generation;
@@ -641,7 +593,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         && has_extra_constraints(instance)
         && milp_assignment_models_all_constraints(instance);
     if (instance.number_of_bins() <= 1) {
-        use_sequential_single_knapsack = false;
         use_sequential_value_correction = false;
         use_dichotomic_search = false;
         use_column_generation = false;
@@ -657,7 +608,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         use_dichotomic_search = false;
         // Automatic selection.
         if (!use_tree_search
-                && !use_sequential_single_knapsack
                 && !use_sequential_value_correction
                 && !use_column_generation
                 && !use_milp_assignment) {
@@ -668,7 +618,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     * mean_number_of_items_in_bins) {
                 if (mean_number_of_items_in_bins
                         > parameters.many_items_in_bins_threshold) {
-                    use_sequential_single_knapsack = true;
+                    use_sequential_value_correction = true;
                 } else {
                     use_sequential_value_correction = true;
                     use_column_generation = true;
@@ -683,7 +633,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         use_dichotomic_search = false;
         // Automatic selection.
         if (!use_tree_search
-                && !use_sequential_single_knapsack
                 && !use_sequential_value_correction
                 && !use_column_generation
                 && !use_milp_assignment) {
@@ -694,7 +643,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     * mean_number_of_items_in_bins) {
                 if (mean_number_of_items_in_bins
                         > parameters.many_items_in_bins_threshold) {
-                    use_sequential_single_knapsack = true;
+                    use_sequential_value_correction = true;
                 } else {
                     use_sequential_value_correction = true;
                     use_column_generation = true;
@@ -722,7 +671,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         use_dichotomic_search = false;
         // Automatic selection.
         if (!use_tree_search
-                && !use_sequential_single_knapsack
                 && !use_sequential_value_correction
                 && !use_column_generation
                 && !use_milp_assignment) {
@@ -733,7 +681,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     * mean_number_of_items_in_bins) {
                 if (mean_number_of_items_in_bins
                         > parameters.many_items_in_bins_threshold) {
-                    use_sequential_single_knapsack = true;
+                    use_sequential_value_correction = true;
                 } else {
                     use_sequential_value_correction = true;
                     if (instance.objective() == Objective::BinPacking)
@@ -748,7 +696,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     use_tree_search = true;
                 if (mean_number_of_items_in_bins
                         > parameters.many_items_in_bins_threshold) {
-                    use_sequential_single_knapsack = true;
+                    use_sequential_value_correction = true;
                 } else {
                     use_sequential_value_correction = true;
                     if (instance.objective() == Objective::BinPacking)
@@ -768,7 +716,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         }
         // Automatic selection.
         if (!use_tree_search
-                && !use_sequential_single_knapsack
                 && !use_sequential_value_correction
                 && !use_dichotomic_search
                 && !use_column_generation
@@ -780,7 +727,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     * mean_number_of_items_in_bins) {
                 if (mean_number_of_items_in_bins
                         > parameters.many_items_in_bins_threshold) {
-                    use_sequential_single_knapsack = true;
+                    use_sequential_value_correction = true;
                 } else {
                     use_sequential_value_correction = true;
                     use_column_generation = true;
@@ -788,7 +735,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
             } else {
                 if (mean_number_of_items_in_bins
                         > parameters.many_items_in_bins_threshold) {
-                    use_sequential_single_knapsack = true;
+                    use_sequential_value_correction = true;
                     if (instance.number_of_bin_types() > 1) {
                         use_dichotomic_search = true;
                     } else {
@@ -853,19 +800,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         auto context = task_context();
         tasks.push_back([&exception_ptr, &instance, context]() {
             wrapper<decltype(&optimize_tree_search), optimize_tree_search>(
-                    exception_ptr,
-                    instance,
-                    *context.first,
-                    *context.second);
-        });
-    }
-    // Sequential single knapsack.
-    if (use_sequential_single_knapsack) {
-        exception_ptr_list.push_front(std::exception_ptr());
-        std::exception_ptr& exception_ptr = exception_ptr_list.front();
-        auto context = task_context();
-        tasks.push_back([&exception_ptr, &instance, context]() {
-            wrapper<decltype(&optimize_sequential_single_knapsack), optimize_sequential_single_knapsack>(
                     exception_ptr,
                     instance,
                     *context.first,

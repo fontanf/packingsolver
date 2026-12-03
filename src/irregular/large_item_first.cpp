@@ -99,7 +99,6 @@ LargeItemFirstOutput packingsolver::irregular::large_item_first(
         sub_parameters.use_local_search_direct_trigonometry = parameters.use_local_search_direct_trigonometry;
         sub_parameters.use_local_search_black_box_optimization = parameters.use_local_search_black_box_optimization;
         sub_parameters.use_milp_raster = parameters.use_milp_raster;
-        sub_parameters.use_sequential_single_knapsack = parameters.use_sequential_single_knapsack;
         sub_parameters.use_sequential_value_correction = parameters.use_sequential_value_correction;
         sub_parameters.use_dichotomic_search = parameters.use_dichotomic_search;
         sub_parameters.use_column_generation = parameters.use_column_generation;

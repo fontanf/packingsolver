@@ -30,8 +30,8 @@ def figure_variable_sized_bin_packing():
         "items": (5, 0.5, 4, "How many items fit in a bin?", QUESTION),
         "few_items": (2, -1.5, 4, "Sequential value correction\nColumn generation", ANSWER),
         "copies": (8, -1.5, 5, "How many copies per item type?", QUESTION),
-        "few_copies": (5, -3.5, 5, "Sequential single knapsack\nDichotomic search", ANSWER),
-        "many_copies": (11, -3.5, 5, "Sequential single knapsack", ANSWER),
+        "few_copies": (5, -3.5, 5, "Sequential value correction\nDichotomic search", ANSWER),
+        "many_copies": (11, -3.5, 5, "Sequential value correction", ANSWER),
     }
     for x, y, w, label, style in boxes.values():
         fig.rect(x - w / 2, y - 0.5, w, 1, label, style)

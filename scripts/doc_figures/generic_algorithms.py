@@ -65,13 +65,13 @@ def fmt(value, digits=2):
 
 
 ################################################################################
-# Sequential single knapsack
+# Sequential value correction
 ################################################################################
 
-def figure_sequential_single_knapsack():
+def figure_sequential_value_correction_pass():
     bin_length = 10
     item_types = [(6, 4), (4, 6), (3, 5)]
-    bins = model.sequential_single_knapsack(bin_length, 20, item_types)
+    bins = model.sequential_value_correction_pass(bin_length, 20, item_types)
 
     fig = figure.Figure(unit=34)
     fig.text(0, 0.5, "Bins of length {}".format(bin_length), w=6, align="left", extra="fontStyle=1;")
@@ -90,17 +90,15 @@ def figure_sequential_single_knapsack():
             packed[j] += copies * xj
         y -= HEIGHT + 0.5
     fig.text(0, y + 0.2, "{} bins".format(sum(c for _, c in bins)), w=4, align="left", extra="fontStyle=1;")
-    write(fig, "sequential_single_knapsack")
+    write(fig, "sequential_value_correction_pass")
 
-
-################################################################################
-# Sequential value correction
-################################################################################
 
 def figure_sequential_value_correction():
     bin_length = 10
     item_types = [(7, 5), (2, 5)]
-    passes = model.sequential_value_correction(bin_length, 20, item_types, 2)
+    passes = model.sequential_value_correction(
+            bin_length, 20, item_types, 2,
+            initial_profit_relative_space_factor=0)
 
     fig = figure.Figure(unit=34)
     fig.text(0, 0.5, "Bins of length {}".format(bin_length), w=6, align="left", extra="fontStyle=1;")
@@ -334,7 +332,7 @@ def figure_sequential_feasibility():
 
 
 if __name__ == "__main__":
-    figure_sequential_single_knapsack()
+    figure_sequential_value_correction_pass()
     figure_sequential_value_correction()
     figure_column_generation()
     figure_column_generation_search()

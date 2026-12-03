@@ -5,29 +5,12 @@ Generic algorithms
 
 The following algorithms are conceptually the same across all domains: each one solves a multi-bin problem by repeatedly solving single-bin (knapsack) sub-problems of the *same* domain.
 
-Sequential single knapsack
-----------------------------
-
-This algorithm solves the :code:`knapsack`, :code:`bin-packing`, :code:`bin-packing-with-leftovers` and :code:`variable-sized-bin-packing` objectives.
-
-It fills the bins one by one, each with a knapsack sub-problem on the remaining items; the content of a bin is repeated in as many bins as the remaining items allow. In anytime mode, after each pass, it restarts with more effort for the sub-problems.
-
-.. image:: ../img/generic_algorithms_sequential_single_knapsack.svg
-   :align: center
-
-See :doc:`the detailed description <generic_algorithms/sequential_single_knapsack>`.
-
-.. toctree::
-   :hidden:
-
-   generic_algorithms/sequential_single_knapsack
-
 Sequential value correction
 ----------------------------
 
 This algorithm solves the :code:`knapsack`, :code:`bin-packing`, :code:`bin-packing-with-leftovers` and :code:`variable-sized-bin-packing` objectives.
 
-It is closely related to sequential single knapsack, but instead of restarting with a larger search effort, it restarts by increasing the profit of the items that were packed in high-waste bins, so that they get packed earlier in the next pass and hopefully generate less waste.
+It fills the bins one by one, each with a knapsack sub-problem on the remaining items; the content of a bin is repeated in as many bins as the remaining items allow. After each pass, it restarts by increasing the profit of the items that were packed in high-waste bins, so that they get packed earlier in the next pass and hopefully generate less waste. In anytime mode, once the bins are filled alike, or once these corrections stop improving the solution, it increases the effort of the sub-problems.
 
 .. image:: ../img/generic_algorithms_sequential_value_correction.svg
    :align: center

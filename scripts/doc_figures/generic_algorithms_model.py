@@ -38,14 +38,16 @@ def sequential_value_correction(
         number_of_bins,
         item_types,
         number_of_passes,
-        initial_profit_exponent=1.1):
+        initial_profit_relative_space_factor=0.5):
     """Bin packing objective, a single bin type.
 
     'item_types' is a list of (length, copies). Returns, for each pass, the
     profits used, the bins (pattern, number of copies) and the profits after
     the correction.
     """
-    profits = [float(length) ** initial_profit_exponent for length, _ in item_types]
+    profits = [
+            float(length) * (1 + initial_profit_relative_space_factor * length / bin_length)
+            for length, _ in item_types]
     passes = []
     for _ in range(number_of_passes):
         packed = [0] * len(item_types)
@@ -87,17 +89,16 @@ def sequential_value_correction(
     return passes
 
 
-################################################################################
-# Sequential single knapsack
-################################################################################
+def sequential_value_correction_pass(bin_length, number_of_bins, item_types):
+    """A single pass with the initial profits equal to the lengths.
 
-def sequential_single_knapsack(bin_length, number_of_bins, item_types):
-    """Bin packing objective, a single bin type, profits equal to the lengths.
+    Bin packing objective, a single bin type.
 
     Returns the bins (pattern, number of copies).
     """
     passes = sequential_value_correction(
-            bin_length, number_of_bins, item_types, 1, initial_profit_exponent=1.0)
+            bin_length, number_of_bins, item_types, 1,
+            initial_profit_relative_space_factor=0)
     return passes[0]["bins"]
 
 
