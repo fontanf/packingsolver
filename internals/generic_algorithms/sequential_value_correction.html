@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Sequential value correction &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Dichotomic search" href="dichotomic_search.html" />
+    <link rel="prev" title="Generic algorithms" href="../generic_algorithms.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="dichotomic_search.html" title="Dichotomic search"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="../generic_algorithms.html" title="Generic algorithms"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../generic_algorithms.html" accesskey="U">Generic algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Sequential value correction</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="sequential-value-correction">
+<span id="internals-generic-algorithms-sequential-value-correction"></span><h1>Sequential value correction<a class="headerlink" href="#sequential-value-correction" title="Link to this heading">¶</a></h1>
+<section id="objectives">
+<h2>Objectives<a class="headerlink" href="#objectives" title="Link to this heading">¶</a></h2>
+<p>This algorithm solves the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code>, <code class="code docutils literal notranslate"><span class="pre">bin-packing</span></code>, <code class="code docutils literal notranslate"><span class="pre">bin-packing-with-leftovers</span></code> and <code class="code docutils literal notranslate"><span class="pre">variable-sized-bin-packing</span></code> objectives, with several bins. It is available for all the problem types. For the <code class="code docutils literal notranslate"><span class="pre">variable-sized-bin-packing</span></code> objective, the bins of the bin types with a minimum number of copies are used first.</p>
+</section>
+<section id="principle">
+<h2>Principle<a class="headerlink" href="#principle" title="Link to this heading">¶</a></h2>
+<p>A <em>pass</em> builds a solution bin by bin. For the first bin, it solves a <em>single knapsack</em> sub-problem: a <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> instance with this bin only and all the items. The items packed are removed, and the next bin is filled the same way with the remaining items, until all the items are packed or there is no bin left.</p>
+<p>Between two passes, the profits of the items in the sub-problems are <em>corrected</em>: the items which were packed in bins with a lot of waste get a higher profit, so that they are packed earlier in the next pass, together with other items, and hopefully generate less waste.</p>
+<p>Correcting the profits only helps while the bins are unevenly filled. Once they are all filled alike, or once the corrections stop improving the solution, only a greater effort for the sub-problems can improve it: in anytime mode, the effort is then increased.</p>
+</section>
+<section id="a-pass">
+<h2>A pass<a class="headerlink" href="#a-pass" title="Link to this heading">¶</a></h2>
+<p><strong>Sub-problems.</strong> The sub-problem of a bin is a <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> instance with this bin only, and, for each item type, its remaining copies, with the current profit of the item type. It is solved with the regular algorithms of the problem type (e.g. the tree search), in a non-anytime mode, with a given effort: the size of the queue of the tree searches (see <a class="reference internal" href="#internals-generic-algorithms-sequential-value-correction-search"><span class="std std-ref">Search</span></a>).</p>
+<p><strong>Repeated bins.</strong> When the item types have many copies, the content of a bin can be used for several bins. Once the sub-problem of a bin is solved, its solution is used for as many bins as possible: for each item type in the bin, its number of remaining copies divided by its number of copies in the bin (rounded down), and at most the number of bins left of the bin type. A single sub-problem then fills many bins.</p>
+<p>In the example below, with the initial profits, the bins have a length of 10. The first sub-problem fills a bin with an item A and an item B; since 4 copies of A remain, this bin is used 4 times. The second sub-problem only has the remaining items, B (2 copies) and C (5 copies), and so on:</p>
+<img alt="../../_images/generic_algorithms_sequential_value_correction_pass.svg" class="align-center" src="../../_images/generic_algorithms_sequential_value_correction_pass.svg" />
+<p><strong>Order of the bins.</strong> For the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objective, the bins are filled by increasing space; for the <code class="code docutils literal notranslate"><span class="pre">bin-packing</span></code> and <code class="code docutils literal notranslate"><span class="pre">bin-packing-with-leftovers</span></code> objectives, in the order of the instance (the order in which they must be used). If the sub-problem of a bin packs no item, the bin is left empty, and the next bin is tried.</p>
+<p><strong>Several bin types.</strong> For the <code class="code docutils literal notranslate"><span class="pre">variable-sized-bin-packing</span></code> objective, the bin types are not used in a fixed order. At each step:</p>
+<ul class="simple">
+<li><p>if a bin type hasn’t reached its minimum number of copies, the smallest such bin type is used;</p></li>
+<li><p>otherwise, the sub-problem is solved for each bin type with copies left, and the bin type whose solution has the largest ratio between its profit and the cost of the bin is kept. The solution of a bin type is kept from one step to the next, and only solved again once some of its items are packed in another bin.</p></li>
+</ul>
+<p>The bin types tried are restricted: among the remaining item types, the one which fits in the fewest available bins (the largest one in case of a tie) must be packed in one of them anyway, so only the bin types in which it fits are tried. Whether an item type fits in a bin type is a cheap necessary condition: the dimensions of the item, in some allowed rotation, don’t exceed those of the bin, and, for onedimensional and rectangle, the item type is eligible for the bin type (for the irregular problem type, the bounding box of the item is used; an item type with a continuous range of rotations is considered to fit in all the bin types). The restriction can be disabled with <code class="code docutils literal notranslate"><span class="pre">--sequential-value-correction-restrict-bin-types</span> <span class="pre">0</span></code> (CLI) or <code class="code docutils literal notranslate"><span class="pre">sequential_value_correction_restrict_bin_types</span></code> (Python).</p>
+<p><strong>Leftovers.</strong> For the <code class="code docutils literal notranslate"><span class="pre">bin-packing-with-leftovers</span></code> objective, when the content of a bin packs all the remaining items, this last bin is solved again as a <code class="code docutils literal notranslate"><span class="pre">bin-packing-with-leftovers</span></code> sub-problem with these items, to maximize its leftover.</p>
+</section>
+<section id="profit-correction">
+<h2>Profit correction<a class="headerlink" href="#profit-correction" title="Link to this heading">¶</a></h2>
+<p><strong>Initial profits.</strong> For the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objective, the profit of an item is its own profit. For the other objectives, it is based on its space (length, area or volume), so that each bin is filled as much as possible. An item of space <span class="math notranslate nohighlight">\(s\)</span> gets the initial profit</p>
+<div class="math notranslate nohighlight">
+\[s \left( 1 + \beta \frac{s}{\bar{B}} \right)\]</div>
+<p>where <span class="math notranslate nohighlight">\(\bar{B}\)</span> is the mean space of the bin types and <span class="math notranslate nohighlight">\(\beta\)</span> is the parameter <code class="code docutils literal notranslate"><span class="pre">sequential_value_correction_initial_profit_relative_space_factor</span></code> (0.5 by default, 0 gives the space itself). An item which is small compared to the bins gets a profit close to its space; an item whose space is close to the space of the bins gets a larger profit, up to <span class="math notranslate nohighlight">\(1 + \beta\)</span> times its space. The large items, which are the hardest to combine, are packed first, and the small items fill the remaining space.</p>
+<p>For the <code class="code docutils literal notranslate"><span class="pre">variable-sized-bin-packing</span></code> objective, the item types which only fit in a few bin types also get an initial profit increased by a factor: the ratio between the space of the items competing for these bin types divided by the space of these bins, and the same ratio for all the bins (when it is larger than 1), raised to the power given by the parameter <code class="code docutils literal notranslate"><span class="pre">sequential_value_correction_scarce_item_types_profit_factor_exponent</span></code> (1 by default, 0 disables it). They are packed first.</p>
+<p><strong>Adjusted space.</strong> During a pass, each bin spreads its waste over its items, in proportion to their space: an item of space <span class="math notranslate nohighlight">\(s\)</span> in a bin of space <span class="math notranslate nohighlight">\(B\)</span> whose items have a total space <span class="math notranslate nohighlight">\(S\)</span> gets an <em>adjusted space</em></p>
+<div class="math notranslate nohighlight">
+\[s + \frac{s}{S} (B - S)\]</div>
+<p>An item packed in a full bin keeps its space; an item packed in a bin with a lot of waste gets a large adjusted space.</p>
+<p><strong>New profits.</strong> After the pass, for each item type <span class="math notranslate nohighlight">\(j\)</span> with <span class="math notranslate nohighlight">\(q_j\)</span> copies:</p>
+<ul class="simple">
+<li><p>for the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objective, if some copies are packed, the new profit is its profit per unit of space times the mean adjusted space of its packed copies; otherwise, the profit is unchanged;</p></li>
+<li><p>for the other objectives, each copy left unpacked counts for an adjusted space of 100 times the space of the largest bin, and the new profit is the total adjusted space of the copies divided by <span class="math notranslate nohighlight">\(q_j\)</span>: an item type left unpacked gets a very large profit.</p></li>
+</ul>
+<p>The profit used in the next pass is the mean of the previous profit and of the new one.</p>
+<p><strong>Example.</strong> The bins have a length of 10, and there are 5 items A of length 7 and 5 items B of length 2. To show the corrections, the initial profits are the spaces (<span class="math notranslate nohighlight">\(\beta = 0\)</span>); with the default <span class="math notranslate nohighlight">\(\beta = 0.5\)</span>, A starts with a profit of 9.45 and B with 2.2, and the first pass already packs an A and a B in each bin. In the first pass, five B (profit 10) are worth more than an A and a B (profit 9): the first bin gets the five B. Each A is then alone in a bin: 6 bins. The waste of these bins goes to A, whose adjusted space is 10, while the adjusted space of B is 2: A gets a profit of 8.5 and B keeps a profit of 2. In the second pass, an A and a B (10.5) are worth more than five B (10), and each bin gets an A and a B: 5 bins.</p>
+<img alt="../../_images/generic_algorithms_sequential_value_correction.svg" class="align-center" src="../../_images/generic_algorithms_sequential_value_correction.svg" />
+<p>The corrections can also overshoot: after the second pass, where A had no waste, the profit of A decreases to 8.14 and the profit of B increases to 2.11, and the third pass finds the solution of the first pass again. The best solution of all the passes is kept.</p>
+</section>
+<section id="search">
+<span id="internals-generic-algorithms-sequential-value-correction-search"></span><h2>Search<a class="headerlink" href="#search" title="Link to this heading">¶</a></h2>
+<p>After each pass, the algorithm checks whether correcting the profits can still improve the solution. It can’t when:</p>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">bin-packing</span></code>: a solution packs all the items in at most 2 bins: if all the items didn’t fit in a single bin in the first pass, the next passes are very unlikely to manage it with the same effort;</p></li>
+<li><p>all the items are packed, and the bins, except the last one, are filled alike: the coefficient of variation of their fill rates, weighted by the space of their items, is smaller than the parameter <code class="code docutils literal notranslate"><span class="pre">sequential_value_correction_minimum_fill_rate_spread</span></code> (0.05 by default). The new profit of an item type is its space multiplied by the mean of 1 / fill rate of the bins containing its copies: with the same fill rate in all the bins, all the profits are multiplied by the same factor, and the next pass would find the same solution. The last bin is excluded since it is usually not full, even in an optimal solution, except for the <code class="code docutils literal notranslate"><span class="pre">variable-sized-bin-packing</span></code> objective, where the type of the last bin is chosen like the others;</p></li>
+<li><p>or, in anytime mode, the last passes didn’t improve (parameter <code class="code docutils literal notranslate"><span class="pre">sequential_value_correction_maximum_number_of_iterations_without_improvement</span></code>, 2 passes by default). With all the items packed, a pass improves if the coefficient of variation of the fill rates of its bins is smaller than the ones of the previous passes with the current effort: the corrections aim at filling the bins alike, and this measure follows the objective closely while changing at each pass, whereas the number of bins rarely does. Otherwise, a pass improves if its solution is better.</p></li>
+</ul>
+<p>In anytime mode, the effort of the sub-problems then doubles: it starts with a queue of size 1 for the tree searches. If all the sub-problems solved with the current effort have been solved to optimality, for example the one-dimensional knapsack sub-problems solved by dynamic programming, a greater effort would give the same solutions, and the algorithm stops instead. For the irregular problem type, the effort of each algorithm of the sub-problems grows the same way from its own initial value (queue of size 1 for the tree search, 4 for the tree search with periodic packings, a factor 4 on the number of moves of the local search), and the shapes are simplified with a smaller approximation. The first pass with a new effort uses the initial profits: the corrected profits favor the item types which ended up in poorly filled bins, which may prevent the greater effort from finding the denser packing it finds with the initial profits. If correcting the profits can’t improve the solution of this pass either, the effort is increased again right away, as with a single pass per effort; otherwise, the next passes continue from the corrected profits.</p>
+<p>In the non-anytime modes, the effort is fixed (e.g. <code class="code docutils literal notranslate"><span class="pre">not_anytime_sequential_value_correction_subproblem_tree_search_queue_size</span></code>), and the algorithm stops instead of increasing it, or after at most <code class="code docutils literal notranslate"><span class="pre">not_anytime_sequential_value_correction_number_of_iterations</span></code> passes (32 by default). Since stopping doesn’t increase the effort, the passes without improvement are not counted: the spread of the fill rates usually goes up and down from one pass to the next, and a better solution may still come after several passes without improvement. When many items fit in a bin, the bins of the first pass are usually filled alike already, and a single pass is performed.</p>
+<p>Each pass is a new solution, and the best one is kept. The algorithm also stops when:</p>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">bin-packing</span></code>: a solution packs all the items in a single bin;</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">knapsack</span></code>: a solution packs all the items;</p></li>
+<li><p>the time limit is reached.</p></li>
+</ul>
+</section>
+<section id="automatic-selection">
+<h2>Automatic selection<a class="headerlink" href="#automatic-selection" title="Link to this heading">¶</a></h2>
+<p>With several bins, it is run when the item types have many copies compared to the number of items fitting in a bin, and in some other cases depending on the problem type. See <a class="reference internal" href="../algorithm_selection.html#internals-algorithm-selection"><span class="std std-ref">algorithm selection</span></a>.</p>
+<p>It can be forced with <code class="code docutils literal notranslate"><span class="pre">--use-sequential-value-correction</span> <span class="pre">1</span></code> (CLI) or <code class="code docutils literal notranslate"><span class="pre">use_sequential_value_correction</span></code> (Python).</p>
+</section>
+<section id="source-files">
+<h2>Source files<a class="headerlink" href="#source-files" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">src/algorithms/sequential_value_correction.hpp</span></code></p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">src/&lt;problem</span> <span class="pre">type&gt;/optimize.cpp</span></code>: the sub-problems and their effort</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">scripts/doc_figures/generic_algorithms.py</span></code>, <code class="code docutils literal notranslate"><span class="pre">scripts/doc_figures/generic_algorithms_model.py</span></code>: the figures, computed with the rules above</p></li>
+</ul>
+<p>References:</p>
+<ul class="simple">
+<li><p>“Linear one-dimensional cutting-packing problems: numerical experiments with the sequential value correction method (SVC) and a modified branch-and-bound method (MBB)” (Mukhacheva et al., 2000)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1590/S0101-74382000000200002">https://doi.org/10.1590/S0101-74382000000200002</a></p></li>
+</ul>
+</li>
+<li><p>“Parallelized sequential value correction procedure for the one-dimensional cutting stock problem with multiple stock lengths” (Cui and Tang, 2014)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1080/0305215X.2013.841903">https://doi.org/10.1080/0305215X.2013.841903</a></p></li>
+</ul>
+</li>
+<li><p>“Sequential value correction heuristic for the two-dimensional cutting stock problem with three-staged homogenous patterns” (Chen et al., 2016)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1080/10556788.2015.1048860">https://doi.org/10.1080/10556788.2015.1048860</a></p></li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../overview.html">Solver internals</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../tree_search.html">Tree search</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> algorithms</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../generic_algorithms.html">Generic algorithms</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Sequential value correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dichotomic_search.html">Dichotomic search</a></li>
+<li class="toctree-l3"><a class="reference internal" href="column_generation.html">Column generation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sequential_feasibility.html">Sequential feasibility</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm_selection.html">Algorithm selection</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="dichotomic_search.html" title="Dichotomic search"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="../generic_algorithms.html" title="Generic algorithms"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../generic_algorithms.html" >Generic algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Sequential value correction</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>
