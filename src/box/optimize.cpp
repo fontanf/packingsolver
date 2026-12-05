@@ -273,7 +273,7 @@ void optimize_sequential_value_correction(
         queue_size_ms = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size;
     }
 
-    SequentialValueCorrectionFunction<Instance, Solution> kp_solve
+    SequentialValueCorrectionFunction<Instance, box::Output> kp_solve
         = [&algorithm_formatter, &parameters, &queue_size, &queue_size_ms](const Instance& kp_instance)
         {
             OptimizeParameters kp_parameters;
@@ -290,7 +290,7 @@ void optimize_sequential_value_correction(
             kp_parameters.not_anytime_tree_search_maximal_spaces_queue_size = queue_size_ms;
             kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
             auto kp_output = optimize(kp_instance, kp_parameters);
-            return kp_output.solution_pool;
+            return kp_output;
         };
     SequentialValueCorrectionParameters<Instance, Solution, box::Output> svc_parameters;
     svc_parameters.verbosity_level = 0;
