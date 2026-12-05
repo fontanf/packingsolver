@@ -80,4 +80,13 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "users" / "2024-04-21_bins.csv",
                 fs::path("data") / "onedimensional" / "users" / "2024-04-21_parameters.csv",
                 fs::path("data") / "onedimensional" / "users" / "2024-04-21_solution.csv",
+            }, {
+                // Variable-sized bin packing with leftovers: the pricing
+                // subproblems take the refunds of the leftovers into
+                // account, so that the bins other than the last one are
+                // filled as much as possible.
+                fs::path("data") / "onedimensional" / "users" / "2026-12-05_items.csv",
+                fs::path("data") / "onedimensional" / "users" / "2026-12-05_bins.csv",
+                fs::path("data") / "onedimensional" / "users" / "2026-12-05_parameters.csv",
+                fs::path("data") / "onedimensional" / "users" / "2026-12-05_solution.csv",
             }}));

@@ -173,6 +173,14 @@ public:
     inline Profit net_cost() const { return net_cost_; }
 
     /**
+     * Get the profit of the solution with the refunds of its leftovers, for
+     * the 'KnapsackWithLeftovers' objective: the profit of its items plus the
+     * refunds of the leftovers of its bins containing items (see
+     * 'Instance::leftover_refund').
+     */
+    inline Profit profit_with_leftovers() const { return item_profit_ + leftover_refund_; }
+
+    /**
      * Get the cost of the patterns of the solution, for the
      * 'VariableSizedBinPackingCuttingCost' objective: the sum, over the
      * different bins of the solution (see 'number_of_different_bins'), of the
@@ -302,6 +310,12 @@ private:
 
     /** Net cost of the solution. */
     Profit net_cost_ = 0;
+
+    /**
+     * Refunds of the leftovers of the bins containing items (see
+     * 'profit_with_leftovers').
+     */
+    Profit leftover_refund_ = 0;
 
     /** Cost of the patterns of the solution (see 'pattern_cost'). */
     Profit pattern_cost_ = 0;

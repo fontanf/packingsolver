@@ -8,6 +8,7 @@
 #include "onedimensional/milp_assignment.hpp"
 #include "onedimensional/dual_feasible_functions.hpp"
 #include "onedimensional/dynamic_programming.hpp"
+#include "onedimensional/knapsack_with_leftovers.hpp"
 #include "onedimensional/trivial_bound.hpp"
 #include "algorithms/dichotomic_search.hpp"
 #include "algorithms/sequential_value_correction.hpp"
@@ -316,6 +317,38 @@ void optimize_dichotomic_search(
     }
 }
 
+void optimize_knapsack_with_leftovers(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    KnapsackWithLeftoversParameters kpl_parameters;
+    kpl_parameters.verbosity_level = 0;
+    kpl_parameters.timer = parameters.timer;
+    kpl_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    kpl_parameters.knapsack_parameters.optimization_mode
+        = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
+        OptimizationMode::NotAnytimeSequential:
+        OptimizationMode::NotAnytimeDeterministic;
+    kpl_parameters.knapsack_parameters.not_anytime_tree_search_queue_size
+        = parameters.not_anytime_tree_search_queue_size;
+    kpl_parameters.knapsack_parameters.linear_programming_solver_name
+        = parameters.linear_programming_solver_name;
+    kpl_parameters.knapsack_parameters.dynamic_programming_subset_sum_maximum_size
+        = parameters.dynamic_programming_subset_sum_maximum_size;
+    kpl_parameters.knapsack_parameters.dynamic_programming_knapsack_maximum_number_of_states
+        = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+    kpl_parameters.new_solution_callback = [&algorithm_formatter](
+            const onedimensional::Output& kpl_output)
+    {
+        algorithm_formatter.update_solution(kpl_output.solution_pool.best(), "KPL " + kpl_output.solution_pool.best_label());
+        algorithm_formatter.update_bounds(kpl_output);
+    };
+    auto kpl_output = knapsack_with_leftovers(instance, kpl_parameters);
+    algorithm_formatter.update_solution(kpl_output.solution_pool.best(), "KPL");
+    algorithm_formatter.update_bounds(kpl_output);
+}
+
 void optimize_column_generation(
         const Instance& instance,
         const OptimizeParameters& parameters,
@@ -323,7 +356,7 @@ void optimize_column_generation(
         BinPos lower_bound)
 {
     ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> pricing_function
-        = [&parameters](const Instance& kp_instance, PricingType)
+        = [&instance, &parameters](const Instance& kp_instance, PricingType)
         {
             OptimizeParameters kp_parameters;
             kp_parameters.verbosity_level = 0;
@@ -339,7 +372,39 @@ void optimize_column_generation(
                 = parameters.dynamic_programming_subset_sum_maximum_size;
             kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                 = parameters.dynamic_programming_knapsack_maximum_number_of_states;
-            return optimize(kp_instance, kp_parameters);
+            if (instance.objective() != Objective::VariableSizedBinPackingWithLeftovers)
+                return optimize(kp_instance, kp_parameters);
+
+            // For the 'VariableSizedBinPackingWithLeftovers' objective, the
+            // columns are valued by their net cost (see 'solve_pricing' in
+            // 'algorithms/column_generation.hpp'): the reduced cost of a
+            // column is the cost of its bin minus the refund of its leftover
+            // minus the profit (dual) of its items. So the pricing
+            // subproblem maximizes the profit of the items plus the refund
+            // of the leftover: 'KnapsackWithLeftovers' objective, with the
+            // leftovers valued like in the original instance, and the cost
+            // of the bin scaled like the profits of the items.
+            double multiplier_cost = largest_power_of_two_lesser_or_equal(instance.largest_bin_cost());
+            InstanceBuilder kpl_instance_builder;
+            kpl_instance_builder.set_objective(Objective::KnapsackWithLeftovers);
+            kpl_instance_builder.set_parameters(kp_instance.parameters());
+            kpl_instance_builder.set_original_instance(kp_instance);
+            BinTypeId kpl_bin_type_id = kpl_instance_builder.add_bin_type_from_original_instance(0);
+            kpl_instance_builder.set_bin_type_copies(kpl_bin_type_id, 1);
+            kpl_instance_builder.set_bin_type_copies_min(kpl_bin_type_id, 0);
+            kpl_instance_builder.set_bin_type_cost(
+                    kpl_bin_type_id,
+                    kp_instance.bin_type(0).cost / multiplier_cost);
+            kpl_instance_builder.set_leftover_value_factor(instance.leftover_value_factor());
+            kpl_instance_builder.set_knapsack_cutoff(kp_instance.knapsack_cutoff());
+            kpl_instance_builder.set_knapsack_goal(kp_instance.knapsack_goal());
+            for (ItemTypeId item_type_id = 0;
+                    item_type_id < kp_instance.number_of_item_types();
+                    ++item_type_id) {
+                kpl_instance_builder.add_item_type_from_original_instance(item_type_id);
+            }
+            Instance kpl_instance = kpl_instance_builder.build();
+            return optimize(kpl_instance, kp_parameters);
         };
 
     ColumnGenerationParameters<Instance, Solution, onedimensional::Output> cg_parameters;
@@ -425,7 +490,7 @@ void optimize_item_types_fit(
         const Instance& instance,
         AlgorithmFormatter& algorithm_formatter)
 {
-    if (instance.objective() == Objective::Knapsack)
+    if (is_knapsack(instance.objective()))
         return;
     for (ItemTypeId item_type_id = 0;
             item_type_id < instance.number_of_item_types();
@@ -452,6 +517,14 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
 
     optimize_item_types_fit(instance, algorithm_formatter);
     if (output.is_proven_infeasible) {
+        algorithm_formatter.end();
+        return output;
+    }
+
+    // The 'KnapsackWithLeftovers' objective is only handled by its own
+    // algorithm, which solves 'Knapsack' sub-instances.
+    if (instance.objective() == Objective::KnapsackWithLeftovers) {
+        optimize_knapsack_with_leftovers(instance, parameters, algorithm_formatter);
         algorithm_formatter.end();
         return output;
     }

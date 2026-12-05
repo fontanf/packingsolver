@@ -974,12 +974,12 @@ void InstanceBuilder::resolve_item_types_unlimited_copies()
         ItemType& item_type = instance_.item_types_[item_type_id];
         if (item_type.copies != -1)
             continue;
-        if (instance_.objective() != Objective::Knapsack) {
+        if (!is_knapsack(instance_.objective())) {
             throw std::invalid_argument(
                     FUNC_SIGNATURE + ": "
                     "item type " + std::to_string(item_type_id) + " has "
                     "unlimited copies ('copies' == -1), "
-                    "which is only allowed with the 'Knapsack' objective.");
+                    "which is only allowed with the 'Knapsack' objectives.");
         }
         if (item_type.length <= 0) {
             throw std::invalid_argument(
@@ -1061,7 +1061,7 @@ Instance InstanceBuilder::build()
         ItemType& item_type = instance_.item_types_[item_type_id];
         // Resolve copies_min.
         if (item_type.copies_min == -1) {
-            item_type.copies_min = (instance_.objective() == Objective::Knapsack)?
+            item_type.copies_min = (is_knapsack(instance_.objective()))?
                 0: item_type.copies;
         }
         if (item_type.copies_min > item_type.copies) {
@@ -1071,15 +1071,15 @@ Instance InstanceBuilder::build()
                     "'copies_min' (" + std::to_string(item_type.copies_min) + ") "
                     "> 'copies' (" + std::to_string(item_type.copies) + ").");
         }
-        // Every item must be packed, except with the 'Knapsack' objective.
-        if (instance_.objective() != Objective::Knapsack
+        // Every item must be packed, except with the 'Knapsack' objectives.
+        if (!is_knapsack(instance_.objective())
                 && item_type.copies_min != item_type.copies) {
             throw std::invalid_argument(
                     FUNC_SIGNATURE + ": "
                     "item type " + std::to_string(item_type_id) + " has "
                     "'copies_min' (" + std::to_string(item_type.copies_min) + ") "
                     "!= 'copies' (" + std::to_string(item_type.copies) + "), "
-                    "which is only allowed with the 'Knapsack' objective.");
+                    "which is only allowed with the 'Knapsack' objectives.");
         }
         // Update number_of_items_.
         instance_.number_of_items_ += item_type.copies;
@@ -1244,6 +1244,8 @@ Instance InstanceBuilder::build()
             instance_.leftover_value_factor_ = bin_type.length / value;
         }
     }
+    if (leftover_value_factor_ > 0)
+        instance_.leftover_value_factor_ = leftover_value_factor_;
 
     return std::move(instance_);
 }

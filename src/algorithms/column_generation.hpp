@@ -317,7 +317,11 @@ std::vector<std::shared_ptr<const Column>> solution_to_columns(
         Solution extra_solution(instance);
         extra_solution.append_bin(solution, bin_pos, 1);
         Column column;
-        if (is_variable_sized_bin_packing(instance.objective())
+        if (instance.objective() == Objective::VariableSizedBinPackingWithLeftovers) {
+            // See 'ColumnGenerationPricingSolver::solve_pricing''s own
+            // identical branch.
+            column.objective_coefficient = extra_solution.net_cost() / multiplier_cost;
+        } else if (is_variable_sized_bin_packing(instance.objective())
                 || instance.objective() == Objective::BinPacking) {
             column.objective_coefficient = extra_solution.cost() / multiplier_cost;
         } else if (instance.objective() == Objective::Feasibility) {
@@ -794,7 +798,19 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
                     kp2vbpp);
             column.extra = std::shared_ptr<void>(new Solution(extra_solution));
 
-            if (is_variable_sized_bin_packing(instance_.objective())
+            if (instance_.objective() == Objective::VariableSizedBinPackingWithLeftovers) {
+                // The net cost of a bin only depends on its own leftover:
+                // the master problem minimizes the net cost of the solution.
+                // The reduced cost of a column is then the cost of its bin
+                // minus the refund of its leftover minus the profit of its
+                // items, so an exact pricing maximizes the profit of the
+                // items plus the refund of the leftover ('KnapsackWithLeftovers'
+                // objective, used by the pricing function of the
+                // onedimensional problem type). With a pricing function
+                // solving the 'Knapsack' objective, columns of negative
+                // reduced cost may be missed.
+                column.objective_coefficient = extra_solution.net_cost() / multiplier_cost;
+            } else if (is_variable_sized_bin_packing(instance_.objective())
                     || instance_.objective() == Objective::BinPacking) {
                 column.objective_coefficient = extra_solution.cost() / multiplier_cost;
             } else if (instance_.objective() == Objective::Feasibility) {
@@ -1834,6 +1850,11 @@ Output column_generation(
                     variable_sized_bin_packing_cutting_cost_bound(
                         instance,
                         cgslds_output.bound * multiplier_cost));
+        } else if (instance.objective() == Objective::VariableSizedBinPackingWithLeftovers) {
+            // The columns are valued by their net cost (see
+            // 'ColumnGenerationPricingSolver::solve_pricing'): the bound is
+            // not a bound on the cost, and there is no bound on the net
+            // cost in the outputs.
         } else if (is_variable_sized_bin_packing(instance.objective())) {
             double multiplier_cost = largest_power_of_two_lesser_or_equal(instance.largest_bin_cost());
             algorithm_formatter.update_variable_sized_bin_packing_bound(
