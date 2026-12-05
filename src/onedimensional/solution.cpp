@@ -43,8 +43,10 @@ void Solution::update_indicators(
         // item to its end.
         Length previous_end = bin.end;
         item.start = bin.end;
-        if (number_of_items_in_bin > 0)
-            item.start -= item_type.nesting_length;
+        if (number_of_items_in_bin > 0) {
+            item.start += instance().item_item_minimum_spacing()
+                - item_type.nesting_length;
+        }
 
         bin.end = item.start + item_type.length;
         if (bin.end > bin_type.length) {

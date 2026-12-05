@@ -117,6 +117,8 @@ rectangle_examples = [
     ("rectangle_rotation_yes", "rotation_yes", False, "0.5"),
     ("rectangle_maximum_weight_no", "maximum_weight_no", False, "0.5"),
     ("rectangle_maximum_weight_yes", "maximum_weight_yes", False, "0.5"),
+    ("rectangle_item_item_minimum_spacing_no", "item_item_minimum_spacing_no", False, "0.5"),
+    ("rectangle_item_item_minimum_spacing_yes", "item_item_minimum_spacing_yes", False, "0.5"),
     ("rectangle_unloading_no", "unloading_no", True, "0.5"),
     ("rectangle_unloading_yes", "unloading_yes", True, "0.5"),
     ("rectangle_unloading_x_movements", "unloading_x_movements", True, "0.5"),
@@ -523,6 +525,32 @@ subprocess.run([
     sys.executable, os.path.join("scripts", "visualize_onedimensional.py"),
     os.path.join(ex, "onedimensional", "maximum_weight_yes", "solution.csv"),
     "--output", os.path.join(img, "onedimensional_maximum_weight_yes.png"),
+])
+
+print("onedimensional_item_item_minimum_spacing_no")
+subprocess.run([
+    os.path.join(bin_dir, "packingsolver_onedimensional"),
+    "--input", os.path.join(ex, "onedimensional", "item_item_minimum_spacing_no", "instance.json"),
+    "--certificate", os.path.join(ex, "onedimensional", "item_item_minimum_spacing_no", "solution.csv"),
+    "--time-limit", "5",
+], stdout=open(os.path.join(ex, "onedimensional", "item_item_minimum_spacing_no", "output.txt"), "w"), stderr=subprocess.STDOUT)
+subprocess.run([
+    sys.executable, os.path.join("scripts", "visualize_onedimensional.py"),
+    os.path.join(ex, "onedimensional", "item_item_minimum_spacing_no", "solution.csv"),
+    "--output", os.path.join(img, "onedimensional_item_item_minimum_spacing_no.png"),
+])
+
+print("onedimensional_item_item_minimum_spacing_yes")
+subprocess.run([
+    os.path.join(bin_dir, "packingsolver_onedimensional"),
+    "--input", os.path.join(ex, "onedimensional", "item_item_minimum_spacing_yes", "instance.json"),
+    "--certificate", os.path.join(ex, "onedimensional", "item_item_minimum_spacing_yes", "solution.csv"),
+    "--time-limit", "5",
+], stdout=open(os.path.join(ex, "onedimensional", "item_item_minimum_spacing_yes", "output.txt"), "w"), stderr=subprocess.STDOUT)
+subprocess.run([
+    sys.executable, os.path.join("scripts", "visualize_onedimensional.py"),
+    os.path.join(ex, "onedimensional", "item_item_minimum_spacing_yes", "solution.csv"),
+    "--output", os.path.join(img, "onedimensional_item_item_minimum_spacing_yes.png"),
 ])
 
 print("onedimensional_nesting_length_no")

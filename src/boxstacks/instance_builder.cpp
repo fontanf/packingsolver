@@ -521,6 +521,13 @@ void InstanceBuilder::set_item_type_nesting_height(
                 "instance_.item_types_.size(): " + std::to_string(instance_.item_types_.size()) + ".");
     }
 
+    if (nesting_height < 0) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "'nesting_height' must be >= 0; "
+                "nesting_height: " + std::to_string(nesting_height) + ".");
+    }
+
     instance_.item_types_[item_type_id].nesting_height = nesting_height;
 }
 

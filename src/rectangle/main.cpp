@@ -78,6 +78,7 @@ int main(int argc, char *argv[])
             ("objective,f", po::value<Objective>(), "Objective")
 
             ("unloading-constraint,", po::value<rectangle::UnloadingConstraint>(), "")
+            ("item-item-minimum-spacing,", po::value<Length>(), "minimum spacing between two items of a bin")
             ("leftover-mode,", po::value<rectangle::LeftoverMode>(), "")
             ("leftover-value-type,", po::value<LeftoverValueType>(), "Leftover value type (bin-packing-with-leftovers): area, depth")
             ("leftover-all-bins", po::value<bool>(), "also compare the leftover values of all the bins")
@@ -209,6 +210,8 @@ int main(int argc, char *argv[])
             instance_builder.set_objective(vm["objective"].as<Objective>());
         if (vm.count("unloading-constraint"))
             instance_builder.set_unloading_constraint(vm["unloading-constraint"].as<UnloadingConstraint>());
+        if (vm.count("item-item-minimum-spacing"))
+            instance_builder.set_item_item_minimum_spacing(vm["item-item-minimum-spacing"].as<Length>());
         if (vm.count("leftover-mode"))
             instance_builder.set_leftover_mode(vm["leftover-mode"].as<LeftoverMode>());
         if (vm.count("leftover-value-type"))

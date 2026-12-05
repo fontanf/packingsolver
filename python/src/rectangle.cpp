@@ -70,6 +70,7 @@ void bind_rectangle(nb::module_& m)
 
     nb::class_<Instance>(m, "Instance")
         .def("objective", &Instance::objective)
+        .def("item_item_minimum_spacing", &Instance::item_item_minimum_spacing)
         .def("number_of_item_types", &Instance::number_of_item_types)
         .def("item_type",
                 [](const Instance& instance, ItemTypeId item_type_id) -> const ItemType& {
@@ -117,6 +118,7 @@ void bind_rectangle(nb::module_& m)
         .def("set_group_weight_constraints", &InstanceBuilder::set_group_weight_constraints,
                 nb::arg("group_id"), nb::arg("check_weight_constraints"))
         .def("set_unloading_constraint", &InstanceBuilder::set_unloading_constraint, nb::arg("unloading_constraint"))
+        .def("set_item_item_minimum_spacing", &InstanceBuilder::set_item_item_minimum_spacing, nb::arg("item_item_minimum_spacing"))
         .def("set_leftover_mode", &InstanceBuilder::set_leftover_mode, nb::arg("leftover_mode"))
         .def("set_leftover_value_type", &InstanceBuilder::set_leftover_value_type, nb::arg("leftover_value_type"))
         .def("set_leftover_all_bins", &InstanceBuilder::set_leftover_all_bins, nb::arg("leftover_all_bins"))

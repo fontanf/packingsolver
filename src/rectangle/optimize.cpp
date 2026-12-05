@@ -1260,6 +1260,27 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
         }
     }
 
+    // The item-item minimum spacing is only implemented by 'tree_search' (and
+    // by the algorithms solving sub-instances with 'optimize'): force the
+    // other algorithms placing items off even if the caller explicitly
+    // requested them, rather than silently ignoring the spacing, and fall
+    // back to 'tree_search' if no algorithm is left. The bounds ignore the
+    // spacing: they remain valid, the instance without spacing being a
+    // relaxation.
+    if (instance.item_item_minimum_spacing() > 0) {
+        use_tree_search_maximal_spaces = false;
+        use_benders_decomposition = false;
+        use_benders_decomposition_contiguity = false;
+        use_tree_search_packing_classes = false;
+        use_bar_relaxation = false;
+        if (!use_tree_search
+                && !use_sequential_value_correction
+                && !use_dichotomic_search
+                && !use_column_generation) {
+            use_tree_search = true;
+        }
+    }
+
     // Run selected algorithms.
     // In 'NotAnytimeDeterministic' mode, algorithms still run in parallel, but
     // each reports to its own algorithm formatter, writing into its own

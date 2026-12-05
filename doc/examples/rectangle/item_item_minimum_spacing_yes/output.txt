@@ -1,0 +1,67 @@
+=================================
+          PackingSolver          
+=================================
+
+Problem type
+------------
+Rectangle
+
+Instance
+--------
+Objective:             BinPacking
+Number of item types:  1
+Number of items:       4
+Number of bin types:   1
+Number of bins:        2
+Number of groups:      1
+Number of defects:     0
+Unloading constraint:  None
+Item-item min spacing: 10
+Total item area:       320000
+Mean item width:       400
+Mean item height:      200
+Smallest item width:   400
+Smallest item height:  200
+Total item profit:     320000
+Largest item profit:   80000
+Total item weight:     0
+Largest item copies:   4
+Total bin area:        800000
+Total bin weight:      inf
+Largest bin cost:      400000
+
+        Time    Bins  Full waste (%)                         Comment
+        ----    ----  --------------                         -------
+       0.001       2           60.00                  TS g 1 d Y q 1
+
+Final statistics
+----------------
+Time (s):              0.0046346
+Is proven infeasible:  0
+Primal bound:          2
+Dual bound:            2
+Gap:                   0%
+
+Solution
+--------
+Number of items:                 4 / 4 (100%)
+Item area:                       320000 / 320000 (100%)
+Item weight:                     0 / 0 (-nan%)
+Item profit:                     320000 / 320000 (100%)
+Number of bins:                  2 / 2 (100%)
+Bin area:                        800000 / 800000 (100%)
+Bin weight:                      inf / inf (-nan%)
+Bin cost:                        800000
+Waste:                           244000
+Waste (%):                       43.2624
+Full waste:                      480000
+Full waste (%):                  60
+Area load:                       0.4
+Weight load:                     0
+X max:                           400
+Y max:                           410
+Leftover value:                  5.5696e+10
+Staircase leftover value:        236000
+Total leftover value:            1.11392e+11
+Net cost:                        521520
+Total staircase leftover value:  472000

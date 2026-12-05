@@ -207,8 +207,8 @@ public:
 
     /**
      * Get the total length occupied by the items of the solution: their
-     * length minus their nesting length, except for the first item of each
-     * bin.
+     * length plus the item-item minimum spacing minus their nesting length,
+     * except for the first item of each bin.
      */
     inline Area item_nested_length() const { return item_nested_length_; }
 

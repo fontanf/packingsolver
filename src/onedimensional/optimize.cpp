@@ -504,6 +504,74 @@ void optimize_item_types_fit(
     }
 }
 
+/**
+ * Build the instance without item-item minimum spacing equivalent to an
+ * instance with item-item minimum spacing.
+ *
+ * In a bin of an instance with item-item minimum spacing 's', each item
+ * occupies its length plus 's' minus its nesting length, except the first
+ * one, which occupies its length. So adding 's' to the length of the items
+ * and of the bins gives an equivalent instance without spacing, in which
+ * the items and the bins end 's' after the ones of the original instance.
+ * Thus, the leftovers have the same lengths; their refunds are kept with
+ * 'BinType::leftover_refund_length_offset'.
+ */
+Instance build_instance_without_spacing(const Instance& instance)
+{
+    Length spacing = instance.item_item_minimum_spacing();
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(instance.objective());
+    onedimensional::Parameters parameters = instance.parameters();
+    parameters.item_item_minimum_spacing = 0;
+    instance_builder.set_parameters(parameters);
+    instance_builder.set_original_instance(instance);
+    instance_builder.set_bin_packing_goal(instance.bin_packing_goal());
+    instance_builder.set_knapsack_goal(instance.knapsack_goal());
+    instance_builder.set_knapsack_cutoff(instance.knapsack_cutoff());
+    instance_builder.set_variable_sized_bin_packing_goal(instance.variable_sized_bin_packing_goal());
+    instance_builder.set_leftover_value_factor(instance.leftover_value_factor());
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance.number_of_bin_types();
+            ++bin_type_id) {
+        const BinType& bin_type = instance.bin_type(bin_type_id);
+        BinTypeId new_bin_type_id = instance_builder.add_bin_type_from_original_instance(bin_type_id);
+        instance_builder.set_bin_type_length(new_bin_type_id, bin_type.length + spacing);
+        instance_builder.set_bin_type_leftover_refund_length_offset(
+                new_bin_type_id,
+                bin_type.leftover_refund_length_offset + spacing);
+    }
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        const ItemType& item_type = instance.item_type(item_type_id);
+        ItemTypeId new_item_type_id = instance_builder.add_item_type_from_original_instance(item_type_id);
+        instance_builder.set_item_type_length(new_item_type_id, item_type.length + spacing);
+        instance_builder.set_item_type_copies_min(new_item_type_id, item_type.copies_min);
+    }
+    return instance_builder.build();
+}
+
+/**
+ * Convert a solution of the instance built by
+ * 'build_instance_without_spacing' into the solution of the original
+ * instance with the same items, in the same order, in the same bins.
+ */
+Solution convert_solution_without_spacing(
+        const Instance& instance,
+        const Solution& solution_without_spacing)
+{
+    SolutionBuilder solution_builder(instance);
+    for (BinPos bin_pos = 0;
+            bin_pos < solution_without_spacing.number_of_different_bins();
+            ++bin_pos) {
+        const SolutionBin& bin = solution_without_spacing.bin(bin_pos);
+        BinPos new_bin_pos = solution_builder.add_bin(bin.bin_type_id, bin.copies);
+        for (const SolutionItem& item: bin.items)
+            solution_builder.add_item(new_bin_pos, item.item_type_id);
+    }
+    return solution_builder.build();
+}
+
 }
 
 packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
@@ -514,6 +582,33 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     AlgorithmFormatter algorithm_formatter(instance, parameters, output);
     algorithm_formatter.start();
     algorithm_formatter.print_header();
+
+    // Item-item minimum spacing: solve the equivalent instance without
+    // spacing (see 'build_instance_without_spacing'), and report its
+    // solutions and bounds, which are the ones of the original instance.
+    if (instance.item_item_minimum_spacing() > 0) {
+        Instance instance_without_spacing = build_instance_without_spacing(instance);
+        auto report_output = [&instance, &algorithm_formatter](
+                const onedimensional::Output& output_without_spacing)
+            {
+                update_solution_with_grouped_bins(
+                        algorithm_formatter,
+                        convert_solution_without_spacing(
+                            instance,
+                            output_without_spacing.solution_pool.best()),
+                        output_without_spacing.solution_pool.best_label());
+                algorithm_formatter.update_bounds(output_without_spacing);
+            };
+        OptimizeParameters parameters_without_spacing = parameters;
+        parameters_without_spacing.verbosity_level = 0;
+        parameters_without_spacing.new_solution_callback = report_output;
+        Output output_without_spacing = optimize(
+                instance_without_spacing,
+                parameters_without_spacing);
+        report_output(output_without_spacing);
+        algorithm_formatter.end();
+        return output;
+    }
 
     optimize_item_types_fit(instance, algorithm_formatter);
     if (output.is_proven_infeasible) {

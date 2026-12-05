@@ -12,6 +12,18 @@ using namespace packingsolver::rectangle;
 ////////////////////////////////// Parameters //////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
+void InstanceBuilder::set_item_item_minimum_spacing(
+        Length item_item_minimum_spacing)
+{
+    if (item_item_minimum_spacing < 0) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "'item_item_minimum_spacing' must be >= 0; "
+                "item_item_minimum_spacing: " + std::to_string(item_item_minimum_spacing) + ".");
+    }
+    instance_.parameters_.item_item_minimum_spacing = item_item_minimum_spacing;
+}
+
 void InstanceBuilder::set_group_weight_constraints(
         GroupId group_id,
         bool check_weight_constraints)
@@ -766,6 +778,8 @@ void InstanceBuilder::read_parameters(
                     value,
                     name);
             set_unloading_constraint(unloading_constraint);
+        } else if (name == "item_item_minimum_spacing") {
+            set_item_item_minimum_spacing((Length)std::stol(value));
         } else if (name == "leftover_mode") {
             rectangle::LeftoverMode leftover_mode = read_enum<rectangle::LeftoverMode>(
                     value,
@@ -1048,6 +1062,8 @@ void InstanceBuilder::read(
                 "unloading_constraint");
         set_unloading_constraint(unloading_constraint);
     }
+    if (j.contains("item_item_minimum_spacing"))
+        set_item_item_minimum_spacing(j["item_item_minimum_spacing"]);
     if (j.contains("leftover_mode")) {
         std::string leftover_mode_string = j["leftover_mode"];
         LeftoverMode leftover_mode = read_enum<LeftoverMode>(
