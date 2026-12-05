@@ -249,7 +249,7 @@ The following example packs 18 copies of a 2400 × 1250 × 1000 item into 7500 �
 Nesting height
 --------------
 
-When an item is placed on top of another item, the height it occupies may be reduced by its nesting height: this models hollow items (e.g. crates, buckets) that partially nest into each other when stacked, instead of resting flat on top.
+When an item is placed on top of another item, the height it occupies may be reduced by its nesting height: this models hollow items (e.g. crates, buckets) that partially nest into each other when stacked, instead of resting flat on top. The nesting height must be non-negative.
 
 .. image:: img/boxstacks_nesting_height.jpeg
    :align: center

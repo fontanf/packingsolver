@@ -60,7 +60,8 @@ struct ItemType
      * Nesting length.
      *
      * Length to remove when the item is packed after another item in the same
-     * bin.
+     * bin. It must be non-negative; a spacing between consecutive items is
+     * set with 'Parameters::item_item_minimum_spacing'.
      */
     Length nesting_length = 0;
 
@@ -190,6 +191,18 @@ struct BinType
     /** Resources of this bin type; a resource's id is its index in this vector. */
     std::vector<Resource> resources;
 
+    /**
+     * Length removed from 'length' to compute the price of the bin per unit
+     * of length, for the refund of its leftover (see
+     * 'Instance::leftover_refund').
+     *
+     * Non-zero only in the instances without item-item minimum spacing built
+     * by 'optimize' to solve the instances with item-item minimum spacing,
+     * whose bin lengths include the spacing (see
+     * 'InstanceBuilder::set_bin_type_leftover_refund_length_offset').
+     */
+    Length leftover_refund_length_offset = 0;
+
     /*
      * Computed attributes.
      */
@@ -213,6 +226,17 @@ std::ostream& operator<<(
 
 struct Parameters
 {
+    /**
+     * Minimum spacing between two consecutive items of a bin, for example
+     * the thickness of the cuts.
+     *
+     * An item packed after another item starts at least
+     * 'item_item_minimum_spacing' after the end of the previous item (minus
+     * its nesting length). There is no spacing between the items and the
+     * extremities of the bin.
+     */
+    Length item_item_minimum_spacing = 0;
+
     /**
      * Absolute tolerance used by 'strictly_greater_weight' / 'strictly_lesser_weight'
      * / 'equal_weight' for bin weight comparisons.
@@ -369,8 +393,13 @@ public:
             double leftover_value) const
     {
         const BinType& bin_type = this->bin_type(bin_type_id);
-        return bin_type.cost / bin_type.length * leftover_value_factor_ * leftover_value;
+        return bin_type.cost
+            / (bin_type.length - bin_type.leftover_refund_length_offset)
+            * leftover_value_factor_ * leftover_value;
     }
+
+    /** Get the minimum spacing between two consecutive items of a bin. */
+    inline Length item_item_minimum_spacing() const { return parameters_.item_item_minimum_spacing; }
 
     /** Get the absolute tolerance for bin weight comparisons. */
     inline Weight weight_tolerance() const { return parameters_.weight_tolerance; }

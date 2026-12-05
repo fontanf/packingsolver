@@ -10,6 +10,18 @@ using namespace packingsolver::onedimensional;
 ////////////////////////////////// Parameters //////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
+void InstanceBuilder::set_item_item_minimum_spacing(
+        Length item_item_minimum_spacing)
+{
+    if (item_item_minimum_spacing < 0) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "'item_item_minimum_spacing' must be >= 0; "
+                "item_item_minimum_spacing: " + std::to_string(item_item_minimum_spacing) + ".");
+    }
+    instance_.parameters_.item_item_minimum_spacing = item_item_minimum_spacing;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////// Bin types ///////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
@@ -31,6 +43,27 @@ BinTypeId InstanceBuilder::add_bin_type(
     bin_type.copies_min = 0;
     instance_.bin_types_.push_back(bin_type);
     return instance_.bin_types_.size() - 1;
+}
+
+void InstanceBuilder::set_bin_type_length(
+        BinTypeId bin_type_id,
+        Length length)
+{
+    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'bin_type_id'; "
+                "bin_type_id: " + std::to_string(bin_type_id) + "; "
+                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
+    }
+    if (length <= 0) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "bin 'length' must be > 0; "
+                "length: " + std::to_string(length) + ".");
+    }
+
+    instance_.bin_types_[bin_type_id].length = length;
 }
 
 void InstanceBuilder::set_bin_type_cost(
@@ -75,6 +108,30 @@ void InstanceBuilder::set_bin_type_pattern_cost(
     }
 
     instance_.bin_types_[bin_type_id].pattern_cost = pattern_cost;
+}
+
+void InstanceBuilder::set_bin_type_leftover_refund_length_offset(
+        BinTypeId bin_type_id,
+        Length leftover_refund_length_offset)
+{
+    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'bin_type_id'; "
+                "bin_type_id: " + std::to_string(bin_type_id) + "; "
+                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
+    }
+    BinType& bin_type = instance_.bin_types_[bin_type_id];
+    if (leftover_refund_length_offset < 0
+            || leftover_refund_length_offset >= bin_type.length) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "requires '0 <= leftover_refund_length_offset < bin_type.length'; "
+                "leftover_refund_length_offset: " + std::to_string(leftover_refund_length_offset) + "; "
+                "bin_type.length: " + std::to_string(bin_type.length) + ".");
+    }
+
+    bin_type.leftover_refund_length_offset = leftover_refund_length_offset;
 }
 
 void InstanceBuilder::set_bin_type_maximum_weight(
@@ -215,6 +272,9 @@ BinTypeId InstanceBuilder::add_bin_type_from_original_instance(
     set_bin_type_cost(bin_type_id, bin_type.cost);
     instance_.bin_types_[bin_type_id].has_explicit_cost = bin_type.has_explicit_cost;
     set_bin_type_pattern_cost(bin_type_id, bin_type.pattern_cost);
+    set_bin_type_leftover_refund_length_offset(
+            bin_type_id,
+            bin_type.leftover_refund_length_offset);
     set_bin_type_copies(bin_type_id, bin_type.copies);
     set_bin_type_copies_min(bin_type_id, bin_type.copies_min);
     set_bin_type_maximum_weight(
@@ -257,11 +317,13 @@ void InstanceBuilder::crop_bin_type(
     }
 
     BinType& bin_type = instance_.bin_types_[bin_type_id];
-    if (length <= 0 || length > bin_type.length) {
+    if (length <= bin_type.leftover_refund_length_offset
+            || length > bin_type.length) {
         throw std::invalid_argument(
                 FUNC_SIGNATURE + ": "
-                "requires '0 < length <= bin_type.length'; "
+                "requires 'bin_type.leftover_refund_length_offset < length <= bin_type.length'; "
                 "length: " + std::to_string(length) + "; "
+                "bin_type.leftover_refund_length_offset: " + std::to_string(bin_type.leftover_refund_length_offset) + "; "
                 "bin_type.length: " + std::to_string(bin_type.length) + ".");
     }
 
@@ -415,6 +477,15 @@ void InstanceBuilder::set_item_type_nesting_length(
                 "invalid 'item_type_id'; "
                 "item_type_id: " + std::to_string(item_type_id) + "; "
                 "instance_.item_types_.size(): " + std::to_string(instance_.item_types_.size()) + ".");
+    }
+
+    if (nesting_length < 0) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "'nesting_length' must be >= 0; "
+                "nesting_length: " + std::to_string(nesting_length) + "; "
+                "a spacing between consecutive items is set with "
+                "'item_item_minimum_spacing'.");
     }
 
     instance_.item_types_[item_type_id].nesting_length = nesting_length;
@@ -691,6 +762,8 @@ void InstanceBuilder::read_parameters(
             set_knapsack_cutoff(std::stod(value));
         } else if (name == "variable_sized_bin_packing_goal") {
             set_variable_sized_bin_packing_goal(std::stod(value));
+        } else if (name == "item_item_minimum_spacing") {
+            set_item_item_minimum_spacing((Length)std::stol(value));
         }
     }
 }
@@ -874,6 +947,8 @@ void InstanceBuilder::read(
         set_knapsack_cutoff(j["knapsack_cutoff"]);
     if (j.contains("variable_sized_bin_packing_goal"))
         set_variable_sized_bin_packing_goal(j["variable_sized_bin_packing_goal"]);
+    if (j.contains("item_item_minimum_spacing"))
+        set_item_item_minimum_spacing(j["item_item_minimum_spacing"]);
 
     // Read bin types.
     for (const auto& json_bin_type: j["bin_types"]) {

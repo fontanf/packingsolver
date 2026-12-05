@@ -69,6 +69,23 @@ def test_instance_builder_invalid_argument():
         instance_builder.add_item_type(-1, 5)
 
 
+def test_item_item_minimum_spacing():
+    # 3 items of 3 x 10 in bins of 10 x 10 with an item-item minimum spacing
+    # of 1: they need a length of 11, so they don't fit in a single bin.
+    instance_builder = psr.InstanceBuilder()
+    instance_builder.set_objective(psr.Objective.BinPacking)
+    with pytest.raises(ValueError):
+        instance_builder.set_item_item_minimum_spacing(-1)
+    instance_builder.set_item_item_minimum_spacing(1)
+    instance_builder.add_bin_type(10, 10, copies=3)
+    instance_builder.add_item_type(3, 10, copies=3)
+    instance = instance_builder.build()
+    assert instance.item_item_minimum_spacing() == 1
+    output = psr.optimize(instance, quiet_parameters())
+    assert output.solution.feasible()
+    assert output.solution.number_of_bins() == 2
+
+
 INSTANCE_BUILDER_HEADER = os.path.join(
         os.path.dirname(__file__), "..", "..",
         "include", "packingsolver", "rectangle", "instance_builder.hpp")

@@ -103,6 +103,7 @@ std::ostream& Instance::format(
             << "Largest item profit:   " << largest_item_profit() << std::endl
             << "Largest item copies:   " << largest_item_copies() << std::endl
             << "Largest bin cost:      " << largest_bin_cost() << std::endl
+            << "Item-item min spacing: " << item_item_minimum_spacing() << std::endl
             ;
     }
 
@@ -354,6 +355,10 @@ void Instance::write_csv(
             << std::setprecision(std::numeric_limits<Profit>::max_digits10)
             << variable_sized_bin_packing_goal() << std::endl;
     }
+    if (item_item_minimum_spacing() != 0) {
+        f_parameters << "item_item_minimum_spacing,"
+            << item_item_minimum_spacing() << std::endl;
+    }
 }
 
 void Instance::write_json(
@@ -379,6 +384,8 @@ void Instance::write_json(
         json["knapsack_cutoff"] = knapsack_cutoff();
     if (variable_sized_bin_packing_goal() != 0)
         json["variable_sized_bin_packing_goal"] = variable_sized_bin_packing_goal();
+    if (item_item_minimum_spacing() != 0)
+        json["item_item_minimum_spacing"] = item_item_minimum_spacing();
 
     json["bin_types"] = nlohmann::json::array();
     for (BinTypeId bin_type_id = 0;

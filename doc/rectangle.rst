@@ -27,6 +27,8 @@ Features:
 
 * Bins may contain defects
 
+* Minimum spacing between items (for example, the thickness of the cuts)
+
 * Maximum weight in bins
 
 * Unloading constraints: only horizontal/vertical movements, increasing x/y
@@ -70,6 +72,8 @@ An instance is a JSON object with the following fields:
      - How the value of the leftover is computed, for the ``bin-packing-with-leftovers`` objective (see :ref:`leftovers`): ``squared-area`` (default) or ``depth``
    * - ``unloading_constraint``
      - See :ref:`rectangle-unloading-constraints`. Default: ``none``
+   * - ``item_item_minimum_spacing``
+     - See :ref:`rectangle-item-item-minimum-spacing`. Default: ``0``
    * - ``bin_types``
      - **Mandatory**. The bin types (array)
    * - ``item_types``
@@ -294,6 +298,56 @@ In the following example, 4 items of size 300 × 200 and of weight 100 are packe
 
 .. example-tabs:: rectangle/maximum_weight_no rectangle/maximum_weight_yes
 
+.. _rectangle-item-item-minimum-spacing:
+
+Item-item minimum spacing
+-------------------------
+
+The item-item minimum spacing is the minimum distance between two items of a bin, for example the thickness of the cuts that separate them: two items are at least this distance apart along X or along Y. There is no spacing between the items and the borders of the bin, nor between the items and the defects, and the leftover of a bin starts right after its items. Default: ``0``.
+
+.. tab-set::
+   :sync-group: interface
+
+   .. tab-item:: Online solver
+      :sync: web
+
+      Fill the **Minimum spacing between items** below the objective.
+
+   .. tab-item:: JSON
+      :sync: json
+
+      In the instance: ``"item_item_minimum_spacing": 10``.
+
+   .. tab-item:: Python
+      :sync: python
+
+      ``instance_builder.set_item_item_minimum_spacing(10)``
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      ``instance_builder.set_item_item_minimum_spacing(10);``
+
+In the following example, 4 oriented items of size 400 × 200 are packed in bins of size 800 × 500. Without spacing, the 4 items fit in a single bin. With an item-item minimum spacing of 10, two items side by side need a width of 810, so only 2 items fit in a bin, one above the other, and 2 bins are needed.
+
+.. |rect_item_item_minimum_spacing_no| image:: img/rectangle_item_item_minimum_spacing_no.png
+   :scale: 50%
+
+.. |rect_item_item_minimum_spacing_yes| image:: img/rectangle_item_item_minimum_spacing_yes.png
+   :scale: 50%
+
+.. list-table::
+   :widths: 1 1
+   :header-rows: 1
+   :align: center
+
+   * - Without spacing
+     - With spacing
+   * - |rect_item_item_minimum_spacing_no|
+     - |rect_item_item_minimum_spacing_yes|
+
+.. example-tabs:: rectangle/item_item_minimum_spacing_no rectangle/item_item_minimum_spacing_yes
+
 .. _rectangle-unloading-constraints:
 
 Unloading constraints
@@ -331,6 +385,8 @@ This is modeled with unloading constraints. Items are assigned to groups: the it
 * ``only-y-movements``: same along the Y axis, towards the top of the bin
 * ``increasing-x``: the bottom-left corners of the items of group 0 have greater X coordinates than those of the items of group 1, which have greater X coordinates than those of the items of group 2, etc.
 * ``increasing-y``: same along the Y axis
+
+With an item-item minimum spacing, the spacing is kept around the path of the items when they are unloaded: for ``only-x-movements``, an item of a later group may not be on the right of an item of an earlier group which is less than the spacing away from it vertically.
 
 In the following example, 3 items of groups 0, 1 and 2 are packed in bins of size 700 × 400. Without unloading constraints, the 3 items fit in a single bin. With the ``only-x-movements`` unloading constraint, the item of group 2 can't stay on the right of the item of group 1, so 2 bins are needed.
 

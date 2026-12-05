@@ -26,6 +26,8 @@ Features:
 
 * Nesting length between consecutive items
 
+* Minimum spacing between consecutive items (for example, the thickness of the cuts)
+
 * Maximum number of items in a bin containing an item of a given type
 
 * Maximum weight allowed after an item of a given type
@@ -69,6 +71,8 @@ An instance is a JSON object with the following fields:
      - For the ``knapsack`` objective, the solutions whose profit is below this value are not useful: the search stops as soon as the bound proves that no solution reaches it. Default: none
    * - ``variable_sized_bin_packing_goal``
      - For the ``variable-sized-bin-packing`` objective, the search stops as soon as a solution reaches this cost. Default: none
+   * - ``item_item_minimum_spacing``
+     - See :ref:`onedimensional-item-item-minimum-spacing`. Default: ``0``
    * - ``bin_types``
      - **Mandatory**. The bin types (array)
    * - ``item_types``
@@ -149,7 +153,7 @@ To visualize a solution, open it in the `solution viewer <https://packingsolver.
 Nesting length
 --------------
 
-In some cases, when two items are placed consecutively in a bin, the second item nests in the first one, which reduces the length it occupies. This length difference is called the nesting length of the second item.
+In some cases, when two items are placed consecutively in a bin, the second item nests in the first one, which reduces the length it occupies. This length difference is called the nesting length of the second item. It must be non-negative: a spacing between consecutive items is set with the :ref:`item-item minimum spacing <onedimensional-item-item-minimum-spacing>`.
 
 .. image:: img/onedimensional_nesting_length.jpeg
    :align: center
@@ -198,6 +202,56 @@ In the following example, 8 items of length 70 are packed in bins of length 500.
      - |oned_nesting_length_yes|
 
 .. example-tabs:: onedimensional/nesting_length_no onedimensional/nesting_length_yes
+
+.. _onedimensional-item-item-minimum-spacing:
+
+Item-item minimum spacing
+-------------------------
+
+The item-item minimum spacing is the minimum length between two consecutive items of a bin, for example the thickness of the cuts that separate them. There is no spacing between the items and the extremities of the bin, and the leftover of a bin starts right after its last item. An item packed after another one starts at the end of the previous item plus the spacing minus its own nesting length. Default: ``0``.
+
+.. tab-set::
+   :sync-group: interface
+
+   .. tab-item:: Online solver
+      :sync: web
+
+      Fill the **Minimum spacing between items** below the objective.
+
+   .. tab-item:: JSON
+      :sync: json
+
+      In the instance: ``"item_item_minimum_spacing": 5``.
+
+   .. tab-item:: Python
+      :sync: python
+
+      ``instance_builder.set_item_item_minimum_spacing(5)``
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      ``instance_builder.set_item_item_minimum_spacing(5);``
+
+In the following example, 4 items of length 125 are packed in bins of length 500. Without spacing, they fill a single bin exactly. With an item-item minimum spacing of 5, the 3 spaces between them need a length of 15 more, so a second bin is needed.
+
+.. |oned_item_item_minimum_spacing_no| image:: img/onedimensional_item_item_minimum_spacing_no.png
+   :scale: 50%
+
+.. |oned_item_item_minimum_spacing_yes| image:: img/onedimensional_item_item_minimum_spacing_yes.png
+   :scale: 50%
+
+.. list-table::
+   :widths: 1 1
+   :header-rows: 1
+   :align: center
+
+   * - Without spacing
+     - With spacing
+   * - |oned_item_item_minimum_spacing_no|
+     - |oned_item_item_minimum_spacing_yes|
+
+.. example-tabs:: onedimensional/item_item_minimum_spacing_no onedimensional/item_item_minimum_spacing_yes
 
 .. _onedimensional-maximum-stackability:
 

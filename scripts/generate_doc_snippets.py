@@ -174,6 +174,9 @@ def rectangle(instance):
     if "leftover_mode" in instance:
         value = camel_case(instance["leftover_mode"])
         s.setter("set_leftover_mode", f"psr.LeftoverMode.{value}", f"LeftoverMode::{value}")
+    if "item_item_minimum_spacing" in instance:
+        value = instance["item_item_minimum_spacing"]
+        s.setter("set_item_item_minimum_spacing", python_value(value), cpp_value(value))
     for bin_type in instance["bin_types"]:
         python, cpp = optional_fields(bin_type, ["cost", "maximum_weight", "copies", "copies_min"])
         if "eligibility_ids" in bin_type:
@@ -354,6 +357,9 @@ def boxstacks(instance):
 def onedimensional(instance):
     s = Snippet("onedimensional")
     s.objective(instance)
+    if "item_item_minimum_spacing" in instance:
+        value = instance["item_item_minimum_spacing"]
+        s.setter("set_item_item_minimum_spacing", python_value(value), cpp_value(value))
     for bin_type in instance["bin_types"]:
         python, cpp = optional_fields(bin_type, ["cost", "maximum_weight", "copies", "copies_min"])
         if "eligibility_ids" in bin_type:

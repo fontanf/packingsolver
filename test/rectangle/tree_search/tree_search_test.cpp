@@ -30,6 +30,37 @@ inline std::ostream& operator<<(std::ostream& os, const RectangleTreeSearchTestP
     return os;
 }
 
+/**
+ * Check that any two items of a bin of a solution are separated by at least
+ * the item-item minimum spacing of its instance, along x or along y.
+ */
+void expect_item_item_minimum_spacing(const Solution& solution)
+{
+    const Instance& instance = solution.instance();
+    packingsolver::Length spacing = instance.item_item_minimum_spacing();
+    for (packingsolver::BinPos bin_pos = 0;
+            bin_pos < solution.number_of_different_bins();
+            ++bin_pos) {
+        const SolutionBin& bin = solution.bin(bin_pos);
+        for (const SolutionItem& item_1: bin.items) {
+            const ItemType& item_type_1 = instance.item_type(item_1.item_type_id);
+            for (const SolutionItem& item_2: bin.items) {
+                if (&item_1 == &item_2)
+                    continue;
+                const ItemType& item_type_2 = instance.item_type(item_2.item_type_id);
+                bool separated
+                    = item_1.bl_corner.x + item_type_1.x(item_1.rotate) + spacing <= item_2.bl_corner.x
+                    || item_2.bl_corner.x + item_type_2.x(item_2.rotate) + spacing <= item_1.bl_corner.x
+                    || item_1.bl_corner.y + item_type_1.y(item_1.rotate) + spacing <= item_2.bl_corner.y
+                    || item_2.bl_corner.y + item_type_2.y(item_2.rotate) + spacing <= item_1.bl_corner.y;
+                EXPECT_TRUE(separated)
+                    << "bin " << bin_pos
+                    << " items at " << item_1.bl_corner << " and " << item_2.bl_corner;
+            }
+        }
+    }
+}
+
 class RectangleTreeSearchTest: public testing::TestWithParam<RectangleTreeSearchTestParams> { };
 
 TEST_P(RectangleTreeSearchTest, RectangleTreeSearch)
@@ -61,6 +92,7 @@ TEST_P(RectangleTreeSearchTest, RectangleTreeSearch)
 
     EXPECT_EQ(!(output.solution_pool.best() < solution), true);
     EXPECT_EQ(!(solution < output.solution_pool.best()), true);
+    expect_item_item_minimum_spacing(output.solution_pool.best());
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -146,6 +178,38 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path(),
                 fs::path("data") / "rectangle" / "tests" / "knapsack_penalize_resource_uniform" / "solution.csv",
                 fs::path("data") / "rectangle" / "tests" / "knapsack_penalize_resource_uniform" / "instance.json",
+            }, {
+                // 3 items of 3 x 10 in bins of 10 x 10 with an item-item
+                // minimum spacing of 1: side by side (or rotated and
+                // stacked), the 3 items need a length of 11, so 2 bins are
+                // needed.
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_item_item_minimum_spacing" / "items.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_item_item_minimum_spacing" / "bins.csv",
+                fs::path(""),
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_item_item_minimum_spacing" / "parameters.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_item_item_minimum_spacing" / "solution.csv",
+            }, {
+                // A bin of 10 x 10 with a defect of 1 x 10 at x = 3, items of
+                // 3 x 10 and 6 x 10, and an item-item minimum spacing of 1:
+                // the items fit on both sides of the defect, which they
+                // touch, since the spacing doesn't apply between the items
+                // and the defects, nor between the items and the borders of
+                // the bin.
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_item_item_minimum_spacing_defects" / "items.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_item_item_minimum_spacing_defects" / "bins.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_item_item_minimum_spacing_defects" / "defects.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_item_item_minimum_spacing_defects" / "parameters.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_item_item_minimum_spacing_defects" / "solution.csv",
+            }, {
+                // 9 items of 3 x 2 in a bin of 12 x 10 with an item-item
+                // minimum spacing of 1: at most 3 items fit in a column (or
+                // in a row), so the items end at x = 11 at best, and the
+                // leftover along x starts there.
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_with_leftovers_item_item_minimum_spacing" / "items.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_with_leftovers_item_item_minimum_spacing" / "bins.csv",
+                fs::path(""),
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_with_leftovers_item_item_minimum_spacing" / "parameters.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_with_leftovers_item_item_minimum_spacing" / "solution.csv",
             }}));
 
 #include "rectangle/tree_search.hpp"

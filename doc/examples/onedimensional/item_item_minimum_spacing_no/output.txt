@@ -1,0 +1,47 @@
+=================================
+          PackingSolver          
+=================================
+
+Problem type
+------------
+OneDimensional
+
+Instance
+--------
+Objective:             BinPacking
+Number of item types:  1
+Number of items:       4
+Number of bin types:   1
+Number of bins:        10
+Total item length:     500
+Total item profit:     500
+Largest item profit:   125
+Largest item copies:   4
+Largest bin cost:      500
+Item-item min spacing: 0
+
+        Time    Bins  Full waste (%)                         Comment
+        ----    ----  --------------                         -------
+       0.000       1            0.00                                
+
+Final statistics
+----------------
+Time (s):              0.000345835
+Is proven infeasible:  0
+Primal bound:          1
+Dual bound:            1
+Gap:                   0%
+
+Solution
+--------
+Number of items:  4 / 4 (100%)
+Item length:      500 / 500 (100%)
+Item profit:      500 / 500 (100%)
+Number of bins:   1 / 10 (10%)
+Bin length:       500 / 5000 (10%)
+Bin cost:         500
+Net cost:         500
+Waste:            0
+Waste (%):        0
+Full waste:       0
+Full waste (%):   0

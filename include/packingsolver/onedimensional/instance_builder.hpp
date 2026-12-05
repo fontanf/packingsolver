@@ -33,6 +33,12 @@ public:
     void set_leftover_value_factor(double leftover_value_factor) { leftover_value_factor_ = leftover_value_factor; }
 
     /**
+     * Set the minimum spacing between two consecutive items of a bin (see
+     * 'Parameters::item_item_minimum_spacing').
+     */
+    void set_item_item_minimum_spacing(Length item_item_minimum_spacing);
+
+    /**
      * Set the goal of the 'BinPacking' objective (see
      * 'Instance::bin_packing_goal').
      */
@@ -102,6 +108,15 @@ public:
             Length length);
 
     /**
+     * Set the length of a bin type.
+     *
+     * Its cost is not changed.
+     */
+    void set_bin_type_length(
+            BinTypeId bin_type_id,
+            Length length);
+
+    /**
      * Set the cost of a bin type.
      *
      * '-1' resets it to its default, the length of the bin type.
@@ -117,6 +132,19 @@ public:
     void set_bin_type_pattern_cost(
             BinTypeId bin_type_id,
             Profit pattern_cost);
+
+    /**
+     * Set the length removed from the length of a bin type to compute its
+     * price per unit of length (see 'BinType::leftover_refund_length_offset').
+     *
+     * It is used to build the instances without item-item minimum spacing
+     * equivalent to an instance with item-item minimum spacing, whose bin
+     * lengths include the spacing, and whose leftovers must be valued like
+     * the ones of the original instance.
+     */
+    void set_bin_type_leftover_refund_length_offset(
+            BinTypeId bin_type_id,
+            Length leftover_refund_length_offset);
 
     /** Set the maximum weight of a bin type. */
     void set_bin_type_maximum_weight(

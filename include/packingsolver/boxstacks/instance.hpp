@@ -254,7 +254,8 @@ struct ItemType
     /**
      * Nesting height.
      *
-     * Extra height to add when the item is packed above another item.
+     * Height to remove when the item is packed above another item. It must
+     * be non-negative.
      */
     Length nesting_height = 0;
 

@@ -325,6 +325,11 @@ TEST_P(OneDimensionalOptimizeTest, OneDimensionalOptimize)
                     solution.profit(),
                     output.knapsack_bound));
         break;
+    case packingsolver::Objective::KnapsackWithLeftovers:
+        EXPECT_FALSE(packingsolver::strictly_greater_profit(
+                    solution.profit_with_leftovers(),
+                    output.knapsack_bound));
+        break;
     default:
         break;
     }
@@ -364,6 +369,36 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "tests" / "knapsack_subset_sum" / "parameters.csv",
                 fs::path("data") / "onedimensional" / "tests" / "knapsack_subset_sum" / "solution.csv",
                 8,
+            }, {
+                // 3 items of length 3 and an item-item minimum spacing of 1:
+                // the 3 items need a length of 11, so they don't fit in a
+                // single bin of length 10.
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_item_item_minimum_spacing" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_item_item_minimum_spacing" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_item_item_minimum_spacing" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_item_item_minimum_spacing" / "solution.csv",
+            }, {
+                // 3 items of length 3 with a nesting length of 1 and an
+                // item-item minimum spacing of 1: the nesting length
+                // compensates the spacing, so the 3 items fit in a single
+                // bin of length 9.
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_item_item_minimum_spacing_nesting" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_item_item_minimum_spacing_nesting" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_item_item_minimum_spacing_nesting" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_item_item_minimum_spacing_nesting" / "solution.csv",
+            }, {
+                // A bin of length 10 and cost 10, items of length 4 and 5
+                // (profit equal to the length) and an item-item minimum
+                // spacing of 2: the two items don't fit together. Alone, the
+                // item of length 4 is worth 4 + 6^2 / 10 = 7.6 and the item
+                // of length 5 is worth 5 + 5^2 / 10 = 7.5. The bound is
+                // computed on the instance without spacing, whose bins are
+                // longer: it is only valid if the leftovers are refunded at
+                // the price per unit of length of the original bins.
+                fs::path("data") / "onedimensional" / "tests" / "knapsack_with_leftovers_item_item_minimum_spacing" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "knapsack_with_leftovers_item_item_minimum_spacing" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "knapsack_with_leftovers_item_item_minimum_spacing" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "knapsack_with_leftovers_item_item_minimum_spacing" / "solution.csv",
             }}));
 
 TEST(OneDimensional, ItemTypeLengthMustBePositive)
@@ -418,6 +453,46 @@ TEST(OneDimensional, UnlimitedItemCopiesInvalid)
         instance_builder.set_item_type_copies(item_type_id, -1);
         EXPECT_THROW(instance_builder.build(), std::invalid_argument);
     }
+}
+
+TEST(OneDimensional, NestingLengthMustBeNonNegative)
+{
+    InstanceBuilder instance_builder;
+    packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(10);
+    EXPECT_THROW(instance_builder.set_item_type_nesting_length(item_type_id, -1), std::invalid_argument);
+}
+
+TEST(OneDimensional, ItemItemMinimumSpacingMustBeNonNegative)
+{
+    InstanceBuilder instance_builder;
+    EXPECT_THROW(instance_builder.set_item_item_minimum_spacing(-1), std::invalid_argument);
+}
+
+TEST(OneDimensional, ItemItemMinimumSpacing)
+{
+    // 3 items of length 70 with a nesting length of 10 and an item-item
+    // minimum spacing of 15, in a bin of length 500: they start at 0, 75 and
+    // 150, and end at 220.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::BinPacking);
+    instance_builder.set_item_item_minimum_spacing(15);
+    instance_builder.add_bin_type(500);
+    packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(70);
+    instance_builder.set_item_type_nesting_length(item_type_id, 10);
+    instance_builder.set_item_type_copies(item_type_id, 3);
+    const Instance instance = instance_builder.build();
+    SolutionBuilder solution_builder(instance);
+    solution_builder.add_bin(0, 1);
+    for (int i = 0; i < 3; ++i)
+        solution_builder.add_item(0, item_type_id);
+    const Solution solution = solution_builder.build();
+    EXPECT_EQ(solution.bin(0).items[0].start, 0);
+    EXPECT_EQ(solution.bin(0).items[1].start, 75);
+    EXPECT_EQ(solution.bin(0).items[2].start, 150);
+    EXPECT_EQ(solution.bin(0).end, 220);
+    EXPECT_EQ(solution.item_length(), 210);
+    EXPECT_EQ(solution.item_nested_length(), 220);
+    EXPECT_EQ(solution.length(), 220);
 }
 
 TEST(OneDimensional, ItemNestedLength)

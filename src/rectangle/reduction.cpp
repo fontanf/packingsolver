@@ -2143,10 +2143,13 @@ bool Reduction::companion_absorption_applies(const Instance& instance)
     //   enforce the resource's capacity across the bin either.
     //
     // Also only for instances with a single bin type - see the class-level
-    // doc comment's "Companion absorption" paragraph.
+    // doc comment's "Companion absorption" paragraph - and without
+    // item-item minimum spacing, since the geometric checks add up item
+    // dimensions without the spacing between them.
     return instance.number_of_bin_types() == 1
             && instance.number_of_defects() == 0
             && instance.unloading_constraint() == UnloadingConstraint::None
+            && instance.item_item_minimum_spacing() == 0
             && !instance.weight_matters()
             && !instance.resources_matter();
 }
@@ -2169,9 +2172,12 @@ bool Reduction::lift_item_dimensions_applies(const Instance& instance)
     // to its purely 1D subset-sum argument, the same blind spot as
     // companion absorption's own geometric checks (see
     // 'companion_absorption_applies'), and neither can be moved by the
-    // compaction the argument relies on.
+    // compaction the argument relies on. And no item-item minimum
+    // spacing: the subset sums of item dimensions don't include the
+    // spacing between the items.
     return instance.number_of_bin_types() == 1
             && instance.number_of_defects() == 0
+            && instance.item_item_minimum_spacing() == 0
             && instance.bin_type(0).fixed_items.empty();
 }
 
@@ -2291,6 +2297,7 @@ bool Reduction::reduce_full_span_items_applies(const Instance& instance)
             && instance.bin_type(0).copies == 1
             && instance.number_of_defects() == 0
             && instance.unloading_constraint() == UnloadingConstraint::None
+            && instance.item_item_minimum_spacing() == 0
             && !instance.weight_matters()
             && !instance.resources_matter();
 }

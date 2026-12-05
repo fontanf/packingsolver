@@ -166,7 +166,7 @@ export function itemColumns(problemType) {
     }
     if (problemType === "boxstacks") {
         // Height removed when the item is stacked on another item.
-        columns.push(detailsNumber("nesting_height", "Nesting height", "0"));
+        columns.push(detailsNumber("nesting_height", "Nesting height", "0", {nonNegative: true}));
         // Maximum number of items in a stack containing this item type.
         columns.push(detailsNumber("maximum_stackability", "Maximum stackability", "unlimited", {integer: true}));
         // Maximum weight of the items stacked above the items of this type.
@@ -176,7 +176,7 @@ export function itemColumns(problemType) {
         columns.push(detailsNumber("eligibility_id", "Eligibility id", "any bin", {integer: true}));
     if (problemType === "onedimensional") {
         // Length removed when the item is packed after another item.
-        columns.push(detailsNumber("nesting_length", "Nesting length", "0"));
+        columns.push(detailsNumber("nesting_length", "Nesting length", "0", {nonNegative: true}));
         // Maximum number of items in a bin containing this item type.
         columns.push(detailsNumber("maximum_stackability", "Maximum stackability", "unlimited", {integer: true}));
         // Maximum weight of the items packed after the items of this type.
@@ -283,6 +283,14 @@ export const INSTANCE_PARAMETERS = {
             objectives: LEFTOVER_OBJECTIVES},
         {key: "unloading_constraint", label: "Unloading constraint", type: "select", value: "none",
             options: UNLOADING_CONSTRAINTS, structural: true},
+        // The lengths are integers in the library.
+        {key: "item_item_minimum_spacing", label: "Minimum spacing between items", type: "number",
+            placeholder: "0", wholeNumber: true},
+    ],
+    onedimensional: [
+        // The lengths are integers in the library.
+        {key: "item_item_minimum_spacing", label: "Minimum spacing between items", type: "number",
+            placeholder: "0", wholeNumber: true},
     ],
     rectangleguillotine: [
         // The costs are integers in the library.
@@ -719,6 +727,8 @@ function convertRow(columns, row, form) {
                 throw new Error(`invalid ${column.label.toLowerCase()}: "${value}".`);
             // An unlimited number of copies is given by its checkbox.
             if ((column.key === "copies" || column.key === "copies_min") && number < 0)
+                throw new Error(`invalid ${column.label.toLowerCase()}: "${value}".`);
+            if (column.nonNegative && number < 0)
                 throw new Error(`invalid ${column.label.toLowerCase()}: "${value}".`);
             result[column.key] = number;
         } else if (!column.optional) {

@@ -376,6 +376,7 @@ std::ostream& Instance::format(
             << "Number of groups:      " << number_of_groups() << std::endl
             << "Number of defects:     " << number_of_defects() << std::endl
             << "Unloading constraint:  " << unloading_constraint() << std::endl
+            << "Item-item min spacing: " << item_item_minimum_spacing() << std::endl
             << "Total item area:       " << item_area() << std::endl
             << "Mean item width:       " << (double)total_item_width() / number_of_items() << std::endl
             << "Mean item height:      " << (double)total_item_height() / number_of_items() << std::endl
@@ -689,6 +690,10 @@ void Instance::write_csv(
         << "leftover_mode," << parameters().leftover_mode << std::endl
         << "leftover_value_type," << parameters().leftover_value_type << std::endl
         << "leftover_all_bins," << parameters().leftover_all_bins << std::endl;
+    if (item_item_minimum_spacing() != 0) {
+        f_parameters << "item_item_minimum_spacing,"
+            << item_item_minimum_spacing() << std::endl;
+    }
     if (std::isfinite(knapsack_goal())) {
         f_parameters << "knapsack_goal,"
             << std::setprecision(std::numeric_limits<Profit>::max_digits10)
@@ -720,6 +725,8 @@ void Instance::write_json(
         ss << unloading_constraint();
         j["unloading_constraint"] = ss.str();
     }
+    if (item_item_minimum_spacing() != 0)
+        j["item_item_minimum_spacing"] = item_item_minimum_spacing();
     {
         std::stringstream ss;
         ss << parameters().leftover_mode;

@@ -1,0 +1,4 @@
+NAME,VALUE
+objective,bin-packing-with-leftovers
+leftover_mode,X
+item_item_minimum_spacing,1

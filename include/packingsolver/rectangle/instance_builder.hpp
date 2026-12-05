@@ -80,6 +80,12 @@ public:
 
     void set_unloading_constraint(UnloadingConstraint unloading_constraint) { instance_.parameters_.unloading_constraint = unloading_constraint; }
 
+    /**
+     * Set the minimum spacing between two items of a bin (see
+     * 'Parameters::item_item_minimum_spacing').
+     */
+    void set_item_item_minimum_spacing(Length item_item_minimum_spacing);
+
     void set_leftover_mode(LeftoverMode leftover_mode) { instance_.parameters_.leftover_mode = leftover_mode; }
 
     /** Set how the value of the leftover of a bin is computed. */

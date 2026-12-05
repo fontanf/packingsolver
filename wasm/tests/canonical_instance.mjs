@@ -146,6 +146,8 @@ function canonicalOther(problemType, json, objective) {
     }
     if (problemType === "rectangle" || problemType === "boxstacks")
         p.unloading_constraint = normalize(json.unloading_constraint || "none");
+    if (problemType === "rectangle" || problemType === "onedimensional")
+        p.item_item_minimum_spacing = value(json.item_item_minimum_spacing, 0);
     if (objective === "bin-packing-with-leftovers") {
         const defaultLeftoverMode = {rectangle: "area", box: "xyz", boxstacks: "xy"}[problemType];
         if (defaultLeftoverMode !== undefined)

@@ -6,6 +6,8 @@
     {"name": "defects_yes", "title": "Defects: with a defect"},
     {"name": "maximum_weight_no", "title": "Maximum weight: without maximum weight"},
     {"name": "maximum_weight_yes", "title": "Maximum weight: with maximum weight"},
+    {"name": "item_item_minimum_spacing_no", "title": "Item-item minimum spacing: without spacing"},
+    {"name": "item_item_minimum_spacing_yes", "title": "Item-item minimum spacing: with spacing"},
     {"name": "unloading_no", "title": "Unloading constraints: none"},
     {"name": "unloading_yes", "title": "Unloading constraints: only X movements"},
     {"name": "unloading_x_movements", "title": "Unloading constraints: only X movements, open dimension X"},

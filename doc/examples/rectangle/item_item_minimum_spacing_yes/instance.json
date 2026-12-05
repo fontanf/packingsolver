@@ -1,0 +1,10 @@
+{
+    "objective": "bin-packing",
+    "item_item_minimum_spacing": 10,
+    "bin_types": [
+        {"x": 800, "y": 500, "copies": 2}
+    ],
+    "item_types": [
+        {"x": 400, "y": 200, "copies": 4, "oriented": true}
+    ]
+}

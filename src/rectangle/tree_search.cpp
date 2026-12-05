@@ -230,6 +230,14 @@ BranchingScheme::Node BranchingScheme::child_tmp(
     Length ye = insertion.y + yj;
     Length xi = bin_type.rect.x;
     Length yi = bin_type.rect.y;
+    // The uncovered items are the items enlarged by the item-item minimum
+    // spacing along x and y, in the bin enlarged by the spacing along y: two
+    // items are separated by the spacing iff their enlarged versions don't
+    // overlap.
+    Length spacing = instance.item_item_minimum_spacing();
+    Length xe_spacing = xe + spacing;
+    Length ye_spacing = ye + spacing;
+    Length yi_spacing = yi + spacing;
 
     // Update uncovered_items.
     ItemPos new_uncovered_item_pos = -1;
@@ -249,20 +257,20 @@ BranchingScheme::Node BranchingScheme::child_tmp(
             UncoveredItem uncovered_item;
             uncovered_item.item_type_id = insertion.item_type_id;
             uncovered_item.xs = xs;
-            uncovered_item.xe = xe;
-            uncovered_item.xe_dominance = xe;
+            uncovered_item.xe = xe_spacing;
+            uncovered_item.xe_dominance = xe_spacing;
             uncovered_item.ys = ys;
-            uncovered_item.ye = ye;
+            uncovered_item.ye = ye_spacing;
             node.uncovered_items.push_back(uncovered_item);
         }
-        if (ye < yi) {
+        if (ye_spacing < yi_spacing) {
             UncoveredItem uncovered_item;
             uncovered_item.item_type_id = -1;
             uncovered_item.xs = 0;
             uncovered_item.xe = 0;
             uncovered_item.xe_dominance = 0;
-            uncovered_item.ys = ye;
-            uncovered_item.ye = yi;
+            uncovered_item.ys = ye_spacing;
+            uncovered_item.ye = yi_spacing;
             node.uncovered_items.push_back(uncovered_item);
         }
     } else {  // Same bin.
@@ -281,24 +289,24 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                 UncoveredItem new_uncovered_item_2;
                 new_uncovered_item_2.item_type_id = insertion.item_type_id;
                 new_uncovered_item_2.xs = xs;
-                new_uncovered_item_2.xe = xe;
-                new_uncovered_item_2.xe_dominance = xe;
+                new_uncovered_item_2.xe = xe_spacing;
+                new_uncovered_item_2.xe_dominance = xe_spacing;
                 new_uncovered_item_2.ys = ys;
-                new_uncovered_item_2.ye = ye;
+                new_uncovered_item_2.ye = ye_spacing;
                 node.uncovered_items.push_back(new_uncovered_item_2);
 
-                if (uncovered_item.ye > ye) {
+                if (uncovered_item.ye > ye_spacing) {
                     UncoveredItem new_uncovered_item = uncovered_item;
-                    new_uncovered_item.ys = ye;
+                    new_uncovered_item.ys = ye_spacing;
                     node.uncovered_items.push_back(new_uncovered_item);
                 }
-            } else if (uncovered_item.ys >= ye) {
+            } else if (uncovered_item.ys >= ye_spacing) {
                 UncoveredItem new_uncovered_item = uncovered_item;
                 node.uncovered_items.push_back(new_uncovered_item);
             } else {
-                if (uncovered_item.ye > ye) {
+                if (uncovered_item.ye > ye_spacing) {
                     UncoveredItem new_uncovered_item = uncovered_item;
-                    new_uncovered_item.ys = ye;
+                    new_uncovered_item.ys = ye_spacing;
                     node.uncovered_items.push_back(new_uncovered_item);
                 }
             }
@@ -306,8 +314,8 @@ BranchingScheme::Node BranchingScheme::child_tmp(
     }
 
     // Update uncovered_item.xe_dominance.
-    if (yi - node.uncovered_items[new_uncovered_item_pos].ye
-            < instance.smallest_item_height()) {
+    if (yi_spacing - node.uncovered_items[new_uncovered_item_pos].ye
+            < instance.smallest_item_height() + spacing) {
         for (ItemPos uncovered_item_pos = new_uncovered_item_pos + 1;
                 uncovered_item_pos < node.uncovered_items.size();
                 ++uncovered_item_pos) {
@@ -318,7 +326,7 @@ BranchingScheme::Node BranchingScheme::child_tmp(
         }
     }
     if (node.uncovered_items[new_uncovered_item_pos].ys
-            < instance.smallest_item_height()) {
+            < instance.smallest_item_height() + spacing) {
         for (ItemPos uncovered_item_pos = new_uncovered_item_pos - 1;
                 uncovered_item_pos >= 0;
                 --uncovered_item_pos) {
@@ -449,7 +457,7 @@ BranchingScheme::Node BranchingScheme::child_tmp(
         insertion.x;
     node.ye_max = (insertion.new_bin == 0)? parent.ye_max: 0;
     node.current_area = previous_bins_area_[bin_pos];
-    node.guide_area = previous_bins_area_[bin_pos] + node.xs_max * yi;
+    node.guide_area = previous_bins_area_[bin_pos] + node.xs_max * yi_spacing;
     Length x = 0;
     for (auto it = node.uncovered_items.rbegin(); it != node.uncovered_items.rend(); ++it) {
         const auto& uncovered_item = *it;
@@ -466,13 +474,13 @@ BranchingScheme::Node BranchingScheme::child_tmp(
     }
 
     if (node.number_of_items == instance.number_of_items()) {
-        node.current_area = previous_bins_area_[bin_pos] + node.xe_max * yi;
+        node.current_area = previous_bins_area_[bin_pos] + node.xe_max * yi_spacing;
     }
 
     node.waste = node.current_area - node.item_area;
 
     {
-        Area waste = previous_bins_area_[bin_pos] + node.xe_max * yi - instance.item_area();
+        Area waste = previous_bins_area_[bin_pos] + node.xe_max * yi_spacing - instance.item_area();
         if (node.waste < waste)
             node.waste = waste;
     }
@@ -492,13 +500,13 @@ BranchingScheme::Node BranchingScheme::child_tmp(
             Length remaining_yj = item_type.rect.y;
             bool ok = false;
             for (const UncoveredItem& uncovered_item: node.uncovered_items) {
-                if (uncovered_item.ys + remaining_yj <= yi
+                if (uncovered_item.ys + remaining_yj + spacing <= yi_spacing
                         && uncovered_item.xe + remaining_xj <= xi) {
                     ok = true;
                     break;
                 }
                 if (!item_type.oriented
-                        && uncovered_item.ys + remaining_xj <= yi
+                        && uncovered_item.ys + remaining_xj + spacing <= yi_spacing
                         && uncovered_item.xe + remaining_yj <= xi) {
                     ok = true;
                     break;
@@ -556,7 +564,8 @@ BranchingScheme::Node BranchingScheme::child_tmp(
     }
 
     // For 'LeftoverMode::Y', the leftover along the direction of the bin is
-    // the one along x on the flipped instance.
+    // the one along x on the flipped instance. The leftover starts at the
+    // end of the items, which end 'spacing' before the uncovered items.
     node.leftover_value = leftover_value(
             instance.parameters().leftover_value_type,
             (instance.parameters().leftover_mode == LeftoverMode::Y)?
@@ -564,8 +573,8 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                 instance.parameters().leftover_mode,
             bin_type.rect.x,
             bin_type.rect.y,
-            node.xe_max,
-            node.ye_max);
+            (node.xe_max > 0)? node.xe_max - spacing: 0,
+            (node.ye_max > 0)? node.ye_max - spacing: 0);
 
     // Update the staircase of the last bin, in the same frame as the
     // leftover value.
@@ -696,7 +705,7 @@ const std::vector<BranchingScheme::Insertion>& BranchingScheme::insertions(
                             -1);  // defect_id
 
                     if (parameters().fixed_items != nullptr) {
-                        Length yj = item_type.rect.y;
+                        Length yj = item_type.rect.y + instance.item_item_minimum_spacing();
                         //if (uncovered_item_pos > 0)
                         //    std::cout << "xs " << parent->uncovered_items[uncovered_item_pos - 1].xs
                         //        << " xe " << parent->uncovered_items[uncovered_item_pos - 1].xe
@@ -750,7 +759,7 @@ const std::vector<BranchingScheme::Insertion>& BranchingScheme::insertions(
                             -1);  // defect_id
 
                     if (parameters().fixed_items != nullptr) {
-                        Length yj = item_type.rect.x;
+                        Length yj = item_type.rect.x + instance.item_item_minimum_spacing();
                         if (uncovered_item_pos + 1 < parent->uncovered_items.size()
                                 && parent->uncovered_items[uncovered_item_pos + 1].xe
                                 < parameters().fixed_items->x_max()) {
@@ -925,6 +934,10 @@ void BranchingScheme::insertion_item(
     // Check bin y.
     if (ye > yi)
         return;
+    // End of the item enlarged by the item-item minimum spacing, to compare
+    // with the uncovered items (see 'child_tmp').
+    Length spacing = instance.item_item_minimum_spacing();
+    Length ye_spacing = ye + spacing;
     // Check maximum weight.
     double last_bin_weight = (new_bin == 0)?
         parent->groups.front().last_bin_weight + item_type.weight:
@@ -973,7 +986,7 @@ void BranchingScheme::insertion_item(
     Length xs = 0;
     if (new_bin == 0) {
         for (const UncoveredItem& uncovered_item: parent->uncovered_items) {
-            if (uncovered_item.ye <= ys || uncovered_item.ys >= ye)
+            if (uncovered_item.ye <= ys || uncovered_item.ys >= ye_spacing)
                 continue;
             if (xs < uncovered_item.xe)
                 xs = uncovered_item.xe;
@@ -988,7 +1001,7 @@ void BranchingScheme::insertion_item(
         // Check if an item from the uncovered item with higher group is not
         // blocked by the new item.
         for (const UncoveredItem& uncovered_item: parent->uncovered_items) {
-            if (uncovered_item.ye <= ys || uncovered_item.ys >= ye)
+            if (uncovered_item.ye <= ys || uncovered_item.ys >= ye_spacing)
                 continue;
             if (uncovered_item.item_type_id == -1)
                 continue;
@@ -1040,11 +1053,11 @@ void BranchingScheme::insertion_item(
 
     if (parameters_.staircase && new_bin == 0 && uncovered_item_pos != -1)
         for (const UncoveredItem& uncovered_item: parent->uncovered_items)
-            if (uncovered_item.ys > ye && uncovered_item.xe > xs)
+            if (uncovered_item.ys > ye_spacing && uncovered_item.xe > xs)
                 return;
 
     if (uncovered_item_pos > 0) {
-        if (xe <= parent->uncovered_items[uncovered_item_pos - 1].xs)
+        if (xe + spacing <= parent->uncovered_items[uncovered_item_pos - 1].xs)
             return;
     } else if (defect_id != -1) {
         if (xe <= bin_type.defects[defect_id].x_start())
@@ -1087,6 +1100,9 @@ void BranchingScheme::insertion_item_fixed(
     Length yi = bin_type.rect.y;
     Length xe = xs + xj;
     Length ye = ys + yj;
+    // End of the item enlarged by the item-item minimum spacing, to compare
+    // with the uncovered items (see 'child_tmp').
+    Length ye_spacing = ye + instance.item_item_minimum_spacing();
 
     //std::cout << "insertion_item_fixed " << item_type_id
     //    << " xs " << xs
@@ -1111,7 +1127,7 @@ void BranchingScheme::insertion_item_fixed(
 
     // Check intersections with other packed items.
     for (const UncoveredItem& uncovered_item: parent->uncovered_items) {
-        if (uncovered_item.ye <= ys || uncovered_item.ys >= ye)
+        if (uncovered_item.ye <= ys || uncovered_item.ys >= ye_spacing)
             continue;
         if (xs < uncovered_item.xe) {
             //std::cout << "xe " << xe << std::endl;
@@ -1127,7 +1143,7 @@ void BranchingScheme::insertion_item_fixed(
         // Check if an item from the uncovered item with higher group is not
         // blocked by the new item.
         for (const UncoveredItem& uncovered_item: parent->uncovered_items) {
-            if (uncovered_item.ye <= ys || uncovered_item.ys >= ye)
+            if (uncovered_item.ye <= ys || uncovered_item.ys >= ye_spacing)
                 continue;
             if (uncovered_item.item_type_id == -1)
                 continue;
@@ -1321,11 +1337,15 @@ bool BranchingScheme::bound(
             return false;
         // The nodes are in the instance oriented along the open dimension:
         // the items and the waste need at least this length along it.
-        const BinType& bin_type = instance(parameters_.direction).bin_type(0);
+        // The areas are the ones of the items and of the bin enlarged by
+        // the item-item minimum spacing (see 'child_tmp').
+        const Instance& instance = this->instance(parameters_.direction);
+        const BinType& bin_type = instance.bin_type(0);
+        Length yi_spacing = bin_type.rect.y + instance.item_item_minimum_spacing();
         return std::max(
                 node_1->xe_max,
-                (node_1->waste + instance().item_area() - 1)
-                / bin_type.rect.y + 1)
+                (node_1->waste + instance.item_area() - 1)
+                / yi_spacing + 1)
             >= node_2->xe_max;
     } case Objective::SequentialOneDimensionalRectangleSubproblem: {
         return false;
@@ -1386,9 +1406,11 @@ Solution BranchingScheme::to_solution(
         //    << std::endl;
     }
     Solution solution = solution_builder.build();
+    // The items end 'item_item_minimum_spacing' before the uncovered items
+    // (see 'child_tmp').
     if (node->number_of_bins == 1
             && node->last_bin_direction == Direction::Y
-            && node->xe_max != solution.y_max()) {
+            && node->xe_max - instance().item_item_minimum_spacing() != solution.y_max()) {
         throw std::runtime_error(
                 FUNC_SIGNATURE + "; "
                 "node->xe_max: " + std::to_string(node->xe_max) + "; "

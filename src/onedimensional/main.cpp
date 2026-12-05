@@ -76,6 +76,7 @@ int main(int argc, char *argv[])
             ("bin-packing-goal,", po::value<BinPos>(), "goal of the bin-packing objective: stop as soon as a solution with at most this number of bins is found")
             ("knapsack-goal,", po::value<Profit>(), "goal of the knapsack objective: stop as soon as a solution with at least this profit is found")
             ("variable-sized-bin-packing-goal,", po::value<Profit>(), "goal of the variable-sized-bin-packing objective: stop as soon as a solution with at most this cost is found")
+            ("item-item-minimum-spacing,", po::value<Length>(), "minimum spacing between two consecutive items of a bin")
 
             ("output,o", po::value<std::string>(), "Output path")
             ("certificate,c", po::value<std::string>(), "Certificate path")
@@ -187,6 +188,8 @@ int main(int argc, char *argv[])
             instance_builder.set_knapsack_goal(vm["knapsack-goal"].as<Profit>());
         if (vm.count("variable-sized-bin-packing-goal"))
             instance_builder.set_variable_sized_bin_packing_goal(vm["variable-sized-bin-packing-goal"].as<Profit>());
+        if (vm.count("item-item-minimum-spacing"))
+            instance_builder.set_item_item_minimum_spacing(vm["item-item-minimum-spacing"].as<Length>());
 
         Instance instance = instance_builder.build();
 

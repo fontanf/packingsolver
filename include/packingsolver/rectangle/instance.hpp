@@ -381,6 +381,20 @@ struct Parameters
     /** Unloading constraint. */
     UnloadingConstraint unloading_constraint = UnloadingConstraint::None;
 
+    /**
+     * Minimum spacing between two items of a bin, for example the thickness
+     * of the cuts.
+     *
+     * Two items of a bin are separated by at least 'item_item_minimum_spacing'
+     * along x or along y. There is no spacing between the items and the
+     * borders of the bin, nor between the items and the defects.
+     *
+     * With unloading constraints, the spacing is kept around the path of
+     * the items when they are unloaded: an item passing at less than
+     * 'item_item_minimum_spacing' of another item is blocked by it.
+     */
+    Length item_item_minimum_spacing = 0;
+
     /** How the leftover value is defined for BinPackingWithLeftovers. */
     LeftoverMode leftover_mode = LeftoverMode::Area;
 
@@ -504,6 +518,9 @@ public:
 
     /** Get unloading constraint type. */
     inline UnloadingConstraint unloading_constraint() const { return parameters_.unloading_constraint; }
+
+    /** Get the minimum spacing between two items of a bin. */
+    inline Length item_item_minimum_spacing() const { return parameters_.item_item_minimum_spacing; }
 
     inline bool check_weight_constraints(GroupId group_id) const { if (group_id >= (GroupId)parameters_.check_weight_constraints.size()) return true; return parameters_.check_weight_constraints[group_id]; }
 

@@ -75,6 +75,7 @@ void bind_onedimensional(nb::module_& m)
                 nb::arg("bin_pos"))
         .def("largest_bin_cost", &Instance::largest_bin_cost)
         .def("weight_tolerance", &Instance::weight_tolerance)
+        .def("item_item_minimum_spacing", &Instance::item_item_minimum_spacing)
         .def("number_of_item_types", &Instance::number_of_item_types)
         .def("item_type",
                 [](const Instance& instance, ItemTypeId item_type_id) -> const ItemType& {
@@ -126,6 +127,7 @@ void bind_onedimensional(nb::module_& m)
         .def("read_bin_types", &InstanceBuilder::read_bin_types, nb::arg("bins_path"))
         .def("read_item_types", &InstanceBuilder::read_item_types, nb::arg("items_path"))
         .def("set_weight_tolerance", &InstanceBuilder::set_weight_tolerance, nb::arg("weight_tolerance"))
+        .def("set_item_item_minimum_spacing", &InstanceBuilder::set_item_item_minimum_spacing, nb::arg("item_item_minimum_spacing"))
         // Bin types.
         .def("add_bin_type",
                 [](

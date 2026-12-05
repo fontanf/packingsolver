@@ -233,6 +233,8 @@ NOT_BOUND = {
     "add_item_type_precedence": "relates two item types; kept as a builder method",
     "add_bin_type_from_original_instance": "C++ only: builds the sub-instances of the algorithms",
     "add_item_type_from_original_instance": "C++ only: builds the sub-instances of the algorithms",
+    "set_bin_type_length": "redundant with the positional 'length' argument of 'add_bin_type'",
+    "set_bin_type_leftover_refund_length_offset": "C++ only: builds the instances without item-item minimum spacing of 'optimize'",
 }
 
 
@@ -292,6 +294,33 @@ def test_instance_builder_invalid_argument():
     instance_builder = pso.InstanceBuilder()
     with pytest.raises(ValueError):
         instance_builder.add_bin_type(-1)
+
+
+def test_negative_nesting_length():
+    instance_builder = pso.InstanceBuilder()
+    with pytest.raises(ValueError):
+        instance_builder.add_item_type(5, nesting_length=-1)
+
+
+def test_item_item_minimum_spacing():
+    # 3 items of length 3 and an item-item minimum spacing of 1: they need a
+    # length of 11, so they don't fit in a single bin of length 10.
+    instance_builder = pso.InstanceBuilder()
+    instance_builder.set_objective(pso.Objective.BinPacking)
+    with pytest.raises(ValueError):
+        instance_builder.set_item_item_minimum_spacing(-1)
+    instance_builder.set_item_item_minimum_spacing(1)
+    instance_builder.add_bin_type(10, copies=3)
+    instance_builder.add_item_type(3, copies=3)
+    instance = instance_builder.build()
+    assert instance.item_item_minimum_spacing() == 1
+    output = pso.optimize(instance, quiet_parameters())
+    solution = output.solution
+    assert solution.feasible()
+    assert solution.number_of_bins() == 2
+    for bin_pos in range(solution.number_of_different_bins()):
+        starts = [item.start for item in solution.bin(bin_pos).items]
+        assert starts == [0, 4][:len(starts)]
 
 
 def test_build_resets_builder():
