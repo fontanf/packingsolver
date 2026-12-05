@@ -134,11 +134,13 @@ void Solution::update_indicators(
     if (!bin.items.empty())
         length_ = bin_length_ - bin_type.length + bin.end;
 
-    // Update the leftover value and the net cost.
+    // Update the leftover value, the net cost and the refunds of the
+    // leftovers of the bins containing items.
     bin.leftover_value = instance().leftover_value(bin.bin_type_id, bin.end);
-    net_cost_ += bin.copies * (
-            bin_type.cost
-            - instance().leftover_refund(bin.bin_type_id, bin.leftover_value));
+    Profit leftover_refund = instance().leftover_refund(bin.bin_type_id, bin.leftover_value);
+    net_cost_ += bin.copies * (bin_type.cost - leftover_refund);
+    if (!bin.items.empty())
+        leftover_refund_ += bin.copies * leftover_refund;
 
     // Update the cost of the patterns: each different bin is a pattern (see
     // 'pattern_cost').
@@ -265,6 +267,8 @@ bool Solution::operator<(const Solution& solution) const
         return solution.length() - solution.item_length() < length() - item_length();
     } case Objective::Knapsack: {
         return strictly_greater_profit(solution.profit(), profit());
+    } case Objective::KnapsackWithLeftovers: {
+        return strictly_greater_profit(solution.profit_with_leftovers(), profit_with_leftovers());
     } case Objective::Feasibility: {
         return strictly_greater_profit(solution.profit(), profit());
     } case Objective::VariableSizedBinPacking: {
@@ -340,6 +344,7 @@ nlohmann::json Solution::to_json() const
         {"BinLength", bin_length()},
         {"BinCost", cost()},
         {"NetCost", net_cost()},
+        {"ProfitWithLeftovers", profit_with_leftovers()},
         {"NumberOfDifferentBins", number_of_different_bins()},
         {"PatternCost", pattern_cost()},
         {"CuttingCost", cutting_cost()},
@@ -364,6 +369,8 @@ void Solution::format(
             << "Bin cost:         " << cost() << std::endl
             << "Net cost:         " << net_cost() << std::endl
             ;
+        if (instance().objective() == Objective::KnapsackWithLeftovers)
+            os << "Profit w/ left.:  " << profit_with_leftovers() << std::endl;
         if (instance().objective() == Objective::VariableSizedBinPackingCuttingCost) {
             os
                 << "Diff. bins:       " << number_of_different_bins() << std::endl

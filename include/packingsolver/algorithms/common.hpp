@@ -345,7 +345,29 @@ enum class Objective
      * as 'VariableSizedBinPacking'.
      */
     VariableSizedBinPackingCuttingCost,
+    /**
+     * Knapsack in which the leftovers of the bins are valued (see
+     * 'LeftoverValueType').
+     *
+     * The profit of the packed items plus a refund for the leftover of each
+     * bin containing items (see 'Instance::leftover_refund' of each problem
+     * type) is maximized. A bin without items gets no refund.
+     *
+     * It is the objective of the pricing subproblems of the column
+     * generation for 'VariableSizedBinPackingWithLeftovers'.
+     */
+    KnapsackWithLeftovers,
 };
+
+/**
+ * Return 'true' iff an objective is 'Knapsack' or 'KnapsackWithLeftovers':
+ * the items don't all have to be packed.
+ */
+inline bool is_knapsack(Objective objective)
+{
+    return objective == Objective::Knapsack
+        || objective == Objective::KnapsackWithLeftovers;
+}
 
 /**
  * Return 'true' iff an objective is optimized as variable-sized bin packing:

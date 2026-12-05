@@ -350,7 +350,8 @@ public:
      * Get the factor which converts a leftover value into a length, for the
      * 'VariableSizedBinPackingWithLeftovers' objective: the minimum, over the
      * bin types, of the length of the bin divided by its leftover value when
-     * it is empty, that is, one over the largest bin length.
+     * it is empty, that is, one over the largest bin length, unless it is
+     * set with 'InstanceBuilder::set_leftover_value_factor'.
      */
     inline double leftover_value_factor() const { return leftover_value_factor_; }
 

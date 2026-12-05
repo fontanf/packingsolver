@@ -149,6 +149,8 @@ In knapsack problems, the objective is to **maximize the value of the items pack
 
 Each item has an associated profit. If no profit is provided, then the profit of an item is its space (length, area, volume).
 
+For the :ref:`one-dimensional<onedimensional>` problem type with a single bin, the :code:`knapsack-with-leftovers` objective maximizes the profit of the items packed plus the refund of the leftover of the bin, if it contains items (see :ref:`leftovers-onedimensional`). It is the objective of the pricing problems of the column generation for the :code:`variable-sized-bin-packing-with-leftovers` objective.
+
 **Example**
 
 The items are the same as in the previous examples. Only 2 copies of the small bin type are available. This is not enough to pack all the items.
