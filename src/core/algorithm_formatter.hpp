@@ -285,30 +285,19 @@ public:
         mutex_.unlock();
     }
 
-    /** Update all applicable bounds from another output. */
+    /**
+     * Update all applicable bounds from another output.
+     *
+     * The common objectives are handled here. A family which reports other
+     * bounds overrides 'update_objective_bounds'; a family whose infeasible
+     * output carries a subset overrides 'update_infeasible_bound'.
+     */
     void update_bounds(
             const Output& output)
     {
         if (output.is_proven_infeasible)
-            update_is_proven_infeasible();
-        switch (instance_.objective()) {
-        case Objective::Knapsack:
-        case Objective::KnapsackWithLeftovers:
-            update_knapsack_bound(output.knapsack_bound);
-            break;
-        case Objective::BinPacking:
-            update_bin_packing_bound(output.bin_packing_bound);
-            break;
-        case Objective::VariableSizedBinPacking:
-        case Objective::VariableSizedBinPackingWithLeftovers:
-            update_variable_sized_bin_packing_bound(output.variable_sized_bin_packing_bound);
-            break;
-        case Objective::VariableSizedBinPackingCuttingCost:
-            update_cutting_cost_bound(output.cutting_cost_bound);
-            break;
-        default:
-            break;
-        }
+            update_infeasible_bound(output);
+        update_objective_bounds(output);
     }
 
     /** Method to call at the end of the algorithm. */
@@ -348,6 +337,37 @@ public:
     }
 
 protected:
+
+    /** Update the infeasible marker for a proven-infeasible output. */
+    virtual void update_infeasible_bound(const Output&)
+    {
+        update_is_proven_infeasible();
+    }
+
+    /**
+     * Update the objective bounds which the family reports.
+     *
+     * This covers the objectives shared by every family. A family which
+     * reports other bounds extends this method with its own cases.
+     */
+    virtual void update_objective_bounds(const Output& output)
+    {
+        switch (instance_.objective()) {
+        case Objective::Knapsack:
+        case Objective::KnapsackWithLeftovers:
+            update_knapsack_bound(output.knapsack_bound);
+            break;
+        case Objective::BinPacking:
+            update_bin_packing_bound(output.bin_packing_bound);
+            break;
+        case Objective::VariableSizedBinPacking:
+        case Objective::VariableSizedBinPackingWithLeftovers:
+            update_variable_sized_bin_packing_bound(output.variable_sized_bin_packing_bound);
+            break;
+        default:
+            break;
+        }
+    }
 
     /** Instance. */
     const Instance& instance_;

@@ -22,6 +22,8 @@ struct AlgorithmFormatter::Impl final : packingsolver::core::AlgorithmFormatter<
 
     void print_header() override;
     void print(const std::string& s) override;
+    void update_objective_bounds(const Output& output) override;
+    void update_infeasible_bound(const Output& output) override;
     void update_is_proven_infeasible() override;
     void update_is_proven_infeasible(const std::vector<std::pair<ItemTypeId, ItemPos>>& infeasible_subset);
 };
@@ -43,6 +45,30 @@ void AlgorithmFormatter::Impl::update_is_proven_infeasible(
         const std::vector<std::pair<ItemTypeId, ItemPos>>& infeasible_subset)
 {
     Base::update_is_proven_infeasible(infeasible_subset);
+}
+
+void AlgorithmFormatter::Impl::update_objective_bounds(const Output& output)
+{
+    Base::update_objective_bounds(output);
+    switch (instance_.objective()) {
+    case Objective::OpenDimensionX:
+        update_open_dimension_x_bound(output.open_dimension_x_bound);
+        break;
+    case Objective::OpenDimensionY:
+        update_open_dimension_y_bound(output.open_dimension_y_bound);
+        break;
+    default:
+        break;
+    }
+}
+
+void AlgorithmFormatter::Impl::update_infeasible_bound(const Output& output)
+{
+    if (output.infeasible_subset.empty()) {
+        update_is_proven_infeasible();
+    } else {
+        update_is_proven_infeasible(output.infeasible_subset);
+    }
 }
 
 void AlgorithmFormatter::Impl::print_header()

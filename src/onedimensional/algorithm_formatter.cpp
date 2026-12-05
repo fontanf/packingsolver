@@ -22,7 +22,20 @@ struct AlgorithmFormatter::Impl final : packingsolver::core::AlgorithmFormatter<
 
     void print_header() override;
     void print(const std::string& s) override;
+    void update_objective_bounds(const Output& output) override;
 };
+
+void AlgorithmFormatter::Impl::update_objective_bounds(const Output& output)
+{
+    Base::update_objective_bounds(output);
+    switch (instance_.objective()) {
+    case Objective::VariableSizedBinPackingCuttingCost:
+        update_cutting_cost_bound(output.cutting_cost_bound);
+        break;
+    default:
+        break;
+    }
+}
 
 void AlgorithmFormatter::Impl::print_header()
 {

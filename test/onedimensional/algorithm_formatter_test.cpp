@@ -48,3 +48,29 @@ TEST(OneDimensional, AlgorithmFormatterOutput)
     EXPECT_NE(text.find("Bins"), std::string::npos);
     EXPECT_NE(text.find("Comment"), std::string::npos);
 }
+
+TEST(OneDimensional, AlgorithmFormatterCuttingCostBound)
+{
+    // The shared formatter routes the reported bounds by objective. The
+    // cutting cost bound is specific to onedimensional and stays here.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::VariableSizedBinPackingCuttingCost);
+    ItemTypeId item_type_id = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_id, 1);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_copies(bin_type_id, 1);
+    instance_builder.set_bin_type_cost(bin_type_id, 1);
+    instance_builder.set_bin_type_pattern_cost(bin_type_id, 1);
+    const Instance instance = instance_builder.build();
+
+    packingsolver::Parameters<Instance, Solution, packingsolver::onedimensional::Output> parameters;
+    parameters.verbosity_level = 0;
+    packingsolver::onedimensional::Output current(instance);
+    AlgorithmFormatter formatter(instance, parameters, current);
+
+    packingsolver::onedimensional::Output reported(instance);
+    reported.cutting_cost_bound = 5;
+    formatter.update_bounds(reported);
+
+    EXPECT_DOUBLE_EQ(current.cutting_cost_bound, 5);
+}
