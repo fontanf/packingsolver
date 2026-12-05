@@ -190,6 +190,10 @@ std::istream& packingsolver::operator>>(
             || token == "Knapsack"
             || token == "KP") {
         objective = Objective::Knapsack;
+    } else if (token == "knapsack-with-leftovers"
+            || token == "KnapsackWithLeftovers"
+            || token == "KPL") {
+        objective = Objective::KnapsackWithLeftovers;
     } else if (token == "variable-sized-bin-packing"
             || token == "VariableSizedBinPacking"
             || token == "VBPP") {
@@ -253,6 +257,9 @@ std::ostream& packingsolver::operator<<(
         break;
     } case Objective::VariableSizedBinPackingCuttingCost: {
         os << "VariableSizedBinPackingCuttingCost";
+        break;
+    } case Objective::KnapsackWithLeftovers: {
+        os << "KnapsackWithLeftovers";
         break;
     } case Objective::SequentialOneDimensionalRectangleSubproblem: {
         os << "SequentialOneDimensionalRectangleSubproblem";

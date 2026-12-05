@@ -22,6 +22,17 @@ public:
     void set_knapsack_cutoff(Profit knapsack_cutoff) { instance_.knapsack_cutoff_ = knapsack_cutoff; }
 
     /**
+     * Set the factor which converts a leftover value into a length (see
+     * 'Instance::leftover_value_factor') instead of computing it from the
+     * bin types.
+     *
+     * It is used to build sub-instances whose leftovers are valued like the
+     * ones of the original instance, for example the pricing subproblems of
+     * the column generation.
+     */
+    void set_leftover_value_factor(double leftover_value_factor) { leftover_value_factor_ = leftover_value_factor; }
+
+    /**
      * Set the goal of the 'BinPacking' objective (see
      * 'Instance::bin_packing_goal').
      */
@@ -334,6 +345,9 @@ private:
 
     /** Original instance; see 'set_original_instance'. */
     const Instance* original_instance_ = nullptr;
+
+    /** Leftover value factor; see 'set_leftover_value_factor'. */
+    double leftover_value_factor_ = 0;
 
     /** Mapping from original bin type IDs to sub-instance bin type IDs. */
     std::vector<BinTypeId> orig_to_sub_bin_type_ids_;

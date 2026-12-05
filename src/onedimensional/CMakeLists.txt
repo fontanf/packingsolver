@@ -9,6 +9,7 @@ target_sources(PackingSolver_onedimensional PRIVATE
     optimize.cpp
     dual_feasible_functions.cpp
     dynamic_programming.cpp
+    knapsack_with_leftovers.cpp
     milp_assignment.cpp
     post_process.cpp
     reduction.cpp

@@ -61,6 +61,15 @@ struct Output: packingsolver::Output<Instance, Solution>
                         || (std::isfinite(knapsack_goal)
                             && !strictly_greater_profit(knapsack_goal, solution_pool.best().profit())));
         }
+        case Objective::KnapsackWithLeftovers: {
+            if (knapsack_bound < solution_pool.best().instance().knapsack_cutoff())
+                return true;
+            Profit knapsack_goal = solution_pool.best().instance().knapsack_goal();
+            return solution_pool.best().feasible()
+                && (equal_profit(knapsack_bound, solution_pool.best().profit_with_leftovers())
+                        || (std::isfinite(knapsack_goal)
+                            && !strictly_greater_profit(knapsack_goal, solution_pool.best().profit_with_leftovers())));
+        }
         case Objective::BinPacking: {
             BinPos bin_packing_goal = solution_pool.best().instance().bin_packing_goal();
             return solution_pool.best().feasible()
@@ -105,6 +114,7 @@ struct Output: packingsolver::Output<Instance, Solution>
             is_proven_infeasible = true;
         switch (solution_pool.best().instance().objective()) {
         case Objective::Knapsack:
+        case Objective::KnapsackWithLeftovers:
             if (output.knapsack_bound < knapsack_bound)
                 knapsack_bound = output.knapsack_bound;
             break;
@@ -146,6 +156,9 @@ struct Output: packingsolver::Output<Instance, Solution>
         switch (solution_pool.best().instance().objective()) {
         case Objective::Knapsack:
             write_bound(os, width, solution_pool.best().profit(), knapsack_bound);
+            break;
+        case Objective::KnapsackWithLeftovers:
+            write_bound(os, width, solution_pool.best().profit_with_leftovers(), knapsack_bound);
             break;
         case Objective::BinPacking:
             write_bound(os, width, solution_pool.best().number_of_bins(), bin_packing_bound);

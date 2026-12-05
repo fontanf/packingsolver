@@ -59,7 +59,7 @@ void AlgorithmFormatter::print_header()
                 << std::setw(32) << "-------"
                 << std::endl;
         break;
-    } case Objective::Knapsack: {
+    } case Objective::Knapsack: case Objective::KnapsackWithLeftovers: {
         *os_
                 << std::setw(12) << "Time"
                 << std::setw(14) << "Profit"
@@ -153,6 +153,14 @@ void AlgorithmFormatter::print(
         *os_
                 << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
                 << std::setw(14) << output_.solution_pool.best().profit()
+                << std::setw(10) << output_.solution_pool.best().number_of_items()
+                << std::setw(32) << s
+                << std::endl;
+        break;
+    } case Objective::KnapsackWithLeftovers: {
+        *os_
+                << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
+                << std::setw(14) << output_.solution_pool.best().profit_with_leftovers()
                 << std::setw(10) << output_.solution_pool.best().number_of_items()
                 << std::setw(32) << s
                 << std::endl;
@@ -310,6 +318,7 @@ void AlgorithmFormatter::update_bounds(
         update_is_proven_infeasible();
     switch (instance_.objective()) {
     case Objective::Knapsack:
+    case Objective::KnapsackWithLeftovers:
         update_knapsack_bound(output.knapsack_bound);
         break;
     case Objective::BinPacking:
