@@ -257,6 +257,30 @@ TEST(Box, ReoptimizeNonLastBinsLeftovers)
     }
 }
 
+TEST(Box, ReoptimizeEmptyBinIsUnchanged)
+{
+    // An empty bin has nothing to re-optimize: its sub-instance would have no
+    // items, and its solution no bin.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::BinPackingWithLeftovers);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10, 10, 10);
+    instance_builder.set_bin_type_copies(bin_type_id, 1);
+    packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(5, 5, 5);
+    instance_builder.set_item_type_copies(item_type_id, 1);
+    const Instance instance = instance_builder.build();
+
+    SolutionBuilder solution_builder(instance);
+    solution_builder.add_bin(bin_type_id, 1);
+    const Solution solution = solution_builder.build();
+    ASSERT_TRUE(solution.bin(0).items.empty());
+
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    const Solution new_solution = reoptimize_bin_leftovers(solution, 0, parameters);
+    EXPECT_EQ(new_solution.number_of_bins(), 1);
+    EXPECT_TRUE(new_solution.bin(0).items.empty());
+}
+
 TEST(Box, LeftoverModeJson)
 {
     // The leftover mode is read from the JSON format, and written to it.
