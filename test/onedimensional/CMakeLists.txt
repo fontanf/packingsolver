@@ -1,6 +1,7 @@
 add_executable(PackingSolver_onedimensional_test)
 target_sources(PackingSolver_onedimensional_test PRIVATE
     onedimensional_test.cpp
+    algorithm_formatter_test.cpp
     milp_assignment_test.cpp
     tree_search_test.cpp
     sequential_value_correction_test.cpp
