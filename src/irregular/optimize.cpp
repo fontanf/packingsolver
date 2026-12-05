@@ -641,7 +641,7 @@ void optimize_sequential_value_correction(
             maximum_approximation_ratio,
             simplification_timer);
 
-    SequentialValueCorrectionFunction<Instance, Solution> kp_solve
+    SequentialValueCorrectionFunction<Instance, irregular::Output> kp_solve
         = [&algorithm_formatter, &parameters,
         &tree_search_queue_size,
         &tree_search_periodic_packing_queue_size,
@@ -671,7 +671,7 @@ void optimize_sequential_value_correction(
             kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
             kp_parameters.local_search_weighting_scheme = parameters.local_search_weighting_scheme;
             auto kp_output = optimize(kp_instance, kp_parameters);
-            return kp_output.solution_pool;
+            return kp_output;
         };
     SequentialValueCorrectionParameters<Instance, Solution, irregular::Output> svc_parameters;
     svc_parameters.verbosity_level = 0;

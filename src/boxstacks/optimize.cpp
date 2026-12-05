@@ -285,7 +285,7 @@ void optimize_sequential_value_correction(
             .not_anytime_sequential_value_correction_subproblem_tree_search_queue_size;
     }
 
-    SequentialValueCorrectionFunction<Instance, Solution> kp_solve
+    SequentialValueCorrectionFunction<Instance, boxstacks::Output> kp_solve
         = [&algorithm_formatter, &parameters, &output, &rectangle_queue_size, &tree_search_queue_size](
                 const Instance& kp_instance)
         {
@@ -316,7 +316,7 @@ void optimize_sequential_value_correction(
             output.number_of_tree_search_calls += kp_output.number_of_tree_search_calls;
             output.number_of_tree_search_perfect += kp_output.number_of_tree_search_perfect;
             output.number_of_tree_search_better += kp_output.number_of_tree_search_better;
-            return kp_output.solution_pool;
+            return kp_output;
         };
     SequentialValueCorrectionParameters<Instance, Solution, boxstacks::Output> svc_parameters;
     svc_parameters.verbosity_level = 0;

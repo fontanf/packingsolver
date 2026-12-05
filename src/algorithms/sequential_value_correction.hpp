@@ -18,7 +18,9 @@
  * stop improving the solution, only a greater subproblem effort can improve
  * it: the algorithm then increases the effort of the subproblems, if the
  * caller provides a way to do so, or stops - see
- * 'SequentialValueCorrectionParameters::increase_subproblem_effort'.
+ * 'SequentialValueCorrectionParameters::increase_subproblem_effort'. It also
+ * stops if all the subproblems solved with the current effort have been
+ * solved to optimality: a greater effort would give the same solutions.
  *
  * For Variable-sized bin packing, this algorithm should require less
  * computational effort to find a good solution than the other algorithms for
@@ -57,8 +59,8 @@
 namespace packingsolver
 {
 
-template <typename Instance, typename Solution>
-using SequentialValueCorrectionFunction = std::function<SolutionPool<Instance, Solution>(const Instance&)>;
+template <typename Instance, typename Output>
+using SequentialValueCorrectionFunction = std::function<Output(const Instance&)>;
 
 template <typename Instance, typename Solution, typename Output = packingsolver::Output<Instance, Solution>>
 struct SequentialValueCorrectionOutput: Output
@@ -127,7 +129,9 @@ struct SequentialValueCorrectionParameters: packingsolver::Parameters<Instance, 
      * effort of the subproblems solved by the function given to the
      * algorithm. Returns false if the effort can't be increased.
      *
-     * The algorithm stops if it is not set or if it returns false.
+     * The algorithm stops if it is not set or if it returns false. It is not
+     * called, and the algorithm stops, if all the subproblems solved since
+     * the last increase have been solved to optimality.
      *
      * After an increase, the next iteration starts again from the initial
      * profits: the corrected profits favor the item types which ended up in
@@ -186,7 +190,7 @@ struct SequentialValueCorrectionParameters: packingsolver::Parameters<Instance, 
 template <typename Instance, typename InstanceBuilder, typename Solution, typename AlgorithmFormatter, typename Output = packingsolver::Output<Instance, Solution>>
 SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_correction(
         const Instance& instance,
-        const SequentialValueCorrectionFunction<Instance, Solution>& function,
+        const SequentialValueCorrectionFunction<Instance, Output>& function,
         const SequentialValueCorrectionParameters<Instance, Solution, Output>& parameters)
 {
     SequentialValueCorrectionOutput<Instance, Solution, Output> output(instance);
@@ -372,6 +376,9 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
     Solution effort_best_solution(instance);
     double effort_best_fill_rate_spread = std::numeric_limits<double>::infinity();
     Counter number_of_iterations_without_improvement = 0;
+    // True iff all the subproblems solved with the current subproblem effort
+    // have been solved to optimality.
+    bool effort_all_subproblems_proven_optimal = true;
     for (output.number_of_iterations = 0;; output.number_of_iterations++) {
         // track fixed copies from bins added to the partial solution in this iteration
         std::vector<ItemPos> partial_fixed_copies(instance.number_of_item_types(), 0);
@@ -549,11 +556,13 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                 Instance kp_instance = kp_instance_builder.build();
 
                 // Solve Knapsack subproblem instance.
-                SolutionPool<Instance, Solution> kp_solution_pool = function(kp_instance);
+                auto kp_output = function(kp_instance);
                 if (parameters.timer.needs_to_end())
                     return output;
+                if (!kp_output.is_proven_optimal())
+                    effort_all_subproblems_proven_optimal = false;
 
-                auto kp_solution = kp_solution_pool.best();
+                auto kp_solution = kp_output.solution_pool.best();
 
                 if (kp_solution.number_of_different_bins() == 0) {
                     solutions_cur[bin_type_id].first = Solution(instance);
@@ -617,11 +626,13 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                     }
                     Instance bppl_instance = bppl_instance_builder.build();
 
-                    SolutionPool<Instance, Solution> bppl_solution_pool = function(bppl_instance);
+                    auto bppl_output = function(bppl_instance);
                     if (parameters.timer.needs_to_end())
                         return output;
+                    if (!bppl_output.is_proven_optimal())
+                        effort_all_subproblems_proven_optimal = false;
 
-                    auto bppl_solution = bppl_solution_pool.best();
+                    auto bppl_solution = bppl_output.solution_pool.best();
 
                     Solution kp_solution_tmp(bppl_instance);
                     kp_solution_tmp.append_bin(kp_solution, 0, 1);
@@ -944,7 +955,10 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
 
         // Increase the subproblem effort.
         if (increase_subproblem_effort) {
-            if (!parameters.increase_subproblem_effort
+            // If all the subproblems have been solved to optimality, a
+            // greater effort would give the same solutions.
+            if (effort_all_subproblems_proven_optimal
+                    || !parameters.increase_subproblem_effort
                     || !parameters.increase_subproblem_effort()) {
                 break;
             }
@@ -956,6 +970,7 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
             effort_best_solution = Solution(instance);
             effort_best_fill_rate_spread = std::numeric_limits<double>::infinity();
             number_of_iterations_without_improvement = 0;
+            effort_all_subproblems_proven_optimal = true;
         }
     }
 
