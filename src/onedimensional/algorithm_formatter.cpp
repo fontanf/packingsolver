@@ -2,9 +2,6 @@
 
 #include "core/algorithm_formatter.hpp"
 
-#include <iomanip>
-#include <sstream>
-
 using namespace packingsolver;
 using namespace packingsolver::onedimensional;
 
@@ -20,8 +17,7 @@ struct AlgorithmFormatter::Impl final : packingsolver::core::AlgorithmFormatter<
     {
     }
 
-    void print_header() override;
-    void print(const std::string& s) override;
+    const std::vector<packingsolver::core::Row<Solution>>& family_rows() const override;
     void update_objective_bounds(const Output& output) override;
 };
 
@@ -37,181 +33,34 @@ void AlgorithmFormatter::Impl::update_objective_bounds(const Output& output)
     }
 }
 
-void AlgorithmFormatter::Impl::print_header()
+const std::vector<packingsolver::core::Row<Solution>>& AlgorithmFormatter::Impl::family_rows() const
 {
-    if (parameters_.verbosity_level == 0)
-        return;
-    *os_ << std::endl;
-    switch (instance_.objective()) {
-    case Objective::BinPacking: {
-        *os_
-                << std::setw(12) << "Time"
-                << std::setw(8) << "Bins"
-                << std::setw(16) << "Full waste (%)"
-                << std::setw(32) << "Comment"
-                << std::endl
-                << std::setw(12) << "----"
-                << std::setw(8) << "----"
-                << std::setw(16) << "--------------"
-                << std::setw(32) << "-------"
-                << std::endl;
-        break;
-    } case Objective::BinPackingWithLeftovers: {
-        *os_
-                << std::setw(12) << "Time"
-                << std::setw(12) << "Waste"
-                << std::setw(12) << "Waste (%)"
-                << std::setw(32) << "Comment"
-                << std::endl
-                << std::setw(12) << "----"
-                << std::setw(12) << "-----"
-                << std::setw(12) << "---------"
-                << std::setw(32) << "-------"
-                << std::endl;
-        break;
-    } case Objective::Knapsack: case Objective::KnapsackWithLeftovers: {
-        *os_
-                << std::setw(12) << "Time"
-                << std::setw(14) << "Profit"
-                << std::setw(10) << "# items"
-                << std::setw(32) << "Comment"
-                << std::endl
-                << std::setw(12) << "----"
-                << std::setw(14) << "------"
-                << std::setw(10) << "-------"
-                << std::setw(32) << "-------"
-                << std::endl;
-        break;
-    } case Objective::Feasibility: {
-        *os_
-                << std::setw(12) << "Time"
-                << std::setw(14) << "Profit"
-                << std::setw(10) << "# items"
-                << std::setw(32) << "Comment"
-                << std::endl
-                << std::setw(12) << "----"
-                << std::setw(14) << "------"
-                << std::setw(10) << "-------"
-                << std::setw(32) << "-------"
-                << std::endl;
-        break;
-    } case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers: {
-        *os_
-                << std::setw(12) << "Time"
-                << std::setw(14) << "Cost"
-                << std::setw(8) << "# bins"
-                << std::setw(16) << "Full waste (%)"
-                << std::setw(32) << "Comment"
-                << std::endl
-                << std::setw(12) << "----"
-                << std::setw(14) << "----"
-                << std::setw(8) << "------"
-                << std::setw(16) << "--------------"
-                << std::setw(32) << "-------"
-                << std::endl;
-        break;
-    } case Objective::VariableSizedBinPackingCuttingCost: {
-        *os_
-                << std::setw(12) << "Time"
-                << std::setw(14) << "Cutting cost"
-                << std::setw(8) << "# bins"
-                << std::setw(14) << "# diff. bins"
-                << std::setw(32) << "Comment"
-                << std::endl
-                << std::setw(12) << "----"
-                << std::setw(14) << "------------"
-                << std::setw(8) << "------"
-                << std::setw(14) << "------------"
-                << std::setw(32) << "-------"
-                << std::endl;
-        break;
-    } default: {
-        std::stringstream ss;
-        ss << FUNC_SIGNATURE << ": "
-            << "problem type '" << Instance::type() << "' does not support objective \""
-            << instance_.objective() << "\"";
-        throw std::logic_error(ss.str());
-    }
-    }
+    using Row = packingsolver::core::Row<Solution>;
+    using packingsolver::core::ColumnKind;
+    static const std::vector<Row> rows = {
+        {Objective::BinPackingWithLeftovers, {
+            {12, ColumnKind::Real, "Waste", "-----",
+                [](const Solution& solution) { return solution.waste(); }},
+            {12, ColumnKind::Percent, "Waste (%)", "---------",
+                [](const Solution& solution) { return solution.waste_percentage(); }},
+        }},
+        {Objective::KnapsackWithLeftovers, {
+            {14, ColumnKind::Real, "Profit", "------",
+                [](const Solution& solution) { return solution.profit_with_leftovers(); }},
+            {10, ColumnKind::Integer, "# items", "-------",
+                [](const Solution& solution) { return (double)solution.number_of_items(); }},
+        }},
+        {Objective::VariableSizedBinPackingCuttingCost, {
+            {14, ColumnKind::Real, "Cutting cost", "------------",
+                [](const Solution& solution) { return solution.cutting_cost(); }},
+            {8, ColumnKind::Integer, "# bins", "------",
+                [](const Solution& solution) { return (double)solution.number_of_bins(); }},
+            {14, ColumnKind::Integer, "# diff. bins", "------------",
+                [](const Solution& solution) { return (double)solution.number_of_different_bins(); }},
+        }},
+    };
+    return rows;
 }
-
-
-void AlgorithmFormatter::Impl::print(
-        const std::string& s)
-{
-    if (parameters_.verbosity_level == 0)
-        return;
-    std::streamsize precision = std::cout.precision();
-
-    switch (instance_.objective()) {
-    case Objective::BinPacking: {
-        *os_
-                << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
-                << std::setw(8) << output_.solution_pool.best().number_of_bins()
-                << std::setw(16) << std::fixed << std::setprecision(2) << 100 * output_.solution_pool.best().full_waste_percentage() << std::defaultfloat << std::setprecision(precision)
-                << std::setw(32) << s
-                << std::endl;
-        break;
-    } case Objective::BinPackingWithLeftovers: {
-        *os_
-                << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
-                << std::setw(12) << output_.solution_pool.best().waste()
-                << std::setw(12) << std::fixed << std::setprecision(2) << 100 * output_.solution_pool.best().waste_percentage() << std::defaultfloat << std::setprecision(precision)
-                << std::setw(32) << s
-                << std::endl;
-        break;
-    } case Objective::Knapsack: {
-        *os_
-                << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
-                << std::setw(14) << output_.solution_pool.best().profit()
-                << std::setw(10) << output_.solution_pool.best().number_of_items()
-                << std::setw(32) << s
-                << std::endl;
-        break;
-    } case Objective::KnapsackWithLeftovers: {
-        *os_
-                << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
-                << std::setw(14) << output_.solution_pool.best().profit_with_leftovers()
-                << std::setw(10) << output_.solution_pool.best().number_of_items()
-                << std::setw(32) << s
-                << std::endl;
-        break;
-    } case Objective::Feasibility: {
-        *os_
-                << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
-                << std::setw(14) << output_.solution_pool.best().profit()
-                << std::setw(10) << output_.solution_pool.best().number_of_items()
-                << std::setw(32) << s
-                << std::endl;
-        break;
-    } case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers: {
-        *os_
-                << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
-                << std::setw(14) << output_.solution_pool.best().cost()
-                << std::setw(8) << output_.solution_pool.best().number_of_bins()
-                << std::setw(16) << std::fixed << std::setprecision(2) << 100 * output_.solution_pool.best().full_waste_percentage() << std::defaultfloat << std::setprecision(precision)
-                << std::setw(32) << s
-                << std::endl;
-        break;
-    } case Objective::VariableSizedBinPackingCuttingCost: {
-        *os_
-                << std::setw(12) << std::fixed << std::setprecision(3) << output_.time << std::defaultfloat << std::setprecision(precision)
-                << std::setw(14) << output_.solution_pool.best().cutting_cost()
-                << std::setw(8) << output_.solution_pool.best().number_of_bins()
-                << std::setw(14) << output_.solution_pool.best().number_of_different_bins()
-                << std::setw(32) << s
-                << std::endl;
-        break;
-    } default: {
-        std::stringstream ss;
-        ss << FUNC_SIGNATURE << ": "
-            << "problem type '" << Instance::type() << "' does not support objective \""
-            << instance_.objective() << "\"";
-        throw std::logic_error(ss.str());
-    }
-    }
-}
-
 
 AlgorithmFormatter::AlgorithmFormatter(
         const Instance& instance,
@@ -230,12 +79,14 @@ void AlgorithmFormatter::start()
 
 void AlgorithmFormatter::print_header()
 {
-    impl_->print_header();
+    if (!impl_->print_header_for())
+        impl_->throw_unsupported(FUNC_SIGNATURE);
 }
 
 void AlgorithmFormatter::print(const std::string& s)
 {
-    impl_->print(s);
+    if (!impl_->print_for(s))
+        impl_->throw_unsupported(FUNC_SIGNATURE);
 }
 
 void AlgorithmFormatter::update_solution(const Solution& solution, const std::string& s)

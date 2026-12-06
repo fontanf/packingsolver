@@ -3,9 +3,13 @@
 #include "packingsolver/algorithms/common.hpp"
 
 #include <atomic>
+#include <functional>
+#include <iomanip>
+#include <iostream>
 #include <memory>
 #include <mutex>
 #include <ostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -15,6 +19,36 @@ namespace packingsolver
 {
 namespace core
 {
+
+/** How a table column value is written. */
+enum class ColumnKind
+{
+    /** A count, written as an integer. */
+    Integer,
+    /** A real number, with the stream default format. */
+    Real,
+    /** A fraction, written as a percentage with two decimals. */
+    Percent,
+};
+
+/** One column of a formatter table row. */
+template <typename Solution>
+struct Column
+{
+    int width;
+    ColumnKind kind;
+    const char* header;
+    const char* dashes;
+    std::function<double(const Solution&)> value;
+};
+
+/** One objective row of a formatter table. */
+template <typename Solution>
+struct Row
+{
+    Objective objective;
+    std::vector<Column<Solution>> columns;
+};
 
 /**
  * Shared algorithm formatter engine.
@@ -45,12 +79,97 @@ public:
 
     virtual ~AlgorithmFormatter() = default;
 
-    /** Print the header. */
-    virtual void print_header() = 0;
+    /**
+     * Print the header of the current objective.
+     *
+     * Return false when the family has no row for the objective; the public
+     * wrapper then throws with its own signature.
+     */
+    bool print_header_for()
+    {
+        if (parameters_.verbosity_level == 0)
+            return true;
+        const Row<Solution>* row = find_row(instance_.objective());
+        if (row == nullptr)
+            return false;
+        *os_ << std::endl;
+        *os_ << std::setw(12) << "Time";
+        for (const Column<Solution>& column: row->columns)
+            *os_ << std::setw(column.width) << column.header;
+        *os_ << std::setw(32) << "Comment" << std::endl;
+        *os_ << std::setw(12) << "----";
+        for (const Column<Solution>& column: row->columns)
+            *os_ << std::setw(column.width) << column.dashes;
+        *os_ << std::setw(32) << "-------" << std::endl;
+        return true;
+    }
 
-    /** Print current state. */
-    virtual void print(
-            const std::string& s) = 0;
+    /** Print the current row of the objective; false when it has no row. */
+    bool print_for(
+            const std::string& s)
+    {
+        if (parameters_.verbosity_level == 0)
+            return true;
+        const Row<Solution>* row = find_row(instance_.objective());
+        if (row == nullptr)
+            return false;
+        std::streamsize precision = std::cout.precision();
+        *os_
+            << std::setw(12) << std::fixed << std::setprecision(3) << output_.time
+            << std::defaultfloat << std::setprecision(precision);
+        for (const Column<Solution>& column: row->columns) {
+            const double value = column.value(output_.solution_pool.best());
+            switch (column.kind) {
+            case ColumnKind::Integer:
+                *os_ << std::setw(column.width) << (long long)value;
+                break;
+            case ColumnKind::Percent:
+                *os_
+                    << std::setw(column.width) << std::fixed << std::setprecision(2)
+                    << 100.0 * value
+                    << std::defaultfloat << std::setprecision(precision);
+                break;
+            case ColumnKind::Real:
+                *os_ << std::setw(column.width) << value;
+                break;
+            }
+        }
+        *os_ << std::setw(32) << s << std::endl;
+        return true;
+    }
+
+    /**
+     * Print the current row, and make a missing row loud.
+     *
+     * 'update_solution' calls this: an algorithm that prints an objective must
+     * have a row for it. The table is the single source; a missing row is a
+     * programming error, not a silent no-op.
+     */
+    void print_or_throw(
+            const std::string& s)
+    {
+        if (!print_for(s))
+            throw_missing_row();
+    }
+
+    /** Throw when the family table has no row for the current objective. */
+    [[noreturn]] void throw_missing_row() const
+    {
+        std::ostringstream ss;
+        ss << "AlgorithmFormatter: no print row for objective \""
+            << instance_.objective() << "\" and problem type '" << Instance::type() << "'";
+        throw std::logic_error(ss.str());
+    }
+
+    /** Throw the unsupported-objective error with the caller's signature. */
+    [[noreturn]] void throw_unsupported(
+            const std::string& signature) const
+    {
+        std::ostringstream ss;
+        ss << signature << ": problem type '" << Instance::type()
+            << "' does not support objective \"" << instance_.objective() << "\"";
+        throw std::logic_error(ss.str());
+    }
 
     /** Print the header. */
     void start()
@@ -83,7 +202,7 @@ public:
         output_.time = parameters_.timer.elapsed_time();
         int new_best = output_.solution_pool.add(solution, s);
         if (new_best == 1) {
-            print(s);
+            print_or_throw(s);
             if (parameters_.write_json_output)
                 output_.json["IntermediaryOutputs"].push_back(output_.to_json());
             parameters_.new_solution_callback(output_);
@@ -110,7 +229,7 @@ public:
             updated = output_.solution_pool.replace_best(solution, s);
         }
         if (updated) {
-            print(s);
+            print_or_throw(s);
             if (parameters_.write_json_output)
                 output_.json["IntermediaryOutputs"].push_back(output_.to_json());
             parameters_.new_solution_callback(output_);
@@ -338,6 +457,51 @@ public:
 
 protected:
 
+    /** The family table: one row per objective the family prints. */
+    virtual const std::vector<Row<Solution>>& family_rows() const = 0;
+
+    /** The rows that every family supports. */
+    static const std::vector<Row<Solution>>& common_rows()
+    {
+        static const std::vector<Row<Solution>> rows = {
+            {Objective::BinPacking, {
+                {8, ColumnKind::Integer, "Bins", "----",
+                    [](const Solution& solution) { return (double)solution.number_of_bins(); }},
+                {16, ColumnKind::Percent, "Full waste (%)", "--------------",
+                    [](const Solution& solution) { return solution.full_waste_percentage(); }},
+            }},
+            {Objective::Knapsack, {
+                {14, ColumnKind::Real, "Profit", "------",
+                    [](const Solution& solution) { return solution.profit(); }},
+                {10, ColumnKind::Integer, "# items", "-------",
+                    [](const Solution& solution) { return (double)solution.number_of_items(); }},
+            }},
+            {Objective::Feasibility, {
+                {14, ColumnKind::Real, "Profit", "------",
+                    [](const Solution& solution) { return solution.profit(); }},
+                {10, ColumnKind::Integer, "# items", "-------",
+                    [](const Solution& solution) { return (double)solution.number_of_items(); }},
+            }},
+            {Objective::VariableSizedBinPacking, {
+                {14, ColumnKind::Real, "Cost", "----",
+                    [](const Solution& solution) { return solution.cost(); }},
+                {8, ColumnKind::Integer, "# bins", "------",
+                    [](const Solution& solution) { return (double)solution.number_of_bins(); }},
+                {16, ColumnKind::Percent, "Full waste (%)", "--------------",
+                    [](const Solution& solution) { return solution.full_waste_percentage(); }},
+            }},
+            {Objective::VariableSizedBinPackingWithLeftovers, {
+                {14, ColumnKind::Real, "Cost", "----",
+                    [](const Solution& solution) { return solution.cost(); }},
+                {8, ColumnKind::Integer, "# bins", "------",
+                    [](const Solution& solution) { return (double)solution.number_of_bins(); }},
+                {16, ColumnKind::Percent, "Full waste (%)", "--------------",
+                    [](const Solution& solution) { return solution.full_waste_percentage(); }},
+            }},
+        };
+        return rows;
+    }
+
     /** Update the infeasible marker for a proven-infeasible output. */
     virtual void update_infeasible_bound(const Output&)
     {
@@ -367,6 +531,19 @@ protected:
         default:
             break;
         }
+    }
+
+    /** The row of an objective, from the family table first. */
+    const Row<Solution>* find_row(
+            Objective objective) const
+    {
+        for (const Row<Solution>& row: family_rows())
+            if (row.objective == objective)
+                return &row;
+        for (const Row<Solution>& row: common_rows())
+            if (row.objective == objective)
+                return &row;
+        return nullptr;
     }
 
     /** Instance. */
