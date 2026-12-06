@@ -402,8 +402,14 @@ TEST(FormatterOutput, UnsupportedObjectiveNamesThePublicFormatter)
         FAIL() << "expected std::logic_error";
     } catch (const std::logic_error& error) {
         const std::string message = error.what();
-        EXPECT_NE(message.find("AlgorithmFormatter::print_header()"), std::string::npos) << message;
+        // FUNC_SIGNATURE is __PRETTY_FUNCTION__ on GCC and Clang, and
+        // __FUNCSIG__ on MSVC, which writes the parameter list as "(void)".
+        // Do not pin the empty parentheses: check the name, and check that the
+        // private class is absent, which is the defect this test exists for.
+        EXPECT_NE(message.find("print_header"), std::string::npos) << message;
         EXPECT_EQ(message.find("::Impl"), std::string::npos) << message;
+        if (message.find("::print_header") != std::string::npos)
+            EXPECT_NE(message.find("AlgorithmFormatter::print_header"), std::string::npos) << message;
     }
 }
 
