@@ -345,3 +345,23 @@ TEST(RectangleGuillotineTreeSearchHypergraph, KnapsackCutoffBelowOptimum)
     EXPECT_EQ(output.solution_pool.best().profit(), 190);
     EXPECT_EQ(output.knapsack_bound, 190);
 }
+
+TEST(RectangleGuillotineTreeSearchHypergraph, KnapsackGoalFarBelowBound)
+{
+    // Pricing problem of the column generation of Class_08.2bp_40_1 (with
+    // unlimited stages, oriented items), whose bound is far above the
+    // knapsack goal: a pattern of 3 items reaches the goal. A single search,
+    // at the goal, finds it. Starting from the bound, the searches would only
+    // reach the goal after hundreds of steps.
+    InstanceBuilder instance_builder;
+    instance_builder.read((fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_goal_dual_pricing" / "instance.json").string());
+    Instance instance = instance_builder.build();
+    TreeSearchHypergraphParameters tree_search_hypergraph_parameters;
+    tree_search_hypergraph_parameters.maximum_number_of_operations = 1000000000;
+    tree_search_hypergraph_parameters.start_at_knapsack_goal = true;
+    TreeSearchHypergraphOutput output = tree_search_hypergraph(
+            instance,
+            tree_search_hypergraph_parameters);
+    EXPECT_TRUE(output.solution_pool.best().feasible());
+    EXPECT_GE(output.solution_pool.best().profit(), instance.knapsack_goal());
+}
