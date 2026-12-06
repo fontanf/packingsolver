@@ -417,6 +417,10 @@ BranchingSchemeMaximalSpaces::Block BranchingSchemeMaximalSpaces::build_block(
             instance(),
             instance().bin_type_id(0),
             block.item_copies);
+    block.resource_ids = compute_resource_ids(
+            instance(),
+            instance().bin_type_id(0),
+            block.item_copies);
 
     AreaDbl core_rectangle_area = -1.0;
     for (const AxisAlignedBoundingBox& rectangle: block.rectangles) {
@@ -1069,7 +1073,8 @@ Profit BranchingSchemeMaximalSpaces::insertion_profit(
             instance(),
             instance().bin_type_id(0),
             node.resource_consumption,
-            insertion_resource_consumption(node, block));
+            insertion_resource_consumption(node, block),
+            block.resource_ids);
 }
 
 double BranchingSchemeMaximalSpaces::insertion_value(

@@ -44,6 +44,44 @@ BranchingSchemeMaximalSpaces::BranchingSchemeMaximalSpaces(
     copy_dependent_resource_consumptions_
         = copy_dependent_resource_consumptions(instance_)[bin_type_id];
 
+    // Upper bounds of the guides of the blocks. The resource penalties only
+    // decrease the profit of a block if they are non-negative, the loss
+    // factor is at most 1, and the guide increases with the profit and with
+    // the loss factor if the exponents are positive. Thus, the guide of a
+    // block is at most the guide computed with the profit of its items and
+    // a loss factor of 1. A small margin covers the rounding errors of
+    // 'std::pow'.
+    bool non_negative_penalties = true;
+    for (ResourceId resource_id = 0;
+            resource_id < bin_type.number_of_resources();
+            ++resource_id) {
+        const Resource& resource = bin_type.resource(resource_id);
+        if (resource.penalize && resource.penalty < 0)
+            non_negative_penalties = false;
+    }
+    if (parameters_.use_loss_factor
+            && parameters_.profit_density_exponent > 0
+            && parameters_.loss_factor_exponent > 0
+            && non_negative_penalties) {
+        guide_upper_bounds_.resize(blocks_[bin_type_id].size());
+        for (ItemPos block_id = 0;
+                block_id < (ItemPos)blocks_[bin_type_id].size();
+                ++block_id) {
+            const Block& block = blocks_[bin_type_id][block_id];
+            double value = block.item_profit;
+            if (value <= 0) {
+                guide_upper_bounds_[block_id] = 0.0;
+                continue;
+            }
+            value = block.item_area * std::pow(
+                    value / block.item_area,
+                    parameters_.profit_density_exponent);
+            guide_upper_bounds_[block_id] = (1 + 1e-9) * value * std::pow(
+                    (double)block.number_of_items,
+                    -parameters_.number_of_items_exponent);
+        }
+    }
+
     // Reachable lengths. A row of items separated by cuts is as wide as the
     // sum of the widths of its items plus a cut thickness per item, minus
     // one cut thickness.
@@ -154,7 +192,8 @@ Profit BranchingSchemeMaximalSpaces::insertion_profit(
             instance_,
             instance_.bin_type_id(0),
             node.resource_consumption,
-            insertion_resource_consumption(node, block));
+            insertion_resource_consumption(node, block),
+            block.resource_ids);
 }
 
 Profit BranchingSchemeMaximalSpaces::upper_bound(const Node& node) const
@@ -452,6 +491,10 @@ BranchingSchemeMaximalSpaces::best_insertion(Node& node) const
         const Block& block = blocks_[bin_type_id][block_id];
         if (block.rect.w > space.width || block.rect.h > space.height)
             continue;
+        if (!guide_upper_bounds_.empty()
+                && guide_upper_bounds_[block_id] <= best_guide) {
+            continue;
+        }
         double guide = insertion_guide(node, space, block, cut_is_vertical(space.depth, co));
         if (guide > best_guide) {
             best_guide = guide;

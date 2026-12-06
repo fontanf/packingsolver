@@ -150,6 +150,12 @@ public:
          * resources.
          */
         std::vector<double> resource_consumption;
+
+        /**
+         * Ids of the resources of the bin type consumed by the item types of
+         * the block, sorted (see 'compute_resource_ids').
+         */
+        std::vector<ResourceId> resource_ids;
     };
 
     struct Insertion

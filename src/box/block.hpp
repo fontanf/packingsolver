@@ -38,6 +38,12 @@ struct Block
      */
     std::vector<double> resource_consumption;
 
+    /**
+     * Ids of the resources of the bin type of the block consumed by its item
+     * types, sorted (see 'compute_resource_ids').
+     */
+    std::vector<ResourceId> resource_ids;
+
     bool is_simple = false;
 
     ItemTypeId item_type_id = -1;

@@ -168,7 +168,8 @@ Profit BranchingSchemeMaximalSpaces::insertion_profit(
             instance_,
             instance_.bin_type_id(0),
             node.resource_consumption,
-            insertion_resource_consumption(node, block));
+            insertion_resource_consumption(node, block),
+            block.resource_ids);
 }
 
 const std::shared_ptr<BranchingSchemeMaximalSpaces::Node> BranchingSchemeMaximalSpaces::root() const

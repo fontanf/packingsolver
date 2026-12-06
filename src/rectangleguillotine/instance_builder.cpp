@@ -1947,6 +1947,10 @@ void InstanceBuilder::copy_cache_from_original_instance()
                     // original ones.
                     block.resource_consumption = compute_resource_consumption(
                             instance_, bin_type_id, block.item_copies);
+                    block.resource_ids = compute_resource_ids(
+                            instance_,
+                            bin_type_id,
+                            block.item_copies);
                     if (!resource_feasible(instance_, bin_type_id, {}, block.resource_consumption))
                         continue;
                     if (block.is_simple) {
