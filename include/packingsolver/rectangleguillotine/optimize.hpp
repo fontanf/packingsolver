@@ -308,8 +308,11 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     /**
      * Size of the queue in the tree search maximal spaces algorithm for the pricing knapsack
      * subproblem of the column generation algorithm.
+     *
+     * With a larger queue, it finds more of the columns that the other
+     * pricing algorithms miss, which saves pricing calls.
      */
-    NodeId column_generation_subproblem_tree_search_maximal_spaces_queue_size = 16;
+    NodeId column_generation_subproblem_tree_search_maximal_spaces_queue_size = 64;
 
     /*
      * Parameters for non-anytime mode
