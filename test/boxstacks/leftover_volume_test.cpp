@@ -171,6 +171,31 @@ TEST(BoxStacks, LeftoverModeRanksSolutions)
     EXPECT_TRUE(along_y < along_x);  // operator< means the right solution is better.
 }
 
+TEST(BoxStacks, ReoptimizeEmptyBinIsUnchanged)
+{
+    // An empty bin has nothing to re-optimize: its sub-instance would have no
+    // items, and its solution no bin. A boxstacks bin is empty when it has no
+    // stack.
+    InstanceBuilder ib;
+    ib.set_objective(Objective::BinPackingWithLeftovers);
+    BinTypeId bin_type_id = ib.add_bin_type(10, 10, 10);
+    ib.set_bin_type_copies(bin_type_id, 1);
+    ItemTypeId item_type_id = ib.add_item_type(5, 5, 10);
+    ib.set_item_type_copies(item_type_id, 1);
+    const Instance instance = ib.build();
+
+    SolutionBuilder sb(instance);
+    sb.add_bin(bin_type_id, 1);
+    const Solution solution = sb.build();
+    ASSERT_TRUE(solution.bin(0).stacks.empty());
+
+    OptimizeParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
+    const Solution new_solution = reoptimize_bin_leftovers(solution, 0, parameters);
+    EXPECT_EQ(new_solution.number_of_bins(), 1);
+    EXPECT_TRUE(new_solution.bin(0).stacks.empty());
+}
+
 TEST(BoxStacks, ReoptimizeNonLastBinsLeftovers)
 {
     // Two 10 x 10 x 10 bins and three 5 x 5 x 10 items. In the first bin of

@@ -6,7 +6,9 @@ target_sources(PackingSolver_box_test PRIVATE
     tree_search_test.cpp
     reduction_test.cpp
     static_stability_test.cpp
-    tree_search_maximal_spaces_test.cpp)
+    tree_search_maximal_spaces_test.cpp
+    algorithm_formatter_test.cpp
+)
 target_include_directories(PackingSolver_box_test PRIVATE
     ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(PackingSolver_box_test

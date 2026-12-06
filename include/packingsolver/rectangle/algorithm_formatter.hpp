@@ -1,10 +1,10 @@
 #pragma once
 
 #include <atomic>
+#include <memory>
 
 #include "packingsolver/rectangle/optimize.hpp"
 
-#include <mutex>
 
 namespace packingsolver
 {
@@ -20,15 +20,10 @@ public:
     AlgorithmFormatter(
             const Instance& instance,
             const packingsolver::Parameters<Instance, Solution, Output>& parameters,
-            Output& output):
-        instance_(instance),
-        parameters_(parameters),
-        output_(output),
-        os_(parameters.create_os())
-    {
-        if (output_.is_proven_optimal())
-            end_ = true;
-    }
+            Output& output);
+
+    /** Destructor. */
+    ~AlgorithmFormatter();
 
     /** Print the header. */
     void start();
@@ -96,32 +91,12 @@ public:
     void end();
 
     /** Get end boolean. */
-    std::atomic<bool>& end_boolean() { return end_; };
+    std::atomic<bool>& end_boolean();
 
 private:
 
-    /** Instance. */
-    const Instance& instance_;
-
-    /** Parameters. */
-    const packingsolver::Parameters<Instance, Solution, Output>& parameters_;
-
-    /** Output. */
-    Output& output_;
-
-    /** Output stream. */
-    std::unique_ptr<optimizationtools::ComposeStream> os_;
-
-    /** End boolean. */
-    /**
-     * Set to 'true' when the algorithms need to end. It may be read by other
-     * threads than the one setting it (see 'optimizationtools::Timer::
-     * add_end_boolean').
-     */
-    std::atomic<bool> end_{false};
-
-    /** Mutex. */
-    std::mutex mutex_;
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
 
 };
 

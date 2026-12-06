@@ -10,6 +10,7 @@ target_sources(PackingSolver_box PRIVATE
     algorithm_formatter.cpp
     optimize.cpp
     reduction.cpp
+    reduction_helpers.cpp
     dual_feasible_functions.cpp
     trivial.cpp
     post_process.cpp
