@@ -41,6 +41,12 @@ struct Block
     std::vector<double> resource_consumption;
 
     /**
+     * Ids of the resources of the bin type of the block consumed by its item
+     * types, sorted (see 'compute_resource_ids').
+     */
+    std::vector<ResourceId> resource_ids;
+
+    /**
      * Leaf block (is_simple = true): a cx×cy grid of one item type.
      * rect.w = cx * item_type.width(rotate) + (cx-1) * cut_thickness
      * rect.h = cy * item_type.height(rotate) + (cy-1) * cut_thickness

@@ -261,7 +261,8 @@ Profit BranchingSchemeMaximalSpaces::insertion_profit(
             instance_,
             bin_type_id,
             parent.resource_consumption,
-            insertion_resource_consumption(parent, block, bin_type_id));
+            insertion_resource_consumption(parent, block, bin_type_id),
+            block.resource_ids);
 }
 
 const std::vector<BranchingSchemeMaximalSpaces::Insertion>& BranchingSchemeMaximalSpaces::insertions(

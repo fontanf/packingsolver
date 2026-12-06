@@ -63,6 +63,12 @@ struct PeriodicBlock
      */
     std::vector<double> resource_consumption;
 
+    /**
+     * Ids of the resources of the bin type consumed by the item types of the
+     * block, sorted (see 'compute_resource_ids').
+     */
+    std::vector<ResourceId> resource_ids;
+
     /** Total number of items in the block. */
     int number_of_items = 0;
 

@@ -5,6 +5,7 @@
 #include "optimizationtools/utils/utils.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <ostream>
 #include <unordered_set>
 
@@ -169,6 +170,8 @@ void append_simple_blocks(
                         instance, bin_type_id, block.item_copies);
                 if (!resource_feasible(instance, bin_type_id, {}, block.resource_consumption))
                     continue;
+                block.resource_ids = compute_resource_ids(
+                        instance, bin_type_id, block.item_copies);
 
                 block.items.reserve(cx * cy);
                 for (ItemPos ccx = 0; ccx < cx; ++ccx) {
@@ -400,6 +403,12 @@ std::vector<Block> compute_blocks_for_bin(
                 }
                 if (!resource_feasible(instance, bin_type_id, {}, combined.resource_consumption))
                     continue;
+                std::set_union(
+                        block.resource_ids.begin(),
+                        block.resource_ids.end(),
+                        existing_block.resource_ids.begin(),
+                        existing_block.resource_ids.end(),
+                        std::back_inserter(combined.resource_ids));
 
                 combined.items = block.items;
                 combined.items.reserve(block.items.size() + existing_block.items.size());
@@ -553,6 +562,8 @@ std::vector<Block> packingsolver::rectangle::copy_blocks(
                 instance, bin_type_id, block.item_copies);
         if (!resource_feasible(instance, bin_type_id, {}, block.resource_consumption))
             continue;
+        block.resource_ids = compute_resource_ids(
+                instance, bin_type_id, block.item_copies);
         block.item_profit = 0;
         for (const std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies)
             block.item_profit += item_copy.second * instance.item_type(item_copy.first).profit;

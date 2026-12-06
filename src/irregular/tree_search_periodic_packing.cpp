@@ -1672,6 +1672,10 @@ std::vector<PeriodicBlock> packingsolver::irregular::compute_periodic_blocks(
                         block.item_copies);
                 if (!resource_feasible(instance, bin_type_id, {}, block.resource_consumption))
                     continue;
+                block.resource_ids = compute_resource_ids(
+                        instance,
+                        bin_type_id,
+                        block.item_copies);
                 feasible_output.push_back(std::move(block));
             }
             output = std::move(feasible_output);
@@ -2092,7 +2096,8 @@ Profit BranchingSchemePeriodicPacking::insertion_profit(
             instance_,
             instance_.bin_type_id(0),
             node.resource_consumption,
-            block.resource_consumption);
+            block.resource_consumption,
+            block.resource_ids);
 }
 
 double BranchingSchemePeriodicPacking::active_delta(const Node& node) const

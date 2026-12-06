@@ -2,6 +2,7 @@
 
 #include "packingsolver/algorithms/common.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -367,6 +368,33 @@ std::vector<double> compute_resource_consumption(
 }
 
 /**
+ * Ids of the resources of bin type 'bin_type_id' consumed by the item types
+ * of 'item_copies' (see 'ItemType::resources'), sorted.
+ *
+ * The consumption of the other resources by these copies is 0, wherever they
+ * are inserted (see 'shifted_resource_consumption'): only these resources may
+ * exceed their capacity with their insertion (see 'resource_penalty').
+ */
+template <typename Instance>
+std::vector<ResourceId> compute_resource_ids(
+        const Instance& instance,
+        BinTypeId bin_type_id,
+        const std::vector<std::pair<ItemTypeId, ItemPos>>& item_copies)
+{
+    std::vector<ResourceId> resource_ids;
+    for (const std::pair<ItemTypeId, ItemPos>& item_copy: item_copies) {
+        const auto& item_type = instance.item_type(item_copy.first);
+        for (const ItemResourceConsumption& consumption: item_type.resources[bin_type_id])
+            resource_ids.push_back(consumption.resource_id);
+    }
+    std::sort(resource_ids.begin(), resource_ids.end());
+    resource_ids.erase(
+            std::unique(resource_ids.begin(), resource_ids.end()),
+            resource_ids.end());
+    return resource_ids;
+}
+
+/**
  * Return 'true' iff adding 'added_consumption' to 'consumption' doesn't
  * exceed the capacity of a resource of bin type 'bin_type_id' which is not
  * penalized.
@@ -418,6 +446,42 @@ Profit resource_penalty(
     for (ResourceId resource_id = 0;
             resource_id < bin_type.number_of_resources();
             ++resource_id) {
+        const Resource& resource = bin_type.resource(resource_id);
+        if (!resource.penalize)
+            continue;
+        double previous_consumption = consumption.empty()?
+            0.0: consumption[resource_id];
+        if (!strictly_greater_resource(
+                    previous_consumption,
+                    resource.capacity,
+                    resource.tolerance)
+                && strictly_greater_resource(
+                    previous_consumption + added_consumption[resource_id],
+                    resource.capacity,
+                    resource.tolerance)) {
+            penalty += resource.penalty;
+        }
+    }
+    return penalty;
+}
+
+/**
+ * Same as 'resource_penalty' above, for an 'added_consumption' which is 0 for
+ * the resources which are not in 'resource_ids' (see 'compute_resource_ids'):
+ * only the resources of 'resource_ids' are considered, which gives the same
+ * penalty.
+ */
+template <typename Instance>
+Profit resource_penalty(
+        const Instance& instance,
+        BinTypeId bin_type_id,
+        const std::vector<double>& consumption,
+        const std::vector<double>& added_consumption,
+        const std::vector<ResourceId>& resource_ids)
+{
+    const auto& bin_type = instance.bin_type(bin_type_id);
+    Profit penalty = 0;
+    for (ResourceId resource_id: resource_ids) {
         const Resource& resource = bin_type.resource(resource_id);
         if (!resource.penalize)
             continue;

@@ -6,6 +6,7 @@
 #include "optimizationtools/utils/utils.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <ostream>
 #include <unordered_set>
 
@@ -386,6 +387,12 @@ std::vector<Block> compute_blocks_for_bin(
                 }
                 if (!resource_feasible(instance, bin_type_id, {}, combined.resource_consumption))
                     continue;
+                std::set_union(
+                        block.resource_ids.begin(),
+                        block.resource_ids.end(),
+                        existing_block.resource_ids.begin(),
+                        existing_block.resource_ids.end(),
+                        std::back_inserter(combined.resource_ids));
                 enqueue(std::move(combined));
             }
         }
@@ -518,6 +525,8 @@ std::vector<Block> packingsolver::box::compute_simple_blocks(
                             instance, bin_type_id, block.item_copies);
                     if (!resource_feasible(instance, bin_type_id, {}, block.resource_consumption))
                         continue;
+                    block.resource_ids = compute_resource_ids(
+                            instance, bin_type_id, block.item_copies);
                     block.items.reserve(cx * cy * cz);
                     for (ItemPos ccx = 0; ccx < cx; ++ccx) {
                         for (ItemPos ccy = 0; ccy < cy; ++ccy) {
@@ -585,6 +594,8 @@ std::vector<Block> packingsolver::box::copy_blocks(
                 instance, bin_type_id, block.item_copies);
         if (!resource_feasible(instance, bin_type_id, {}, block.resource_consumption))
             continue;
+        block.resource_ids = compute_resource_ids(
+                instance, bin_type_id, block.item_copies);
         if (block.is_simple)
             block.item_type_id = block.item_copies.front().first;
         for (SolutionItem& item: block.items)
