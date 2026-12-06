@@ -516,18 +516,29 @@ void optimize_sequential_value_correction(
     request_blocks(instance, parameters, algorithm_formatter);
     bool anytime = (parameters.optimization_mode == OptimizationMode::Anytime
             || parameters.optimization_mode == OptimizationMode::Exact);
-    // In anytime mode, the queue sizes of the subproblems start at 1 and
-    // double each time correcting the profits can't improve the solution
-    // anymore.
+    // In anytime mode, the effort of each algorithm of the subproblems is
+    // multiplied by a growth factor, which doubles each time correcting the
+    // profits can't improve the solution anymore: the queue sizes of the tree
+    // searches start at 1, and the efforts of the tree search hypergraph
+    // algorithms at their not-anytime values.
+    Counter growth_factor = 1;
     NodeId queue_size = 1;
     NodeId queue_size_ms = 1;
+    Counter tree_search_hypergraph_number_of_operations_per_item
+        = parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item;
+    Counter tree_search_hypergraph_infinite_copies_maximum_array_size
+        = parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size;
     if (!anytime) {
         queue_size = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size;
         queue_size_ms = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size;
     }
 
     SequentialValueCorrectionFunction<Instance, rectangleguillotine::Output> kp_solve
-        = [&algorithm_formatter, &parameters, &queue_size, &queue_size_ms](const Instance& kp_instance)
+        = [&algorithm_formatter, &parameters,
+        &queue_size,
+        &queue_size_ms,
+        &tree_search_hypergraph_number_of_operations_per_item,
+        &tree_search_hypergraph_infinite_copies_maximum_array_size](const Instance& kp_instance)
         {
             OptimizeParameters kp_parameters;
             kp_parameters.verbosity_level = 0;
@@ -541,7 +552,9 @@ void optimize_sequential_value_correction(
             kp_parameters.not_anytime_tree_search_maximal_spaces_queue_size = queue_size_ms;
             kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
             kp_parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
-                = parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item;
+                = tree_search_hypergraph_number_of_operations_per_item;
+            kp_parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size
+                = tree_search_hypergraph_infinite_copies_maximum_array_size;
             auto kp_output = optimize(kp_instance, kp_parameters);
             return kp_output;
         };
@@ -560,12 +573,30 @@ void optimize_sequential_value_correction(
     svc_parameters.maximum_number_of_iterations_without_improvement
         = parameters.sequential_value_correction_maximum_number_of_iterations_without_improvement;
     if (anytime) {
-        svc_parameters.increase_subproblem_effort = [&queue_size, &queue_size_ms]()
+        svc_parameters.increase_subproblem_effort = [
+            &parameters,
+            &growth_factor,
+            &queue_size,
+            &queue_size_ms,
+            &tree_search_hypergraph_number_of_operations_per_item,
+            &tree_search_hypergraph_infinite_copies_maximum_array_size]()
             {
-                queue_size = std::max(
-                        queue_size + 1,
-                        (NodeId)(queue_size * 2));
-                queue_size_ms = queue_size;
+                growth_factor = std::max(
+                        growth_factor + 1,
+                        (Counter)(growth_factor * 2));
+                queue_size = growth_factor;
+                queue_size_ms = growth_factor;
+                // A negative value means no maximum.
+                if (parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item >= 0) {
+                    tree_search_hypergraph_number_of_operations_per_item
+                        = parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
+                        * growth_factor;
+                }
+                if (parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size >= 0) {
+                    tree_search_hypergraph_infinite_copies_maximum_array_size
+                        = parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size
+                        * growth_factor;
+                }
                 return true;
             };
     } else {
