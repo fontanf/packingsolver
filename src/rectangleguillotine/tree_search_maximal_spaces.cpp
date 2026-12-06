@@ -7,6 +7,7 @@
 #include "algorithms/thread_pool.hpp"
 #include "treesearchsolver/iterative_beam_search.hpp"
 
+#include <algorithm>
 #include <thread>
 
 using namespace packingsolver;
@@ -81,6 +82,28 @@ BranchingSchemeMaximalSpaces::BranchingSchemeMaximalSpaces(
                     -parameters_.number_of_items_exponent);
         }
     }
+
+    // Blocks of each item type.
+    item_type_blocks_.resize(instance_.number_of_item_types());
+    for (ItemPos block_id = 0;
+            block_id < (ItemPos)blocks_[bin_type_id].size();
+            ++block_id) {
+        const Block& block = blocks_[bin_type_id][block_id];
+        for (const std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies)
+            item_type_blocks_[item_copy.first].push_back({item_copy.second, block_id});
+    }
+    for (std::vector<std::pair<ItemPos, ItemPos>>& item_type_blocks: item_type_blocks_) {
+        std::stable_sort(
+                item_type_blocks.begin(),
+                item_type_blocks.end(),
+                [](
+                    const std::pair<ItemPos, ItemPos>& item_type_block_1,
+                    const std::pair<ItemPos, ItemPos>& item_type_block_2)
+                {
+                    return item_type_block_1.first > item_type_block_2.first;
+                });
+    }
+    invalid_blocks_.assign(blocks_[bin_type_id].size(), 0);
 
     // Reachable lengths. A row of items separated by cuts is as wide as the
     // sum of the widths of its items plus a cut thickness per item, minus
@@ -607,26 +630,66 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
     }
 
     // Update valid block ids based on new item copy counts.
-    std::vector<ItemPos> new_valid;
-    new_valid.reserve(node.valid_block_ids.size());
-    for (ItemPos block_id: node.valid_block_ids) {
-        const Block& candidate = blocks_[bin_type_id][block_id];
-        bool valid = true;
-        for (const std::pair<ItemTypeId, ItemPos>& item_copy: candidate.item_copies) {
-            if (node.item_number_of_copies[item_copy.first] + item_copy.second
-                    > instance_.item_type(item_copy.first).copies) {
+    if (has_hard_resources_) {
+        std::vector<ItemPos> new_valid;
+        new_valid.reserve(node.valid_block_ids.size());
+        for (ItemPos block_id: node.valid_block_ids) {
+            const Block& candidate = blocks_[bin_type_id][block_id];
+            bool valid = true;
+            for (const std::pair<ItemTypeId, ItemPos>& item_copy: candidate.item_copies) {
+                if (node.item_number_of_copies[item_copy.first] + item_copy.second
+                        > instance_.item_type(item_copy.first).copies) {
+                    valid = false;
+                    break;
+                }
+            }
+            // The consumptions only increase: a block which exceeds the
+            // capacity of a resource which is not penalized can't be placed
+            // anymore.
+            if (valid && !block_resource_feasible(node, candidate))
                 valid = false;
-                break;
+            if (valid)
+                new_valid.push_back(block_id);
+        }
+        node.valid_block_ids = std::move(new_valid);
+    } else {
+        // Only the numbers of copies of the item types of the inserted block
+        // have changed: the blocks which become invalid are the ones with
+        // more copies of one of them than its remaining copies, a prefix of
+        // its blocks (see 'item_type_blocks_'). They are marked, then
+        // removed from the valid blocks, in the same order.
+        bool has_invalid_blocks = false;
+        for (const std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies) {
+            ItemPos remaining_copies = instance_.item_type(item_copy.first).copies
+                - node.item_number_of_copies[item_copy.first];
+            for (const std::pair<ItemPos, ItemPos>& item_type_block: item_type_blocks_[item_copy.first]) {
+                if (item_type_block.first <= remaining_copies)
+                    break;
+                invalid_blocks_[item_type_block.second] = 1;
+                has_invalid_blocks = true;
             }
         }
-        // The consumptions only increase: a block which exceeds the capacity
-        // of a resource which is not penalized can't be placed anymore.
-        if (valid && !block_resource_feasible(node, candidate))
-            valid = false;
-        if (valid)
-            new_valid.push_back(block_id);
+        if (has_invalid_blocks) {
+            node.valid_block_ids.erase(
+                    std::remove_if(
+                        node.valid_block_ids.begin(),
+                        node.valid_block_ids.end(),
+                        [this](ItemPos block_id)
+                        {
+                            return invalid_blocks_[block_id] == 1;
+                        }),
+                    node.valid_block_ids.end());
+            for (const std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies) {
+                ItemPos remaining_copies = instance_.item_type(item_copy.first).copies
+                    - node.item_number_of_copies[item_copy.first];
+                for (const std::pair<ItemPos, ItemPos>& item_type_block: item_type_blocks_[item_copy.first]) {
+                    if (item_type_block.first <= remaining_copies)
+                        break;
+                    invalid_blocks_[item_type_block.second] = 0;
+                }
+            }
+        }
     }
-    node.valid_block_ids = std::move(new_valid);
 
     // Remove empty spaces in which no valid block fits.
     ItemPos space_idx = 0;
