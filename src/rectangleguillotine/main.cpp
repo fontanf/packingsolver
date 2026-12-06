@@ -133,6 +133,7 @@ int main(int argc, char *argv[])
             ("sequential-value-correction-maximum-number-of-iterations-without-improvement,", po::value<Counter>(), "")
             ("column-generation-subproblem-tree-search-queue-size,", po::value<NodeId>(), "set column generation subproblem queue size")
             ("column-generation-subproblem-tree-search-maximal-spaces-queue-size,", po::value<NodeId>(), "set column generation subproblem maximal spaces queue size")
+            ("column-generation-subproblem-tree-search-hypergraph-number-of-operations-per-item,", po::value<Counter>(), "")
             ("not-anytime-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-tree-search-maximal-spaces-queue-size,", po::value<Counter>(), "")
             ("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
@@ -339,6 +340,8 @@ int main(int argc, char *argv[])
             parameters.column_generation_subproblem_tree_search_queue_size = vm["column-generation-subproblem-tree-search-queue-size"].as<NodeId>();
         if (vm.count("column-generation-subproblem-tree-search-maximal-spaces-queue-size"))
             parameters.column_generation_subproblem_tree_search_maximal_spaces_queue_size = vm["column-generation-subproblem-tree-search-maximal-spaces-queue-size"].as<NodeId>();
+        if (vm.count("column-generation-subproblem-tree-search-hypergraph-number-of-operations-per-item"))
+            parameters.column_generation_subproblem_tree_search_hypergraph_number_of_operations_per_item = vm["column-generation-subproblem-tree-search-hypergraph-number-of-operations-per-item"].as<Counter>();
         if (vm.count("not-anytime-tree-search-queue-size"))
             parameters.not_anytime_tree_search_queue_size = vm["not-anytime-tree-search-queue-size"].as<Counter>();
         if (vm.count("not-anytime-tree-search-maximal-spaces-queue-size"))
