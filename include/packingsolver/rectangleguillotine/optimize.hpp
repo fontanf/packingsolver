@@ -253,6 +253,14 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     Counter tree_search_hypergraph_maximum_number_of_states = 1 << 22;
 
     /**
+     * Start the thresholds of the 'tree_search_hypergraph' algorithm at the
+     * knapsack goal of the instance (see
+     * 'TreeSearchHypergraphParameters::start_at_knapsack_goal'). Set for the
+     * 'PricingType::Dual' calls of the pricing of the column generation.
+     */
+    bool tree_search_hypergraph_start_at_knapsack_goal = false;
+
+    /**
      * For VariableSizedBinPacking, in the sequential value correction
      * algorithm, restrict the bin types tried at each step to the ones in
      * which the remaining item type which fits in the smallest number of

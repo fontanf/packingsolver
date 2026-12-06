@@ -55,6 +55,20 @@ struct TreeSearchHypergraphParameters: packingsolver::Parameters<Instance, Solut
      */
     bool use_lagrangian_relaxation = true;
 
+    /**
+     * Start the thresholds at the knapsack goal of the instance (see
+     * 'Instance::knapsack_goal') when it is below the bound, instead of at
+     * the bound.
+     *
+     * A single search then finds the best pattern reaching the goal, or
+     * proves that there is none, which is what the calls which need a bound
+     * want (e.g. the dual pricing calls of the column generation). But a
+     * search at a lower threshold is more expensive: when a pattern well
+     * above the goal exists, the first searches, from the bound, find it
+     * faster, which is better with a limited number of operations.
+     */
+    bool start_at_knapsack_goal = false;
+
     /** Linear programming solver. */
     columngenerationsolver::SolverName linear_programming_solver_name
         = columngenerationsolver::SolverName::CLP;

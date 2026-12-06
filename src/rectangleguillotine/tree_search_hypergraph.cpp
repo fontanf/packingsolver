@@ -2327,6 +2327,16 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
     Profit threshold_minimum = -std::numeric_limits<Profit>::infinity();
     if (!feasibility && std::isfinite(instance.knapsack_cutoff()))
         threshold_minimum = instance.knapsack_cutoff() - lagrangian_constant - tolerance;
+    // A solution reaching the knapsack goal is good enough (see
+    // 'Instance::knapsack_goal'): if the first threshold is the goal, a
+    // single search finds the best pattern reaching it, or proves that there
+    // is none. Starting from the bound, the searches would only reach the
+    // goal after many steps when the bound is far above it (see
+    // 'TreeSearchHypergraphParameters::start_at_knapsack_goal').
+    if (parameters.start_at_knapsack_goal
+            && !feasibility
+            && std::isfinite(instance.knapsack_goal()))
+        threshold = (std::min)(threshold, instance.knapsack_goal() - lagrangian_constant);
     for (;;) {
         // The best solution known, possibly found by other algorithms.
         Profit best_profit = std::max(
@@ -2337,6 +2347,14 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
         if (!feasibility)
             threshold = std::max(threshold, best_profit - lagrangian_constant);
         threshold = std::max(threshold, threshold_minimum);
+        // If the next threshold would be the knapsack cutoff, search at the
+        // cutoff directly, e.g. when the goal and the cutoff are equal or
+        // almost equal, as in the pricing problems of the column generation:
+        // a single search finds the best pattern reaching the goal or proves
+        // that there is none, instead of a second search at the cutoff, as
+        // expensive as the first one, only to prove the bound.
+        if (threshold - step <= threshold_minimum)
+            threshold = threshold_minimum;
 
         SearchOutput result = search(data, threshold - tolerance, parameters.timer);
         if (result.interrupted)
