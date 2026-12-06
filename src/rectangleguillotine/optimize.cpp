@@ -1109,6 +1109,13 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                     }
                 }
             }
+            // In 'Exact' mode, also run the column generation, whose
+            // bound is needed to prove the optimality.
+            if (parameters.optimization_mode == OptimizationMode::Exact
+                    && instance.objective() == Objective::BinPacking
+                    && instance.number_of_non_empty_stacks() == instance.number_of_item_types()) {
+                use_column_generation = true;
+            }
         }
     } else if (is_variable_sized_bin_packing(instance.objective())) {
         // Disable algorithms which are not available for this objective.

@@ -68,7 +68,7 @@ The ideas behind it:
 
 The variations by objective and problem type:
 
-* :code:`bin-packing` and :code:`bin-packing-with-leftovers`: with few copies, the tree search is run together with the sequential value correction, and with the column generation if few items fit in a bin. For onedimensional, the tree search is skipped when the instance has no constraint other than the lengths: its sub-problems are then solved by dynamic programming, and the tree search wouldn't find better solutions. The column generation doesn't support the :code:`bin-packing-with-leftovers` objective with several bin types;
+* :code:`bin-packing` and :code:`bin-packing-with-leftovers`: with few copies, the tree search is run together with the sequential value correction, and with the column generation if few items fit in a bin. For the :code:`bin-packing` objective in the :code:`exact` mode, the column generation is always run, since its bound is needed to prove the optimality, except for irregular. For onedimensional, the tree search is skipped when the instance has no constraint other than the lengths: its sub-problems are then solved by dynamic programming, and the tree search wouldn't find better solutions. The column generation doesn't support the :code:`bin-packing-with-leftovers` objective with several bin types;
 * :code:`variable-sized-bin-packing`: the :ref:`dichotomic search <internals_generic_algorithms_dichotomic_search>` is also used with several bin types, as illustrated below;
 * the algorithms which don't support an objective or a feature of the instance are removed from the selection.
 

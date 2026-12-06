@@ -137,7 +137,7 @@ For :math:`|S| = 3`, at most one pattern contains two of the three item types. T
 Automatic selection
 -------------------
 
-With several bins, it is run in many cases, often alongside the tree search or the sequential value correction algorithm: when the item types have few copies compared to the number of items fitting in a bin, or when they have many copies but few items fit in a bin. See :ref:`algorithm selection <internals_algorithm_selection>`.
+With several bins, it is run in many cases, often alongside the tree search or the sequential value correction algorithm: when the item types have few copies compared to the number of items fitting in a bin, or when they have many copies but few items fit in a bin. For the :code:`bin-packing` objective in the :code:`exact` mode, it is always run (except for irregular), since its bound is needed to prove the optimality. See :ref:`algorithm selection <internals_algorithm_selection>`.
 
 It can be forced with :code:`--use-column-generation 1` (CLI) or :code:`use_column_generation` (Python).
 
