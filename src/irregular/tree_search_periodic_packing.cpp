@@ -1711,6 +1711,16 @@ BranchingSchemePeriodicPacking::BranchingSchemePeriodicPacking(
             packings,
             item_type_rotations,
             &parameters_.timer);
+    const BinType& blocks_bin_type = instance_.bin_type(bin_type_id);
+    for (ResourceId resource_id = 0;
+            resource_id < blocks_bin_type.number_of_resources();
+            ++resource_id) {
+        if (!blocks_bin_type.resource(resource_id).penalize)
+            has_hard_resources_ = true;
+    }
+    invalid_blocks_ = InvalidBlocks(
+            instance_.number_of_item_types(),
+            blocks_);
 
     // Approximate the obstacles by rectangles. The empty spaces span the
     // bin's full bounding box (see usable_bin_bx()/by()'s comment), which
@@ -2236,20 +2246,39 @@ void BranchingSchemePeriodicPacking::apply_insertion(
     // Update valid block ids: remove blocks that can no longer be placed.
     // The consumptions only increase: a block which exceeds the capacity of
     // a resource which is not penalized can't be placed anymore.
+    // Without resources which are not penalized, only the numbers of copies
+    // of the item types of the inserted block can make blocks invalid: these
+    // blocks are found without checking all the valid blocks (see
+    // 'InvalidBlocks').
     BinTypeId bin_type_id = instance_.bin_type_id(0);
-    for (ItemPos i = 0; i < (ItemPos)node.valid_block_ids.size(); ) {
+    if (!has_hard_resources_) {
+        for (const std::pair<ItemTypeId, ItemPos>& kv: block.item_copies) {
+            invalid_blocks_.mark_item_type(
+                    kv.first,
+                    instance_.item_type(kv.first).copies
+                    - node.item_number_of_copies[kv.first]);
+        }
+    }
+    for (ItemPos i = 0;
+            (has_hard_resources_ || invalid_blocks_.has_marked_blocks())
+            && i < (ItemPos)node.valid_block_ids.size(); ) {
         const PeriodicBlock& candidate = blocks_[node.valid_block_ids[i]];
-        bool feasible = resource_feasible(
-                instance_,
-                bin_type_id,
-                node.resource_consumption,
-                candidate.resource_consumption);
-        for (const std::pair<ItemTypeId, ItemPos>& kv: candidate.item_copies) {
-            if (!feasible)
-                break;
-            if (node.item_number_of_copies[kv.first] + kv.second
-                    > instance_.item_type(kv.first).copies) {
-                feasible = false;
+        bool feasible = true;
+        if (!has_hard_resources_) {
+            feasible = !invalid_blocks_.marked(node.valid_block_ids[i]);
+        } else {
+            feasible = resource_feasible(
+                    instance_,
+                    bin_type_id,
+                    node.resource_consumption,
+                    candidate.resource_consumption);
+            for (const std::pair<ItemTypeId, ItemPos>& kv: candidate.item_copies) {
+                if (!feasible)
+                    break;
+                if (node.item_number_of_copies[kv.first] + kv.second
+                        > instance_.item_type(kv.first).copies) {
+                    feasible = false;
+                }
             }
         }
         if (feasible) {
@@ -2259,6 +2288,7 @@ void BranchingSchemePeriodicPacking::apply_insertion(
             node.valid_block_ids.pop_back();
         }
     }
+    invalid_blocks_.clear();
 
     // Update statistics.
     node.item_area += block.item_area;

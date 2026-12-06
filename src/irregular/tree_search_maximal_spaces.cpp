@@ -270,6 +270,16 @@ BranchingSchemeMaximalSpaces::BranchingSchemeMaximalSpaces(
     }
 
     compute_blocks();
+
+    for (ResourceId resource_id = 0;
+            resource_id < bin_type.number_of_resources();
+            ++resource_id) {
+        if (!bin_type.resource(resource_id).penalize)
+            has_hard_resources_ = true;
+    }
+    invalid_blocks_ = InvalidBlocks(
+            instance_.number_of_item_types(),
+            blocks());
 }
 
 std::vector<AxisAlignedBoundingBox> BranchingSchemeMaximalSpaces::compute_rectangles(
@@ -1126,14 +1136,32 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
                 item_copies.first,
                 item_copies.second);
     }
-    for (ItemPos block_pos = 0; block_pos < (ItemPos)node.valid_block_ids.size(); ) {
-        if (block_valid(node, blocks()[node.valid_block_ids[block_pos]])) {
+    // Without resources which are not penalized, only the numbers of copies
+    // of the item types of the inserted block can make blocks invalid: these
+    // blocks are found without checking all the valid blocks (see
+    // 'InvalidBlocks').
+    if (!has_hard_resources_) {
+        for (const std::pair<ItemTypeId, ItemPos>& item_copies: block.item_copies) {
+            invalid_blocks_.mark_item_type(
+                    item_copies.first,
+                    instance().item_type(item_copies.first).copies
+                    - node.item_number_of_copies[item_copies.first]);
+        }
+    }
+    for (ItemPos block_pos = 0;
+            (has_hard_resources_ || invalid_blocks_.has_marked_blocks())
+            && block_pos < (ItemPos)node.valid_block_ids.size(); ) {
+        bool valid = (has_hard_resources_)?
+            block_valid(node, blocks()[node.valid_block_ids[block_pos]]):
+            !invalid_blocks_.marked(node.valid_block_ids[block_pos]);
+        if (valid) {
             ++block_pos;
         } else {
             node.valid_block_ids[block_pos] = node.valid_block_ids.back();
             node.valid_block_ids.pop_back();
         }
     }
+    invalid_blocks_.clear();
 
     node.item_area += block.item_area;
     node.number_of_items += block.number_of_items;

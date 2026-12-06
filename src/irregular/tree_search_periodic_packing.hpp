@@ -5,6 +5,7 @@
 #include "irregular/empty_spaces.hpp"
 
 #include "algorithms/item_copies_hash.hpp"
+#include "algorithms/invalid_blocks.hpp"
 
 #include "optimizationtools/utils/utils.hpp"
 
@@ -402,6 +403,12 @@ private:
 
     /** Keys of the hashes of the numbers of copies of the item types. */
     ItemCopiesHashKeys item_copies_hash_keys_;
+
+    /** True iff the bin type has a resource which is not penalized. */
+    bool has_hard_resources_ = false;
+
+    /** Blocks which become invalid after an insertion; see 'apply_insertion'. */
+    mutable InvalidBlocks invalid_blocks_;
 
     /**
      * Rectangles covering the obstacles of the bin (defects, borders and

@@ -127,6 +127,15 @@ BranchingSchemeMaximalSpaces::BranchingSchemeMaximalSpaces(
     bin_box_.z = max_reachable_lengths.z[bin_type.box.z];
     copy_dependent_resource_consumptions_
         = copy_dependent_resource_consumptions(instance_)[bin_type_id];
+    for (ResourceId resource_id = 0;
+            resource_id < bin_type.number_of_resources();
+            ++resource_id) {
+        if (!bin_type.resource(resource_id).penalize)
+            has_hard_resources_ = true;
+    }
+    invalid_blocks_ = InvalidBlocks(
+            instance_.number_of_item_types(),
+            blocks_[bin_type_id]);
 }
 
 const std::vector<double>& BranchingSchemeMaximalSpaces::insertion_resource_consumption(
@@ -668,21 +677,38 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
     // item copies available after this placement, or which would exceed the
     // capacity of a resource which is not penalized. The consumptions only
     // increase, so such a block can't be placed anymore.
+    // Without resources which are not penalized, only the numbers of copies
+    // of the item types of the inserted block can make blocks invalid: these
+    // blocks are found without checking all the valid blocks (see
+    // 'InvalidBlocks').
     {
         const std::vector<Block>& bin_blocks = blocks_[bin_type_id];
+        if (!has_hard_resources_) {
+            for (const auto& item_copy: block.item_copies) {
+                invalid_blocks_.mark_item_type(
+                        item_copy.first,
+                        instance_.item_type(item_copy.first).copies
+                        - node.item_number_of_copies[item_copy.first]);
+            }
+        }
         ItemPos block_idx = 0;
-        while (block_idx < (ItemPos)node.valid_block_ids.size()) {
+        while ((has_hard_resources_ || invalid_blocks_.has_marked_blocks())
+                && block_idx < (ItemPos)node.valid_block_ids.size()) {
             const Block& candidate = bin_blocks[node.valid_block_ids[block_idx]];
             bool feasible = true;
-            for (const auto& item_copy: candidate.item_copies) {
-                if (node.item_number_of_copies[item_copy.first] + item_copy.second
-                        > instance_.item_type(item_copy.first).copies) {
-                    feasible = false;
-                    break;
+            if (!has_hard_resources_) {
+                feasible = !invalid_blocks_.marked(node.valid_block_ids[block_idx]);
+            } else {
+                for (const auto& item_copy: candidate.item_copies) {
+                    if (node.item_number_of_copies[item_copy.first] + item_copy.second
+                            > instance_.item_type(item_copy.first).copies) {
+                        feasible = false;
+                        break;
+                    }
                 }
+                if (feasible && !block_resource_feasible(node, candidate))
+                    feasible = false;
             }
-            if (feasible && !block_resource_feasible(node, candidate))
-                feasible = false;
             if (!feasible) {
                 node.valid_block_ids[block_idx] = node.valid_block_ids.back();
                 node.valid_block_ids.pop_back();
@@ -690,6 +716,7 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
                 ++block_idx;
             }
         }
+        invalid_blocks_.clear();
     }
 
     cut_spaces(node.empty_spaces, insertion.bl_corner, block.box);

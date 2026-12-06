@@ -70,6 +70,19 @@ BranchingSchemeMaximalSpaces::BranchingSchemeMaximalSpaces(
     bin_rect_.y = max_reachable_lengths.y[bin_type.rect.y];
     copy_dependent_resource_consumptions_
         = copy_dependent_resource_consumptions(instance_)[bin_type_id];
+    for (ResourceId resource_id = 0;
+            resource_id < bin_type.number_of_resources();
+            ++resource_id) {
+        if (!bin_type.resource(resource_id).penalize)
+            has_hard_resources_ = true;
+    }
+    invalid_blocks_ = InvalidBlocks(
+            instance_.number_of_item_types(),
+            blocks_[bin_type_id]);
+    std::vector<Weight> block_weights;
+    for (const Block& block: blocks_[bin_type_id])
+        block_weights.push_back(block.weight);
+    invalid_blocks_.set_weights(block_weights);
 }
 
 const std::vector<double>& BranchingSchemeMaximalSpaces::insertion_resource_consumption(
@@ -536,23 +549,41 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
         // node - unlike 'insertions'/'best_insertion''s own weight/resource
         // checks, which only rule out an insertion for the *current* node
         // (recomputed on every call), this is a one-time, permanent prune.
+        // Without resources which are not penalized, only the numbers of
+        // copies of the item types of the inserted block and the weight of
+        // the node can make blocks invalid: these blocks are found without
+        // checking all the valid blocks (see 'InvalidBlocks').
         const std::vector<Block>& bin_blocks = blocks_[bin_type_id];
         Weight maximum_weight = bin_type.maximum_weight;
+        if (!has_hard_resources_) {
+            for (const auto& item_copy: block.item_copies) {
+                invalid_blocks_.mark_item_type(
+                        item_copy.first,
+                        instance_.item_type(item_copy.first).copies
+                        - node.item_number_of_copies[item_copy.first]);
+            }
+            invalid_blocks_.mark_weight(node.weight, maximum_weight);
+        }
         ItemPos block_idx = 0;
-        while (block_idx < (ItemPos)node.valid_block_ids.size()) {
+        while ((has_hard_resources_ || invalid_blocks_.has_marked_blocks())
+                && block_idx < (ItemPos)node.valid_block_ids.size()) {
             const Block& candidate = bin_blocks[node.valid_block_ids[block_idx]];
             bool feasible = true;
-            for (const auto& item_copy: candidate.item_copies) {
-                if (node.item_number_of_copies[item_copy.first] + item_copy.second
-                        > instance_.item_type(item_copy.first).copies) {
-                    feasible = false;
-                    break;
+            if (!has_hard_resources_) {
+                feasible = !invalid_blocks_.marked(node.valid_block_ids[block_idx]);
+            } else {
+                for (const auto& item_copy: candidate.item_copies) {
+                    if (node.item_number_of_copies[item_copy.first] + item_copy.second
+                            > instance_.item_type(item_copy.first).copies) {
+                        feasible = false;
+                        break;
+                    }
                 }
+                if (feasible && node.weight + candidate.weight > maximum_weight)
+                    feasible = false;
+                if (feasible && !block_resource_capacity_ok(node, candidate, bin_type_id))
+                    feasible = false;
             }
-            if (feasible && node.weight + candidate.weight > maximum_weight)
-                feasible = false;
-            if (feasible && !block_resource_capacity_ok(node, candidate, bin_type_id))
-                feasible = false;
             if (!feasible) {
                 node.valid_block_ids[block_idx] = node.valid_block_ids.back();
                 node.valid_block_ids.pop_back();
@@ -560,6 +591,7 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
                 ++block_idx;
             }
         }
+        invalid_blocks_.clear();
     }
 
     cut_spaces(node.empty_spaces, insertion.bl_corner, block.rect);
