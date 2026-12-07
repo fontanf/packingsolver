@@ -45,6 +45,25 @@ void update_solution_with_grouped_bins(
 }
 
 /**
+ * Return 'true' iff some item types of the instance have optional copies
+ * ('copies_min' < 'copies'): an allowed over-production, for the
+ * 'VariableSizedBinPackingCuttingCost' objective.
+ */
+bool has_optional_item_copies(const Instance& instance)
+{
+    if (is_knapsack(instance.objective()))
+        return false;
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        const ItemType& item_type = instance.item_type(item_type_id);
+        if (item_type.copies_min < item_type.copies)
+            return true;
+    }
+    return false;
+}
+
+/**
  * Return true iff the instance has constraints other than the lengths: item
  * weights, nesting lengths, maximum stackabilities, eligibilities or bin
  * resources.
@@ -495,7 +514,8 @@ void optimize_item_types_fit(
     for (ItemTypeId item_type_id = 0;
             item_type_id < instance.number_of_item_types();
             ++item_type_id) {
-        if (instance.item_type(item_type_id).copies == 0)
+        // An item type with no mandatory copy can be left out.
+        if (instance.item_type(item_type_id).copies_min == 0)
             continue;
         if (!instance.fits_some_bin(item_type_id)) {
             algorithm_formatter.update_is_proven_infeasible();
@@ -624,6 +644,12 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         return output;
     }
 
+    // Over-production allowed ('copies_min' < 'copies', see
+    // 'has_optional_item_copies'): the other algorithms (reduction, bounds,
+    // heuristics) assume that every copy is packed, so only the column
+    // generation, whose demand rows have both bounds, is run.
+    bool optional_item_copies = has_optional_item_copies(instance);
+
     // Instance reduction (see 'Reduction'): applied once, upfront, wrapping
     // the whole dispatch logic below uniformly for every algorithm -
     // mirrors 'rectangle::optimize()''s own wiring. Gated directly on
@@ -634,7 +660,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     // representation. 'reduced_parameters.reduction_parameters.reduce' is
     // set to 'false' below to avoid re-running the reduction recursively on
     // the already-reduced instance.
-    if (parameters.reduction_parameters.reduce) {
+    if (parameters.reduction_parameters.reduce && !optional_item_copies) {
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
         Reduction reduction(instance, reduction_parameters);
@@ -702,7 +728,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         return output;
     }
 
-    optimize_trivial_bound(instance, parameters, algorithm_formatter);
+    if (!optional_item_copies)
+        optimize_trivial_bound(instance, parameters, algorithm_formatter);
 
     if (instance.objective() == Objective::BinPacking
             || instance.objective() == Objective::Feasibility
@@ -760,7 +787,14 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         && instance.objective() != Objective::BinPackingWithLeftovers
         && has_extra_constraints(instance)
         && milp_assignment_models_all_constraints(instance);
-    if (instance.number_of_bins() <= 1) {
+    if (optional_item_copies) {
+        // Only the column generation supports the over-production.
+        use_tree_search = false;
+        use_sequential_value_correction = false;
+        use_dichotomic_search = false;
+        use_milp_assignment = false;
+        use_column_generation = true;
+    } else if (instance.number_of_bins() <= 1) {
         use_sequential_value_correction = false;
         use_dichotomic_search = false;
         use_column_generation = false;

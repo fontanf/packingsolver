@@ -418,8 +418,9 @@ inline Objective onedimensional_subproblem_objective(Objective objective)
 /**
  * Get a bound on the cutting cost of the solutions of an instance with the
  * 'VariableSizedBinPackingCuttingCost' objective from a bound on the cost of
- * their bins: a solution packing at least one item has at least one pattern,
- * so the smallest pattern cost of the bin types is added.
+ * their bins: if at least one copy must be packed ('copies_min' > 0), a
+ * solution has at least one pattern, so the smallest pattern cost of the bin
+ * types is added.
  *
  * The algorithms which compute a bound on the cost of the bins (the bound of
  * the 'VariableSizedBinPacking' objective) use it to update the bound on the
@@ -430,10 +431,17 @@ Profit variable_sized_bin_packing_cutting_cost_bound(
         const Instance& instance,
         Profit bins_cost_bound)
 {
-    if (instance.number_of_items() == 0
-            || instance.number_of_bin_types() == 0) {
-        return bins_cost_bound;
+    bool has_mandatory_copies = false;
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        if (instance.item_type(item_type_id).copies_min > 0) {
+            has_mandatory_copies = true;
+            break;
+        }
     }
+    if (!has_mandatory_copies || instance.number_of_bin_types() == 0)
+        return bins_cost_bound;
     Profit pattern_cost_bound = instance.bin_type(0).pattern_cost;
     for (BinTypeId bin_type_id = 1;
             bin_type_id < instance.number_of_bin_types();

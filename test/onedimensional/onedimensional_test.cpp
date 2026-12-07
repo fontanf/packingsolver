@@ -717,6 +717,58 @@ TEST(OneDimensional, VariableSizedBinPackingCuttingCostPatterns)
     EXPECT_DOUBLE_EQ(output.cutting_cost_bound, 2 * 10 + 3);
 }
 
+Instance build_over_production_instance()
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_cost(bin_type_id, 1);
+    instance_builder.set_bin_type_pattern_cost(bin_type_id, 10);
+    instance_builder.set_bin_type_copies(bin_type_id, -1);
+    packingsolver::ItemTypeId item_type_a = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_a, 3);
+    instance_builder.set_item_type_copies_min(item_type_a, 2);
+    packingsolver::ItemTypeId item_type_b = instance_builder.add_item_type(6);
+    instance_builder.set_item_type_copies(item_type_b, 2);
+    return instance_builder.build();
+}
+
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostOverProduction)
+{
+    // Between 2 and 3 copies of an item type of length 4 and 2 copies of an
+    // item type of length 6, in bins of length 10: with 2 copies of the
+    // first item type, two bins {4, 6}, a single pattern; with 3 copies, a
+    // third bin would be needed.
+    const Instance instance = build_over_production_instance();
+
+    // The automatic selection runs the column generation.
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    const Output output = optimize(instance, parameters);
+    const Solution& solution = output.solution_pool.best();
+    ASSERT_TRUE(solution.feasible());
+    EXPECT_EQ(solution.number_of_bins(), 2);
+    EXPECT_EQ(solution.number_of_different_bins(), 1);
+    EXPECT_EQ(solution.item_copies(0), 2);
+    EXPECT_DOUBLE_EQ(solution.cutting_cost(), 2 + 10);
+    EXPECT_DOUBLE_EQ(output.cutting_cost_bound, 2 + 10);
+    EXPECT_TRUE(output.is_proven_optimal());
+}
+
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostOverProductionOtherObjective)
+{
+    // Over-production is only allowed for the
+    // 'VariableSizedBinPackingCuttingCost' objective (and the knapsack).
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPacking);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_cost(bin_type_id, 1);
+    packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_id, 3);
+    instance_builder.set_item_type_copies_min(item_type_id, 2);
+    EXPECT_THROW(instance_builder.build(), std::invalid_argument);
+}
+
 TEST(OneDimensional, GroupIdenticalBinsItemsOrder)
 {
     // Two bins with the same items in a different order: they are given the
