@@ -114,6 +114,8 @@ The cost of every bin type must be set explicitly: the default cost of a bin, it
 
 The cutting cost of a solution is given in the field ``CuttingCost`` of the output, and its number of patterns in the field ``NumberOfDifferentBins``.
 
+**Over-production.** An item type can have a minimum number of copies (``copies_min``) smaller than its number of copies (``copies``): between ``copies_min`` and ``copies`` copies are cut. Cutting a few more copies than needed often saves patterns. Only the column generation supports it.
+
 The solutions are found by the algorithms of the :code:`variable-sized-bin-packing` objective; the identical bins of their solutions are grouped into patterns.
 
 Open-dimension
