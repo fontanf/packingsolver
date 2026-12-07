@@ -83,6 +83,49 @@ BranchingSchemeMaximalSpaces::BranchingSchemeMaximalSpaces(
     for (const Block& block: blocks_[bin_type_id])
         block_weights.push_back(block.weight);
     invalid_blocks_.set_weights(block_weights);
+
+    // Upper bounds of the fitnesses of the blocks. The resource penalties
+    // only decrease the profit of a block if they are non-negative, the
+    // relative contact area and the loss factor are at most 1, and the
+    // fitness increases with the profit, with the relative contact area and
+    // with the loss factor if the exponents are non-negative. Thus, the
+    // fitness of a block is at most the fitness computed with the profit of
+    // its items and with a relative contact area and a loss factor of 1. A
+    // small margin covers the rounding errors of 'std::pow'.
+    bool non_negative_penalties = true;
+    for (ResourceId resource_id = 0;
+            resource_id < bin_type.number_of_resources();
+            ++resource_id) {
+        const Resource& resource = bin_type.resource(resource_id);
+        if (resource.penalize && resource.penalty < 0)
+            non_negative_penalties = false;
+    }
+    if (parameters_.profit_density_exponent >= 0
+            && parameters_.alpha >= 0
+            && parameters_.beta >= 0
+            && parameters_.alpha_2 >= 0
+            && parameters_.beta_2 >= 0
+            && non_negative_penalties) {
+        for (int configuration = 0; configuration < 2; ++configuration) {
+            double gamma = (configuration == 0)?
+                parameters_.gamma:
+                parameters_.gamma_2;
+            for (const Block& block: blocks_[bin_type_id]) {
+                double value = block.item_profit;
+                if (value <= 0) {
+                    guide_upper_bounds_[configuration].push_back(0.0);
+                    continue;
+                }
+                value = block.item_area * std::pow(
+                        value / block.item_area,
+                        parameters_.profit_density_exponent);
+                guide_upper_bounds_[configuration].push_back(
+                        (1 + 1e-9) * value * std::pow(
+                            (double)block.number_of_items,
+                            -gamma));
+            }
+        }
+    }
 }
 
 const std::vector<double>& BranchingSchemeMaximalSpaces::insertion_resource_consumption(
@@ -360,11 +403,19 @@ BranchingSchemeMaximalSpaces::Insertion BranchingSchemeMaximalSpaces::best_inser
             const EmptySpace& space = parent.empty_spaces[best_space.space_idx];
             SpaceContactInfo contact_info = compute_space_contact_info(
                     parent.placed_blocks, bin_type_id, space, delta);
+            // Set of parameters of the fitness (see
+            // 'compute_insertion_guide').
+            int configuration = ((double)parent.item_area / bin_rect_.area()
+                    < parameters_.configuration_switch_threshold)? 0: 1;
             for (ItemPos block_id: parent.valid_block_ids) {
                 const Block& block = blocks_[bin_type_id][block_id];
                 if (block.rect.x > space.rect.x
                         || block.rect.y > space.rect.y)
                     continue;
+                if (!guide_upper_bounds_[configuration].empty()
+                        && guide_upper_bounds_[configuration][block_id] <= best_score) {
+                    continue;
+                }
                 // Weight and resource capacity are already guaranteed by
                 // 'valid_block_ids' - see the matching comment in
                 // 'insertions'.
@@ -453,43 +504,65 @@ double BranchingSchemeMaximalSpaces::compute_relative_contact_area(
     Length block_yl = bl_corner.y;
     Length block_yh = bl_corner.y + block.rect.y;
 
+    // The contacts of an edge are counted at most once: with the tolerance,
+    // a wall and a neighbor, or two neighbors, may both be in contact with
+    // the same part of the edge. If the edge is in contact with a wall, it is
+    // in contact over its whole length; otherwise, the contact of the edge is
+    // the sum of the contacts with its neighbors, at most its length. Thus,
+    // the relative contact area is at most 1.
     Length contact = 0;
 
     // XL edge (block's -x edge)
-    if (info.xl_wall && std::abs(block_xl - info.space_xs) <= btol_x)
+    if (info.xl_wall && std::abs(block_xl - info.space_xs) <= btol_x) {
         contact += block.rect.y;
-    for (const SpaceContactInfo::Neighbor& nb: info.xl_neighbors) {
-        if (std::abs(block_xl - nb.orthogonal_pos) > btol_x)
-            continue;
-        Length ov = std::max((Length)0, std::min(rel_y + block.rect.y, nb.hi1) - std::max(rel_y, nb.lo1));
-        contact += ov;
+    } else {
+        Length edge_contact = 0;
+        for (const SpaceContactInfo::Neighbor& nb: info.xl_neighbors) {
+            if (std::abs(block_xl - nb.orthogonal_pos) > btol_x)
+                continue;
+            Length ov = std::max((Length)0, std::min(rel_y + block.rect.y, nb.hi1) - std::max(rel_y, nb.lo1));
+            edge_contact += ov;
+        }
+        contact += (std::min)(edge_contact, block.rect.y);
     }
     // XH edge (block's +x edge)
-    if (info.xh_wall && std::abs(block_xh - (info.space_xs + info.space_bx)) <= btol_x)
+    if (info.xh_wall && std::abs(block_xh - (info.space_xs + info.space_bx)) <= btol_x) {
         contact += block.rect.y;
-    for (const SpaceContactInfo::Neighbor& nb: info.xh_neighbors) {
-        if (std::abs(block_xh - nb.orthogonal_pos) > btol_x)
-            continue;
-        Length ov = std::max((Length)0, std::min(rel_y + block.rect.y, nb.hi1) - std::max(rel_y, nb.lo1));
-        contact += ov;
+    } else {
+        Length edge_contact = 0;
+        for (const SpaceContactInfo::Neighbor& nb: info.xh_neighbors) {
+            if (std::abs(block_xh - nb.orthogonal_pos) > btol_x)
+                continue;
+            Length ov = std::max((Length)0, std::min(rel_y + block.rect.y, nb.hi1) - std::max(rel_y, nb.lo1));
+            edge_contact += ov;
+        }
+        contact += (std::min)(edge_contact, block.rect.y);
     }
     // YL edge (block's -y edge)
-    if (info.yl_wall && std::abs(block_yl - info.space_ys) <= btol_y)
+    if (info.yl_wall && std::abs(block_yl - info.space_ys) <= btol_y) {
         contact += block.rect.x;
-    for (const SpaceContactInfo::Neighbor& nb: info.yl_neighbors) {
-        if (std::abs(block_yl - nb.orthogonal_pos) > btol_y)
-            continue;
-        Length ov = std::max((Length)0, std::min(rel_x + block.rect.x, nb.hi1) - std::max(rel_x, nb.lo1));
-        contact += ov;
+    } else {
+        Length edge_contact = 0;
+        for (const SpaceContactInfo::Neighbor& nb: info.yl_neighbors) {
+            if (std::abs(block_yl - nb.orthogonal_pos) > btol_y)
+                continue;
+            Length ov = std::max((Length)0, std::min(rel_x + block.rect.x, nb.hi1) - std::max(rel_x, nb.lo1));
+            edge_contact += ov;
+        }
+        contact += (std::min)(edge_contact, block.rect.x);
     }
     // YH edge (block's +y edge)
-    if (info.yh_wall && std::abs(block_yh - (info.space_ys + info.space_by)) <= btol_y)
+    if (info.yh_wall && std::abs(block_yh - (info.space_ys + info.space_by)) <= btol_y) {
         contact += block.rect.x;
-    for (const SpaceContactInfo::Neighbor& nb: info.yh_neighbors) {
-        if (std::abs(block_yh - nb.orthogonal_pos) > btol_y)
-            continue;
-        Length ov = std::max((Length)0, std::min(rel_x + block.rect.x, nb.hi1) - std::max(rel_x, nb.lo1));
-        contact += ov;
+    } else {
+        Length edge_contact = 0;
+        for (const SpaceContactInfo::Neighbor& nb: info.yh_neighbors) {
+            if (std::abs(block_yh - nb.orthogonal_pos) > btol_y)
+                continue;
+            Length ov = std::max((Length)0, std::min(rel_x + block.rect.x, nb.hi1) - std::max(rel_x, nb.lo1));
+            edge_contact += ov;
+        }
+        contact += (std::min)(edge_contact, block.rect.x);
     }
 
     double block_perimeter = 2.0 * (block.rect.x + block.rect.y);
