@@ -8,6 +8,7 @@
 #include "rectangleguillotine/sequential_strips_onedimensional.hpp"
 #include "rectangleguillotine/tree_search_hypergraph_infinite_copies.hpp"
 #include "rectangleguillotine/tree_search_hypergraph.hpp"
+#include "rectangleguillotine/block_generation.hpp"
 #include "rectangleguillotine/benders_decomposition.hpp"
 #include "rectangle/dual_feasible_functions.hpp"
 #include "packingsolver/rectangle/instance_builder.hpp"
@@ -419,6 +420,37 @@ void optimize_tree_search_hypergraph(
     tree_search_hypergraph(instance, tsh_parameters);
 }
 
+void optimize_block_generation(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    BlockGenerationParameters bg_parameters;
+    bg_parameters.verbosity_level = 0;
+    bg_parameters.timer = parameters.timer;
+    bg_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    // More blocks than for the tree search with maximal spaces: the
+    // generation stops at the first block which reaches the knapsack goal,
+    // and its work is limited by its number of combinations.
+    bg_parameters.maximum_number_of_blocks = 100000;
+    bg_parameters.stop_at_knapsack_goal = true;
+    if (parameters.optimization_mode != OptimizationMode::Anytime
+            && parameters.optimization_mode != OptimizationMode::Exact
+            && parameters.not_anytime_block_generation_number_of_combinations_per_item >= 0) {
+        bg_parameters.maximum_number_of_combinations
+            = parameters.not_anytime_block_generation_number_of_combinations_per_item
+            * instance.number_of_items();
+    }
+    bg_parameters.new_solution_callback = [&algorithm_formatter](
+            const rectangleguillotine::Output& ps_output)
+    {
+        algorithm_formatter.update_solution(
+                ps_output.solution_pool.best(),
+                ps_output.solution_pool.best_label());
+    };
+    block_generation(instance, bg_parameters);
+}
+
 void optimize_column_generation_strips(
         const Instance& instance,
         const OptimizeParameters& parameters,
@@ -520,8 +552,8 @@ void optimize_sequential_value_correction(
     // In anytime mode, the effort of each algorithm of the subproblems is
     // multiplied by a growth factor, which doubles each time correcting the
     // profits can't improve the solution anymore: the queue sizes of the tree
-    // searches start at 1, and the efforts of the tree search hypergraph
-    // algorithms at their not-anytime values.
+    // searches start at 1, and the efforts of the tree search hypergraph and
+    // block generation algorithms at their not-anytime values.
     Counter growth_factor = 1;
     NodeId queue_size = 1;
     NodeId queue_size_ms = 1;
@@ -529,6 +561,8 @@ void optimize_sequential_value_correction(
         = parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item;
     Counter tree_search_hypergraph_infinite_copies_maximum_array_size
         = parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size;
+    Counter block_generation_number_of_combinations_per_item
+        = parameters.not_anytime_block_generation_number_of_combinations_per_item;
     if (!anytime) {
         queue_size = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size;
         queue_size_ms = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size;
@@ -539,7 +573,8 @@ void optimize_sequential_value_correction(
         &queue_size,
         &queue_size_ms,
         &tree_search_hypergraph_number_of_operations_per_item,
-        &tree_search_hypergraph_infinite_copies_maximum_array_size](const Instance& kp_instance)
+        &tree_search_hypergraph_infinite_copies_maximum_array_size,
+        &block_generation_number_of_combinations_per_item](const Instance& kp_instance)
         {
             OptimizeParameters kp_parameters;
             kp_parameters.verbosity_level = 0;
@@ -556,6 +591,8 @@ void optimize_sequential_value_correction(
                 = tree_search_hypergraph_number_of_operations_per_item;
             kp_parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size
                 = tree_search_hypergraph_infinite_copies_maximum_array_size;
+            kp_parameters.not_anytime_block_generation_number_of_combinations_per_item
+                = block_generation_number_of_combinations_per_item;
             auto kp_output = optimize(kp_instance, kp_parameters);
             return kp_output;
         };
@@ -580,7 +617,8 @@ void optimize_sequential_value_correction(
             &queue_size,
             &queue_size_ms,
             &tree_search_hypergraph_number_of_operations_per_item,
-            &tree_search_hypergraph_infinite_copies_maximum_array_size]()
+            &tree_search_hypergraph_infinite_copies_maximum_array_size,
+            &block_generation_number_of_combinations_per_item]()
             {
                 growth_factor = std::max(
                         growth_factor + 1,
@@ -596,6 +634,11 @@ void optimize_sequential_value_correction(
                 if (parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size >= 0) {
                     tree_search_hypergraph_infinite_copies_maximum_array_size
                         = parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size
+                        * growth_factor;
+                }
+                if (parameters.not_anytime_block_generation_number_of_combinations_per_item >= 0) {
+                    block_generation_number_of_combinations_per_item
+                        = parameters.not_anytime_block_generation_number_of_combinations_per_item
                         * growth_factor;
                 }
                 return true;
@@ -707,6 +750,8 @@ void optimize_column_generation(
             kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
             kp_parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
                 = parameters.column_generation_subproblem_tree_search_hypergraph_number_of_operations_per_item;
+            kp_parameters.not_anytime_block_generation_number_of_combinations_per_item
+                = parameters.column_generation_subproblem_block_generation_number_of_combinations_per_item;
             kp_parameters.tree_search_hypergraph_maximum_number_of_states
                 = parameters.tree_search_hypergraph_maximum_number_of_states;
             // 'PricingType::Dual' calls are rare and exist to prove a bound:
@@ -940,6 +985,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     bool use_sequential_strips_onedimensional = parameters.use_sequential_strips_onedimensional;
     bool use_tree_search_hypergraph_infinite_copies = parameters.use_tree_search_hypergraph_infinite_copies;
     bool use_tree_search_hypergraph = parameters.use_tree_search_hypergraph;
+    bool use_block_generation = parameters.use_block_generation;
     bool use_sequential_value_correction = parameters.use_sequential_value_correction;
     bool use_dichotomic_search = parameters.use_dichotomic_search;
     bool use_column_generation = parameters.use_column_generation;
@@ -956,6 +1002,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                 && !use_column_generation_strips
                 && !use_tree_search_hypergraph_infinite_copies
                 && !use_tree_search_hypergraph
+                && !use_block_generation
                 && !use_benders_decomposition) {
             // Knapsack with "high" numbers of copies (e.g. the subproblems of
             // the sequential value correction and of the column generation
@@ -1029,16 +1076,30 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
             } else {
                 use_tree_search = true;
             }
-            // For the 'Knapsack' objective, the 'tree_search_hypergraph'
-            // algorithm finds and proves the optimal solutions quickly when
-            // few patterns have a profit close to the bound; otherwise, it
-            // improves the bound while the other algorithms find good
-            // solutions. In 'Exact' mode, it proves the optimality (or the
-            // infeasibility) of the solutions, while the other algorithms
-            // find good solutions quickly, from which it starts.
+            // For the 'Knapsack' objective, except in 'Exact' mode, the
+            // 'block_generation' algorithm generates the blocks of the tree
+            // search with maximal spaces with the profits of the instance: the
+            // dense patterns of the item types of high profit, which the tree
+            // searches miss when they are combinations of many item types,
+            // come first. It is fast, and often finds the optimal solution of
+            // the instances with few items in the bin (e.g. the pricing
+            // problems of the column generation).
+            // The 'tree_search_hypergraph' algorithm finds and proves the
+            // optimal solutions quickly when few patterns have a profit close
+            // to the bound; otherwise, it improves the bound while the other
+            // algorithms find good solutions. In 'Exact' mode, it proves the
+            // optimality (or the infeasibility) of the solutions, while the
+            // other algorithms find good solutions quickly, from which it
+            // starts.
             // For the 'Feasibility' objective (e.g. the subproblems of a
-            // Benders decomposition), a single search finds a pattern with
-            // all the items or proves that there is none.
+            // Benders decomposition), a single search of the
+            // 'tree_search_hypergraph' algorithm finds a pattern with all the
+            // items or proves that there is none.
+            if (instance.objective() == Objective::Knapsack
+                    && parameters.optimization_mode != OptimizationMode::Exact
+                    && tree_search_maximal_spaces_supported(instance)) {
+                use_block_generation = true;
+            }
             if (tree_search_hypergraph_supported(instance)
                     && tree_search_hypergraph_number_of_states(instance)
                     <= parameters.tree_search_hypergraph_maximum_number_of_states) {
@@ -1313,6 +1374,19 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         auto context = task_context();
         tasks.push_back([&exception_ptr, &instance, context]() {
             wrapper<decltype(&optimize_tree_search_hypergraph), optimize_tree_search_hypergraph>(
+                    exception_ptr,
+                    instance,
+                    *context.first,
+                    *context.second);
+        });
+    }
+    // Block generation.
+    if (use_block_generation) {
+        exception_ptr_list.push_front(std::exception_ptr());
+        std::exception_ptr& exception_ptr = exception_ptr_list.front();
+        auto context = task_context();
+        tasks.push_back([&exception_ptr, &instance, context]() {
+            wrapper<decltype(&optimize_block_generation), optimize_block_generation>(
                     exception_ptr,
                     instance,
                     *context.first,

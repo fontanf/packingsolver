@@ -107,6 +107,22 @@ See :doc:`the detailed description <rectangleguillotine/tree_search_hypergraph>`
 
    rectangleguillotine/tree_search_hypergraph
 
+Block generation
+----------------
+
+This algorithm solves the :code:`knapsack` objective with a single bin.
+
+It generates unlimited-staged guillotine patterns.
+
+It generates the blocks of the tree search with maximal spaces, with the profits of the instance, by decreasing profit per unit of area, until a block reaches the knapsack goal: the best block is the solution.
+
+See :doc:`the detailed description <rectangleguillotine/block_generation>`.
+
+.. toctree::
+   :hidden:
+
+   rectangleguillotine/block_generation
+
 Tree search hypergraph with infinite copies
 -------------------------------------------
 

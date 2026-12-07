@@ -1,6 +1,6 @@
 #include "packingsolver/rectangleguillotine/instance_builder.hpp"
 #include "rectangleguillotine/tree_search_maximal_spaces.hpp"
-#include "rectangleguillotine/block.hpp"
+#include "rectangleguillotine/block_generation.hpp"
 #include "packingsolver/rectangleguillotine/reduction.hpp"
 #include "packingsolver/rectangleguillotine/solution_builder.hpp"
 
@@ -15,6 +15,15 @@
 using namespace packingsolver;
 using namespace packingsolver::rectangleguillotine;
 namespace fs = boost::filesystem;
+
+/** Generate the blocks of 'instance' as 'Instance::get_blocks' does. */
+std::vector<std::vector<Block>> generate_blocks(const Instance& instance)
+{
+    BlockGenerationParameters block_generation_parameters;
+    block_generation_parameters.verbosity_level = 0;
+    block_generation_parameters.report_solutions = false;
+    return block_generation(instance, block_generation_parameters).blocks;
+}
 
 struct RectangleGuillotineTreeSearchMaximalSpacesTestParams
 {
@@ -225,7 +234,7 @@ TEST(RectangleGuillotineTreeSearchMaximalSpaces, InstanceCacheBlocksSubInstance)
     Instance instance = build_instance_with_blocks();
 
     // Sub-instance with the same item types in reverse order: the blocks are
-    // the ones 'compute_blocks' would compute.
+    // the ones 'block_generation' would compute.
     InstanceBuilder sub_instance_builder;
     sub_instance_builder.set_objective(Objective::Knapsack);
     sub_instance_builder.set_parameters(instance.parameters());
@@ -240,7 +249,7 @@ TEST(RectangleGuillotineTreeSearchMaximalSpaces, InstanceCacheBlocksSubInstance)
     check_cached_blocks(sub_instance);
     EXPECT_EQ(
             block_keys((*computed_blocks(sub_instance))[0]),
-            block_keys(compute_blocks(sub_instance)[0]));
+            block_keys(generate_blocks(sub_instance)[0]));
 }
 
 TEST(RectangleGuillotineTreeSearchMaximalSpaces, InstanceCacheBlocksProfitsAndCopies)
@@ -401,7 +410,7 @@ TEST(RectangleGuillotineTreeSearchMaximalSpaces, ToSolutionSpacePrunedByResource
     instance_builder.add_resource_consumption(bin_type_id, resource_id, item_type_id_1, {1.0});
     Instance instance = instance_builder.build();
 
-    std::vector<std::vector<Block>> blocks = compute_blocks(instance);
+    std::vector<std::vector<Block>> blocks = generate_blocks(instance);
     auto simple_block_id = [&blocks, &instance](ItemTypeId item_type_id)
     {
         for (ItemPos block_id = 0; block_id < (ItemPos)blocks[0].size(); ++block_id) {
@@ -467,7 +476,7 @@ TEST(RectangleGuillotineTreeSearchMaximalSpaces, FlippedFirstCut)
     instance_builder.add_item_type(88, 3, true);
     Instance instance = instance_builder.build();
 
-    std::vector<std::vector<Block>> all_blocks = compute_blocks(instance);
+    std::vector<std::vector<Block>> all_blocks = generate_blocks(instance);
     std::vector<std::vector<Block>> blocks(1);
     for (const Block& block: all_blocks[0])
         if (block.is_simple)
@@ -503,7 +512,7 @@ TEST(RectangleGuillotineTreeSearchMaximalSpaces, CopyDependentResourceConsumptio
     instance_builder.add_resource_consumption(bin_type_id, resource_id, item_type_id_1, {1.0, 0.0});
     Instance instance = instance_builder.build();
 
-    std::vector<std::vector<Block>> blocks = compute_blocks(instance);
+    std::vector<std::vector<Block>> blocks = generate_blocks(instance);
     ItemPos block_id = -1;
     for (ItemPos candidate_block_id = 0;
             candidate_block_id < (ItemPos)blocks[0].size();
@@ -548,7 +557,7 @@ TEST(RectangleGuillotineTreeSearchMaximalSpaces, InsertionOrderProfitDensity)
     instance_builder.set_item_type_profit(item_type_id_2, 20);
     Instance instance = instance_builder.build();
 
-    std::vector<std::vector<Block>> all_blocks = compute_blocks(instance);
+    std::vector<std::vector<Block>> all_blocks = generate_blocks(instance);
     std::vector<std::vector<Block>> blocks(1);
     for (const Block& block: all_blocks[0])
         if (block.is_simple)
@@ -589,7 +598,7 @@ TEST(RectangleGuillotineTreeSearchMaximalSpaces, InsertionOrderLossFactor)
     instance_builder.set_item_type_profit(item_type_id_2, 50);
     Instance instance = instance_builder.build();
 
-    std::vector<std::vector<Block>> all_blocks = compute_blocks(instance);
+    std::vector<std::vector<Block>> all_blocks = generate_blocks(instance);
     std::vector<std::vector<Block>> blocks(1);
     for (const Block& block: all_blocks[0])
         if (block.is_simple)
@@ -627,7 +636,7 @@ TEST(RectangleGuillotineBranchingSchemeMaximalSpaces, NodeHashFollowsItemNumberO
         instance_builder.set_item_type_copies(instance_builder.add_item_type(rectangle.first, rectangle.second), 2);
     Instance instance = instance_builder.build();
 
-    std::vector<std::vector<Block>> blocks = compute_blocks(instance);
+    std::vector<std::vector<Block>> blocks = generate_blocks(instance);
     BranchingSchemeMaximalSpaces branching_scheme(instance, blocks, {});
     packingsolver::check_item_copies_hashes(
             branching_scheme.root(),

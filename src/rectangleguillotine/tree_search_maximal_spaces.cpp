@@ -832,228 +832,15 @@ Solution BranchingSchemeMaximalSpaces::node_to_solution(
         const Node& packed_node) const
 {
     BinTypeId bin_type_id = instance_.bin_type_id(0);
-    const BinType& bin_type = instance_.bin_type(bin_type_id);
 
     // All placed blocks share the same cut_orientation (inherited from first placement).
     CutOrientation fco = packed_node.placed_blocks.empty()?
         CutOrientation::Vertical:
         packed_node.placed_blocks[0].cut_orientation;
 
-    // Local cut-tree node used to build the tree in memory before feeding it
-    // to SolutionBuilder via DFS.
-    struct CutNode {
-        Depth depth = 0;
-        Length l = 0, r = 0, b = 0, t = 0;
-        // -1 = waste/empty, >= 0 = item leaf
-        ItemTypeId item_type_id = -1;
-        std::vector<ItemPos> children;
-    };
-    std::vector<CutNode> cut_nodes;
+    BlockCutTree cut_tree(instance_, bin_type_id, blocks_[bin_type_id], fco);
 
-    // Root covers the bin without its hard trims, like the depth-0 node of
-    // SolutionBuilder::add_bin.
-    {
-        CutNode root;
-        root.depth = 0;
-        root.l = (bin_type.left_trim_type == TrimType::Hard)? bin_type.left_trim: 0;
-        root.r = bin_type.rect.w - ((bin_type.right_trim_type == TrimType::Hard)? bin_type.right_trim: 0);
-        root.b = (bin_type.bottom_trim_type == TrimType::Hard)? bin_type.bottom_trim: 0;
-        root.t = bin_type.rect.h - ((bin_type.top_trim_type == TrimType::Hard)? bin_type.top_trim: 0);
-        cut_nodes.push_back(root);
-    }
-
-    // place_simple_block: emit cut nodes for a cx×cy grid of one item type.
-    // (bx0, by0): absolute bin coordinates of the block's BL corner.
-    std::function<void(ItemPos, const Block&, Depth, Length, Length)> place_simple_block;
-    place_simple_block = [&](
-            ItemPos parent_idx,
-            const Block& block,
-            Depth d_parent,
-            Length bx0, Length by0)
-    {
-        const ItemType& item_type = instance_.item_type(block.item_type_id);
-        Length bw = item_type.width(block.rotate);
-        Length bh = item_type.height(block.rotate);
-        ItemPos cx = (bw > 0) ? (block.rect.w + cut_thickness_) / (bw + cut_thickness_) : 1;
-        ItemPos cy = (bh > 0) ? (block.rect.h + cut_thickness_) / (bh + cut_thickness_) : 1;
-
-        if (cx == 1 && cy == 1) {
-            cut_nodes[parent_idx].item_type_id = block.item_type_id;
-            return;
-        }
-
-        bool required_vertical = cut_is_vertical(d_parent, fco);
-
-        if (cx == 1) {
-            // Only horizontal cuts; inject wrapper if parity requires vertical.
-            if (required_vertical) {
-                ItemPos wrap_idx = (ItemPos)cut_nodes.size();
-                { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+bw; cn.b=by0; cn.t=by0+block.rect.h; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back(wrap_idx);
-                place_simple_block(wrap_idx, block, d_parent+1, bx0, by0);
-                return;
-            }
-            for (ItemPos ccy = 0; ccy < cy; ++ccy) {
-                Length cell_b = by0 + ccy * (bh + cut_thickness_);
-                ItemPos child_idx = (ItemPos)cut_nodes.size();
-                { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+bw; cn.b=cell_b; cn.t=cell_b+bh; cn.item_type_id=block.item_type_id; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back(child_idx);
-            }
-            return;
-        }
-
-        if (cy == 1) {
-            // Only vertical cuts; inject wrapper if parity requires horizontal.
-            if (!required_vertical) {
-                ItemPos wrap_idx = (ItemPos)cut_nodes.size();
-                { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+block.rect.w; cn.b=by0; cn.t=by0+bh; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back(wrap_idx);
-                place_simple_block(wrap_idx, block, d_parent+1, bx0, by0);
-                return;
-            }
-            for (ItemPos ccx = 0; ccx < cx; ++ccx) {
-                Length cell_l = bx0 + ccx * (bw + cut_thickness_);
-                ItemPos child_idx = (ItemPos)cut_nodes.size();
-                { CutNode cn; cn.depth=d_parent+1; cn.l=cell_l; cn.r=cell_l+bw; cn.b=by0; cn.t=by0+bh; cn.item_type_id=block.item_type_id; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back(child_idx);
-            }
-            return;
-        }
-
-        // Both cx > 1 and cy > 1: outer cut matches required_vertical.
-        if (required_vertical) {
-            for (ItemPos ccx = 0; ccx < cx; ++ccx) {
-                Length col_l = bx0 + ccx * (bw + cut_thickness_);
-                ItemPos col_idx = (ItemPos)cut_nodes.size();
-                { CutNode cn; cn.depth=d_parent+1; cn.l=col_l; cn.r=col_l+bw; cn.b=by0; cn.t=by0+block.rect.h; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back(col_idx);
-                for (ItemPos ccy = 0; ccy < cy; ++ccy) {
-                    Length cell_b = by0 + ccy * (bh + cut_thickness_);
-                    ItemPos cell_idx = (ItemPos)cut_nodes.size();
-                    { CutNode cn; cn.depth=d_parent+2; cn.l=col_l; cn.r=col_l+bw; cn.b=cell_b; cn.t=cell_b+bh; cn.item_type_id=block.item_type_id; cut_nodes.push_back(cn); }
-                    cut_nodes[col_idx].children.push_back(cell_idx);
-                }
-            }
-        } else {
-            for (ItemPos ccy = 0; ccy < cy; ++ccy) {
-                Length row_b = by0 + ccy * (bh + cut_thickness_);
-                ItemPos row_idx = (ItemPos)cut_nodes.size();
-                { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+block.rect.w; cn.b=row_b; cn.t=row_b+bh; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back(row_idx);
-                for (ItemPos ccx = 0; ccx < cx; ++ccx) {
-                    Length cell_l = bx0 + ccx * (bw + cut_thickness_);
-                    ItemPos cell_idx = (ItemPos)cut_nodes.size();
-                    { CutNode cn; cn.depth=d_parent+2; cn.l=cell_l; cn.r=cell_l+bw; cn.b=row_b; cn.t=row_b+bh; cn.item_type_id=block.item_type_id; cut_nodes.push_back(cn); }
-                    cut_nodes[row_idx].children.push_back(cell_idx);
-                }
-            }
-        }
-    };
-
-    // place_block: recursively expand a block into cut_nodes.
-    // avail_w/avail_h is the region assigned to this block at parent_idx;
-    // block.rect.w/h is the block's actual footprint (avail >= rect).
-    std::function<void(ItemPos, ItemPos, Depth, Length, Length, Length, Length)> place_block;
-    place_block = [&](
-            ItemPos parent_idx,
-            ItemPos block_id,
-            Depth d_parent,
-            Length bx0, Length by0,
-            Length avail_w, Length avail_h)
-    {
-        const Block& block = blocks_[bin_type_id][block_id];
-
-        // Excess width: emit a vertical cut, block on the left, waste on the right.
-        // The cut is needed even when the gap does not exceed cut_thickness,
-        // but then no waste node is created (the cut consumes the whole gap).
-        if (avail_w > block.rect.w) {
-            bool required_vertical = cut_is_vertical(d_parent, fco);
-            if (!required_vertical) {
-                ItemPos wrap_idx = (ItemPos)cut_nodes.size();
-                { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+avail_w; cn.b=by0; cn.t=by0+avail_h; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back(wrap_idx);
-                place_block(wrap_idx, block_id, d_parent+1, bx0, by0, avail_w, avail_h);
-                return;
-            }
-            ItemPos left_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+block.rect.w; cn.b=by0; cn.t=by0+avail_h; cut_nodes.push_back(cn); }
-            cut_nodes[parent_idx].children.push_back(left_idx);
-            if (avail_w > block.rect.w + cut_thickness_) {
-                { CutNode cn; cn.depth=d_parent+1; cn.l=bx0+block.rect.w; cn.r=bx0+avail_w; cn.b=by0; cn.t=by0+avail_h; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back((ItemPos)cut_nodes.size() - 1);
-            }
-            place_block(left_idx, block_id, d_parent+1, bx0, by0, block.rect.w, avail_h);
-            return;
-        }
-
-        // Excess height: emit a horizontal cut, block below, waste above.
-        // The cut is needed even when the gap does not exceed cut_thickness,
-        // but then no waste node is created (the cut consumes the whole gap).
-        if (avail_h > block.rect.h) {
-            bool required_vertical = cut_is_vertical(d_parent, fco);
-            if (required_vertical) {
-                ItemPos wrap_idx = (ItemPos)cut_nodes.size();
-                { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+avail_w; cn.b=by0; cn.t=by0+avail_h; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back(wrap_idx);
-                place_block(wrap_idx, block_id, d_parent+1, bx0, by0, avail_w, avail_h);
-                return;
-            }
-            ItemPos bottom_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+avail_w; cn.b=by0; cn.t=by0+block.rect.h; cut_nodes.push_back(cn); }
-            cut_nodes[parent_idx].children.push_back(bottom_idx);
-            if (avail_h > block.rect.h + cut_thickness_) {
-                { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+avail_w; cn.b=by0+block.rect.h; cn.t=by0+avail_h; cut_nodes.push_back(cn); }
-                cut_nodes[parent_idx].children.push_back((ItemPos)cut_nodes.size() - 1);
-            }
-            place_block(bottom_idx, block_id, d_parent+1, bx0, by0, avail_w, block.rect.h);
-            return;
-        }
-
-        // No excess: avail == rect.
-        if (block.is_simple) {
-            place_simple_block(parent_idx, block, d_parent, bx0, by0);
-            return;
-        }
-
-        // Combined block: split into child_1 and child_2.
-        const Block& child_1 = blocks_[bin_type_id][block.child_1_id];
-        const Block& child_2 = blocks_[bin_type_id][block.child_2_id];
-        bool required_vertical = cut_is_vertical(d_parent, fco);
-
-        if (block.cut_is_vertical != required_vertical) {
-            ItemPos wrap_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+block.rect.w; cn.b=by0; cn.t=by0+block.rect.h; cut_nodes.push_back(cn); }
-            cut_nodes[parent_idx].children.push_back(wrap_idx);
-            place_block(wrap_idx, block_id, d_parent+1, bx0, by0, block.rect.w, block.rect.h);
-            return;
-        }
-
-        if (block.cut_is_vertical) {
-            Length cut_x = bx0 + child_1.rect.w;
-            Length right_x = cut_x + cut_thickness_;
-            ItemPos left_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=cut_x; cn.b=by0; cn.t=by0+block.rect.h; cut_nodes.push_back(cn); }
-            cut_nodes[parent_idx].children.push_back(left_idx);
-            ItemPos right_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d_parent+1; cn.l=right_x; cn.r=bx0+block.rect.w; cn.b=by0; cn.t=by0+block.rect.h; cut_nodes.push_back(cn); }
-            cut_nodes[parent_idx].children.push_back(right_idx);
-            place_block(left_idx,  block.child_1_id, d_parent+1, bx0,     by0, child_1.rect.w, block.rect.h);
-            place_block(right_idx, block.child_2_id, d_parent+1, right_x, by0, child_2.rect.w, block.rect.h);
-        } else {
-            Length cut_y = by0 + child_1.rect.h;
-            Length top_y = cut_y + cut_thickness_;
-            ItemPos bottom_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+block.rect.w; cn.b=by0;   cn.t=cut_y;              cut_nodes.push_back(cn); }
-            cut_nodes[parent_idx].children.push_back(bottom_idx);
-            ItemPos top_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d_parent+1; cn.l=bx0; cn.r=bx0+block.rect.w; cn.b=top_y; cn.t=by0+block.rect.h;  cut_nodes.push_back(cn); }
-            cut_nodes[parent_idx].children.push_back(top_idx);
-            place_block(bottom_idx, block.child_1_id, d_parent+1, bx0, by0,   block.rect.w, child_1.rect.h);
-            place_block(top_idx,    block.child_2_id, d_parent+1, bx0, top_y, block.rect.w, child_2.rect.h);
-        }
-    };
-
-    // Track each URS with the index of its CutNode.
+    // Track each URS with the index of its cut tree node.
     struct UrsEntry {
         EmptySpace space;
         ItemPos node_idx;
@@ -1070,8 +857,7 @@ Solution BranchingSchemeMaximalSpaces::node_to_solution(
         urs_list.push_back({root_space, 0});
     }
 
-    // Replay each placed block in placement order and build the cut tree in
-    // cut_nodes.
+    // Replay each placed block in placement order and build the cut tree.
     for (const Node::PlacedBlock& pb: packed_node.placed_blocks) {
         // Select the URS of the block: the one whose bottom-left corner is
         // the one of the block, since the URSs don't overlap. Selecting it
@@ -1107,146 +893,68 @@ Solution BranchingSchemeMaximalSpaces::node_to_solution(
         // Flipped first cut: wrap the URS in a node covering it, one depth
         // deeper.
         if (pb.flip_first_cut) {
-            ItemPos wrap_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d+1; cn.l=urs.xs(); cn.r=urs.xe(); cn.b=urs.ys(); cn.t=urs.ye(); cut_nodes.push_back(cn); }
-            cut_nodes[urs_node_idx].children.push_back(wrap_idx);
-            urs_node_idx = wrap_idx;
+            urs_node_idx = cut_tree.add_node(urs_node_idx, urs.xs(), urs.xe(), urs.ys(), urs.ye());
             d++;
         }
         bool vertical_first = cut_is_vertical(d, co);
 
         std::vector<UrsEntry> new_urs;
         ItemPos block_area_idx = -1;
-
         if (vertical_first) {
             // depth d+1: vertical strip covering block column
-            ItemPos strip_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d+1; cn.l=urs.xs(); cn.r=urs.xs()+w_b; cn.b=urs.ys(); cn.t=urs.ye(); cut_nodes.push_back(cn); }
-            cut_nodes[urs_node_idx].children.push_back(strip_idx);
+            ItemPos strip_idx = cut_tree.add_node(urs_node_idx, urs.xs(), urs.xs() + w_b, urs.ys(), urs.ye());
 
             // depth d+1: right URS
             if (urs.xe() > urs.xs() + w_b + cut_thickness_) {
-                ItemPos right_idx = (ItemPos)cut_nodes.size();
                 Length rl = urs.xs() + w_b + cut_thickness_;
-                { CutNode cn; cn.depth=d+1; cn.l=rl; cn.r=urs.xe(); cn.b=urs.ys(); cn.t=urs.ye(); cut_nodes.push_back(cn); }
-                cut_nodes[urs_node_idx].children.push_back(right_idx);
+                ItemPos right_idx = cut_tree.add_node(urs_node_idx, rl, urs.xe(), urs.ys(), urs.ye());
                 EmptySpace rs; rs.bl_corner={rl, urs.ys()}; rs.width=urs.xe()-rl; rs.height=urs.height; rs.depth=d+1; rs.cut_orientation=co;
                 new_urs.push_back({rs, right_idx});
             }
 
             // depth d+2: block area
-            block_area_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d+2; cn.l=urs.xs(); cn.r=urs.xs()+w_b; cn.b=urs.ys(); cn.t=urs.ys()+h_b; cut_nodes.push_back(cn); }
-            cut_nodes[strip_idx].children.push_back(block_area_idx);
+            block_area_idx = cut_tree.add_node(strip_idx, urs.xs(), urs.xs() + w_b, urs.ys(), urs.ys() + h_b);
 
             // depth d+2: above URS
             if (urs.ye() > urs.ys() + h_b + cut_thickness_) {
-                ItemPos above_idx = (ItemPos)cut_nodes.size();
                 Length ab = urs.ys() + h_b + cut_thickness_;
-                { CutNode cn; cn.depth=d+2; cn.l=urs.xs(); cn.r=urs.xs()+w_b; cn.b=ab; cn.t=urs.ye(); cut_nodes.push_back(cn); }
-                cut_nodes[strip_idx].children.push_back(above_idx);
+                ItemPos above_idx = cut_tree.add_node(strip_idx, urs.xs(), urs.xs() + w_b, ab, urs.ye());
                 EmptySpace as; as.bl_corner={urs.xs(), ab}; as.width=w_b; as.height=urs.ye()-ab; as.depth=d+2; as.cut_orientation=co;
                 new_urs.push_back({as, above_idx});
             }
         } else {
             // depth d+1: horizontal slab covering block row
-            ItemPos slab_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d+1; cn.l=urs.xs(); cn.r=urs.xe(); cn.b=urs.ys(); cn.t=urs.ys()+h_b; cut_nodes.push_back(cn); }
-            cut_nodes[urs_node_idx].children.push_back(slab_idx);
+            ItemPos slab_idx = cut_tree.add_node(urs_node_idx, urs.xs(), urs.xe(), urs.ys(), urs.ys() + h_b);
 
             // depth d+1: above URS
             if (urs.ye() > urs.ys() + h_b + cut_thickness_) {
-                ItemPos above_idx = (ItemPos)cut_nodes.size();
                 Length ab = urs.ys() + h_b + cut_thickness_;
-                { CutNode cn; cn.depth=d+1; cn.l=urs.xs(); cn.r=urs.xe(); cn.b=ab; cn.t=urs.ye(); cut_nodes.push_back(cn); }
-                cut_nodes[urs_node_idx].children.push_back(above_idx);
+                ItemPos above_idx = cut_tree.add_node(urs_node_idx, urs.xs(), urs.xe(), ab, urs.ye());
                 EmptySpace as; as.bl_corner={urs.xs(), ab}; as.width=urs.width; as.height=urs.ye()-ab; as.depth=d+1; as.cut_orientation=co;
                 new_urs.push_back({as, above_idx});
             }
 
             // depth d+2: block area
-            block_area_idx = (ItemPos)cut_nodes.size();
-            { CutNode cn; cn.depth=d+2; cn.l=urs.xs(); cn.r=urs.xs()+w_b; cn.b=urs.ys(); cn.t=urs.ys()+h_b; cut_nodes.push_back(cn); }
-            cut_nodes[slab_idx].children.push_back(block_area_idx);
+            block_area_idx = cut_tree.add_node(slab_idx, urs.xs(), urs.xs() + w_b, urs.ys(), urs.ys() + h_b);
 
             // depth d+2: right URS
             if (urs.xe() > urs.xs() + w_b + cut_thickness_) {
-                ItemPos right_idx = (ItemPos)cut_nodes.size();
                 Length rl = urs.xs() + w_b + cut_thickness_;
-                { CutNode cn; cn.depth=d+2; cn.l=rl; cn.r=urs.xe(); cn.b=urs.ys(); cn.t=urs.ys()+h_b; cut_nodes.push_back(cn); }
-                cut_nodes[slab_idx].children.push_back(right_idx);
+                ItemPos right_idx = cut_tree.add_node(slab_idx, rl, urs.xe(), urs.ys(), urs.ys() + h_b);
                 EmptySpace rs; rs.bl_corner={rl, urs.ys()}; rs.width=urs.xe()-rl; rs.height=h_b; rs.depth=d+2; rs.cut_orientation=co;
                 new_urs.push_back({rs, right_idx});
             }
         }
 
-        // Expand the block's cut tree into cut_nodes.
-        place_block(block_area_idx, pb.block_id, d + 2, pb.bl_corner.x, pb.bl_corner.y, block.rect.w, block.rect.h);
+        // Expand the block's cut tree.
+        cut_tree.add_block(block_area_idx, block, pb.bl_corner.x, pb.bl_corner.y, block.rect.w, block.rect.h);
 
         urs_list.erase(urs_list.begin() + best_idx);
         for (UrsEntry& new_entry: new_urs)
             urs_list.push_back(new_entry);
     }
 
-    // DFS traversal of cut_nodes feeding SolutionBuilder.
-    // Mirrors the traversal in SolutionBuilder::read(): for each non-root
-    // node call add_node(depth, cut_position) then optionally set_last_node_item.
-    SolutionBuilder solution_builder(instance_);
-    solution_builder.add_bin(bin_type_id, 1, fco);
-
-    // 'l' and 'b' are the coordinates of the bottom-left corner of the node
-    // as built by SolutionBuilder. They differ from those of the cut node
-    // inside soft left and bottom trims: the first child of such a node is
-    // then preceded by a waste node, separated from it by a cut.
-    std::function<void(ItemPos, Length, Length)> dfs = [&](
-            ItemPos node_idx,
-            Length l,
-            Length b)
-    {
-        const CutNode& node = cut_nodes[node_idx];
-        if (node.item_type_id >= 0) {
-            solution_builder.set_last_node_item(node.item_type_id);
-            return;
-        }
-        Depth child_depth = node.depth + 1;
-        bool child_is_vertical = (
-            (fco == CutOrientation::Vertical  && child_depth % 2 == 1)
-            || (fco == CutOrientation::Horizontal && child_depth % 2 == 0));
-        Length position = child_is_vertical? l: b;
-        for (ItemPos child_idx: node.children) {
-            const CutNode& child = cut_nodes[child_idx];
-            Length child_start = child_is_vertical? child.l: child.b;
-            if (child_start > position) {
-                if (child_start - cut_thickness_ <= position) {
-                    throw std::logic_error(
-                            FUNC_SIGNATURE + ": "
-                            "gap too small for a waste node; "
-                            "position: " + std::to_string(position) + "; "
-                            "child_start: " + std::to_string(child_start) + ".");
-                }
-                solution_builder.add_node(child_depth, child_start - cut_thickness_);
-            }
-            Length cut_pos = child_is_vertical? child.r: child.t;
-            solution_builder.add_node(child_depth, cut_pos);
-            if (child_is_vertical) {
-                dfs(child_idx, child_start, b);
-            } else {
-                dfs(child_idx, l, child_start);
-            }
-            position = cut_pos + cut_thickness_;
-        }
-    };
-    dfs(0, cut_nodes[0].l, cut_nodes[0].b);
-
-    Solution solution = solution_builder.build();
-
-    // Check feasibility.
-    if (!solution.item_copies_feasible()) {
-        throw std::logic_error(
-                FUNC_SIGNATURE + ": solution doesn't satisfy item copies.");
-    }
-
-    return solution;
+    return cut_tree.to_solution();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

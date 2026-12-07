@@ -1899,7 +1899,7 @@ void InstanceBuilder::copy_cache_from_original_instance()
                 new_item_type[item_type_id] = false;
             }
 
-            // With at most 3 item types, 'compute_blocks' only keeps the
+            // With at most 3 item types, 'block_generation' only keeps the
             // blocks without waste.
             bool only_full_blocks = (instance_.number_of_item_types() <= 3);
             std::vector<std::vector<Block>> blocks(instance_.number_of_bin_types());
