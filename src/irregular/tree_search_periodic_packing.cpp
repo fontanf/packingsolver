@@ -2013,6 +2013,12 @@ double BranchingSchemePeriodicPacking::compute_relative_contact_area(
     LengthDbl tol_x = delta * block.bx;
     LengthDbl tol_y = delta * block.by;
 
+    // The contacts of an edge are counted at most once: with the tolerance,
+    // two neighbors may both be in contact with the same part of the edge.
+    // If the edge is in contact with a wall, it is in contact over its whole
+    // length; otherwise, the contact of the edge is the sum of the contacts
+    // with its neighbors, at most its length. Thus, the relative contact
+    // area is at most 1.
     LengthDbl contact = 0.0;
     LengthDbl perimeter = 2.0 * (block.bx + block.by);
 
@@ -2021,11 +2027,13 @@ double BranchingSchemePeriodicPacking::compute_relative_contact_area(
         if (info.xl_wall) {
             contact += block.by;
         } else {
+            LengthDbl edge_contact = 0.0;
             for (const SpaceContactInfo::Neighbor& n: info.xl_neighbors) {
                 LengthDbl overlap = std::min(block_yh, n.hi1) - std::max(block_yl, n.lo1);
                 if (shape::strictly_greater(overlap, 0.0))
-                    contact += overlap;
+                    edge_contact += overlap;
             }
+            contact += (std::min)(edge_contact, block.by);
         }
     }
     // Right edge of block.
@@ -2033,11 +2041,13 @@ double BranchingSchemePeriodicPacking::compute_relative_contact_area(
         if (info.xh_wall) {
             contact += block.by;
         } else {
+            LengthDbl edge_contact = 0.0;
             for (const SpaceContactInfo::Neighbor& n: info.xh_neighbors) {
                 LengthDbl overlap = std::min(block_yh, n.hi1) - std::max(block_yl, n.lo1);
                 if (shape::strictly_greater(overlap, 0.0))
-                    contact += overlap;
+                    edge_contact += overlap;
             }
+            contact += (std::min)(edge_contact, block.by);
         }
     }
     // Bottom edge of block.
@@ -2045,11 +2055,13 @@ double BranchingSchemePeriodicPacking::compute_relative_contact_area(
         if (info.yl_wall) {
             contact += block.bx;
         } else {
+            LengthDbl edge_contact = 0.0;
             for (const SpaceContactInfo::Neighbor& n: info.yl_neighbors) {
                 LengthDbl overlap = std::min(block_xh, n.hi1) - std::max(block_xl, n.lo1);
                 if (shape::strictly_greater(overlap, 0.0))
-                    contact += overlap;
+                    edge_contact += overlap;
             }
+            contact += (std::min)(edge_contact, block.bx);
         }
     }
     // Top edge of block.
@@ -2057,11 +2069,13 @@ double BranchingSchemePeriodicPacking::compute_relative_contact_area(
         if (info.yh_wall) {
             contact += block.bx;
         } else {
+            LengthDbl edge_contact = 0.0;
             for (const SpaceContactInfo::Neighbor& n: info.yh_neighbors) {
                 LengthDbl overlap = std::min(block_xh, n.hi1) - std::max(block_xl, n.lo1);
                 if (shape::strictly_greater(overlap, 0.0))
-                    contact += overlap;
+                    edge_contact += overlap;
             }
+            contact += (std::min)(edge_contact, block.bx);
         }
     }
 

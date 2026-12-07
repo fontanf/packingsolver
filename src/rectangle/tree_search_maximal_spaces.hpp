@@ -8,6 +8,7 @@
 
 #include "optimizationtools/utils/utils.hpp"
 
+#include <array>
 #include <functional>
 #include <sstream>
 
@@ -403,6 +404,19 @@ private:
 
     /** Blocks which become invalid after an insertion; see 'apply_insertion'. */
     mutable InvalidBlocks invalid_blocks_;
+
+    /**
+     * For each set of parameters of the fitness (see
+     * 'Parameters::configuration_switch_threshold') and each block of the
+     * bin type, an upper bound of the fitness of its insertions, wherever it
+     * is inserted. Empty if the fitness has no such bound: with negative
+     * exponents or with negative resource penalties.
+     *
+     * 'best_insertion' skips the blocks whose bound doesn't exceed the
+     * fitness of the best insertion found so far, without computing their
+     * fitness: they can't be better.
+     */
+    std::array<std::vector<double>, 2> guide_upper_bounds_;
 
     /** Buffer of 'insertion_resource_consumption'. */
     mutable std::vector<double> insertion_resource_consumption_;
