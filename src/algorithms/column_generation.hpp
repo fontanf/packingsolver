@@ -234,6 +234,14 @@ private:
     bool use_pricing_knapsack_goal_ = true;
 
     /**
+     * Data generated for the pricing instances (e.g. the blocks of the tree
+     * search maximal spaces generated with the profits of a pricing
+     * instance), which the next pricing instances reuse; see
+     * 'InstanceBuilder::set_instance_cache'.
+     */
+    decltype(std::declval<Output>().instance_cache) instance_cache_;
+
+    /**
      * Cache for the 'VariableSizedBinPacking' 'maximum_number_of_bins'
      * computation below: 'true' once it has been computed at least once,
      * so it is only recomputed when the incumbent's cost has actually
@@ -440,6 +448,7 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
         kp_instance_builder.set_objective(Objective::Knapsack);
         kp_instance_builder.set_parameters(instance_.parameters());
         kp_instance_builder.set_original_instance(instance_);
+        kp_instance_builder.set_instance_cache(instance_cache_);
         BinTypeId kp_bin_type_id = kp_instance_builder.add_bin_type_from_original_instance(bin_type_id);
         kp_instance_builder.set_bin_type_copies(kp_bin_type_id, 1);
         kp_instance_builder.set_bin_type_copies_min(kp_bin_type_id, 0);
@@ -743,6 +752,14 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
         //std::cout << "pricing_function" << std::endl;
         auto kp_output = pricing_function_(kp_instance, pricing_type);
         //std::cout << "pricing_function end" << std::endl;
+        if (kp_output.instance_cache != nullptr) {
+            instance_cache_ = InstanceBuilder::merge_instance_caches(
+                    instance_,
+                    instance_cache_,
+                    *kp_output.instance_cache,
+                    kp2vbpp,
+                    {bin_type_id});
+        }
 
         // Update the reduced cost bound for this bin type from 'kp_output.
         // knapsack_bound' alone - computed once per bin type, unconditionally

@@ -210,6 +210,43 @@ public:
      */
     void set_original_instance(const Instance& original_instance) { original_instance_ = &original_instance; }
 
+    /**
+     * Set the data generated for other sub-instances of the original
+     * instance (see 'InstanceCache'), in the ids of the original instance,
+     * to copy into the instance instead of the cache of the original
+     * instance. 'instance_cache' may be 'nullptr' if no data has been
+     * generated yet.
+     *
+     * If the blocks of the tree search maximal spaces copied from it (or,
+     * if it has none, from the original instance) are too few, and may not
+     * be all the blocks of the instance, they are generated for the
+     * instance with its profits when they are needed, and returned in the
+     * output of 'optimize' (see 'Output::instance_cache').
+     *
+     * It is used by the pricing of the column generation, whose
+     * sub-instances only differ by their profits and their copies.
+     */
+    void set_instance_cache(std::shared_ptr<const InstanceCache> instance_cache)
+    {
+        use_instance_cache_ = true;
+        instance_cache_ = instance_cache;
+    }
+
+    /**
+     * Return 'instance_cache', the data generated for sub-instances of
+     * 'instance', with the data generated for another sub-instance added.
+     *
+     * 'sub_to_orig_item_type_ids' and 'sub_to_orig_bin_type_ids' map the ids
+     * of the sub-instance to the ones of 'instance'. If 'instance_cache' is
+     * 'nullptr', the data of the cache of 'instance' are added first.
+     */
+    static std::shared_ptr<const InstanceCache> merge_instance_caches(
+            const Instance& instance,
+            const std::shared_ptr<const InstanceCache>& instance_cache,
+            const InstanceCache& sub_instance_cache,
+            const std::vector<ItemTypeId>& sub_to_orig_item_type_ids,
+            const std::vector<BinTypeId>& sub_to_orig_bin_type_ids);
+
     /** Add a bin type from a bin type of the original instance. */
     BinTypeId add_bin_type_from_original_instance(
             BinTypeId original_bin_type_id);
@@ -397,6 +434,12 @@ private:
 
     /** Mapping from original item type IDs to sub-instance item type IDs. */
     std::vector<ItemTypeId> orig_to_sub_item_type_ids_;
+
+    /** True iff 'set_instance_cache' has been called. */
+    bool use_instance_cache_ = false;
+
+    /** Instance cache; see 'set_instance_cache'. */
+    std::shared_ptr<const InstanceCache> instance_cache_;
 
 };
 

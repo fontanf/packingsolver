@@ -2,6 +2,8 @@
 
 #include "packingsolver/rectangleguillotine/instance.hpp"
 
+#include "optimizationtools/utils/utils.hpp"
+
 namespace packingsolver
 {
 namespace rectangleguillotine
@@ -94,6 +96,49 @@ struct BlockParameters
 std::ostream& operator<<(std::ostream& os, const Block& block);
 
 /**
+ * Key of a block: two blocks with the same key are equivalent for the tree
+ * search maximal spaces.
+ */
+struct BlockKey
+{
+    Length width;
+    Length height;
+    std::vector<std::pair<ItemTypeId, ItemPos>> item_copies;
+};
+
+struct BlockKeyHasher
+{
+    std::size_t operator()(const BlockKey& key) const
+    {
+        std::size_t hash = 0;
+        optimizationtools::hash_combine(hash, std::hash<Length>{}(key.width));
+        optimizationtools::hash_combine(hash, std::hash<Length>{}(key.height));
+        for (const auto& item_copy: key.item_copies) {
+            optimizationtools::hash_combine(hash, std::hash<ItemTypeId>{}(item_copy.first));
+            optimizationtools::hash_combine(hash, std::hash<ItemPos>{}(item_copy.second));
+        }
+        return hash;
+    }
+};
+
+struct BlockKeyEqual
+{
+    bool operator()(
+            const BlockKey& block_key_1,
+            const BlockKey& block_key_2) const
+    {
+        return block_key_1.width == block_key_2.width
+            && block_key_1.height == block_key_2.height
+            && block_key_1.item_copies == block_key_2.item_copies;
+    }
+};
+
+inline BlockKey make_key(const Block& block)
+{
+    return {block.rect.w, block.rect.h, block.item_copies};
+}
+
+/**
  * Generate the simple blocks of an item type for a bin type: the grids of
  * copies of the item type, in each of its orientations, which fit in the
  * bin and don't exceed the capacity of a resource which is not penalized.
@@ -110,11 +155,18 @@ std::vector<Block> compute_simple_blocks(
  *
  * If 'timer' is not 'nullptr' and needs to end, the generation stops and the
  * blocks returned are incomplete.
+ *
+ * If 'complete' is not 'nullptr', it is set, for each bin type, to true iff
+ * all its blocks have been generated: no block has been dropped because of
+ * the limits, and the generation hasn't been stopped. The blocks don't
+ * depend on the profits of the item types then, and the blocks of a
+ * sub-instance with fewer copies are the ones whose items it contains.
  */
 std::vector<std::vector<Block>> compute_blocks(
         const Instance& instance,
         const BlockParameters& parameters = {},
-        const optimizationtools::Timer* timer = nullptr);
+        const optimizationtools::Timer* timer = nullptr,
+        std::vector<bool>* complete = nullptr);
 
 } // namespace rectangleguillotine
 } // namespace packingsolver

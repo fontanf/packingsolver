@@ -9,6 +9,8 @@
 #include "optimizationtools/containers/indexed_set.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <unordered_map>
 
 using namespace packingsolver;
 using namespace packingsolver::rectangleguillotine;
@@ -1811,6 +1813,9 @@ Instance InstanceBuilder::build()
     instance_.blocks_cache_ = std::make_shared<BlocksCache>();
     if (original_instance_ != nullptr)
         copy_cache_from_original_instance();
+    // The instance cache is not needed anymore: release it so that it can be
+    // updated in place (see 'merge_instance_caches').
+    instance_cache_.reset();
 
     // Compute the factor which converts a leftover value into a space.
     instance_.leftover_value_factor_ = 0;
@@ -1833,155 +1838,472 @@ Instance InstanceBuilder::build()
     return std::move(instance_);
 }
 
+namespace
+{
+
+/**
+ * Select the blocks of 'original_blocks' to copy into the bin type
+ * 'bin_type_id' of 'instance' if there are more than
+ * 'maximum_number_of_blocks' of them which may be copied: the ones with the
+ * largest upper bound of the guide of the tree search maximal spaces with
+ * the profits of 'instance' (the profit of its items weighted by their
+ * profit per unit of area, divided by their number of items to the power
+ * 0.3968), the blocks of a single item, and their children.
+ *
+ * Return, for each block, 1 if it is selected; an empty vector if all the
+ * blocks are.
+ */
+std::vector<char> select_blocks(
+        const std::vector<Block>& original_blocks,
+        const Instance& instance,
+        BinTypeId bin_type_id,
+        const std::vector<ItemTypeId>& orig_to_sub_item_type_ids,
+        ItemPos maximum_number_of_blocks)
+{
+    if (maximum_number_of_blocks < 0
+            || (ItemPos)original_blocks.size() <= maximum_number_of_blocks) {
+        return {};
+    }
+    const BinType& bin_type = instance.bin_type(bin_type_id);
+    bool only_full_blocks = (instance.number_of_item_types() <= 3);
+
+    // Blocks which may be copied, with their profit in the instance.
+    std::vector<char> copied(original_blocks.size(), 0);
+    std::vector<Profit> profits(original_blocks.size(), 0);
+    std::vector<std::pair<double, ItemPos>> scored_block_ids;
+    std::vector<char> selected(original_blocks.size(), 0);
+    for (ItemPos block_id = 0;
+            block_id < (ItemPos)original_blocks.size();
+            ++block_id) {
+        const Block& block = original_blocks[block_id];
+        if (block.rect.w > bin_type.rect.w
+                || block.rect.h > bin_type.rect.h) {
+            continue;
+        }
+        if (only_full_blocks && block.fill_rate() != 1.0)
+            continue;
+        if (!block.is_simple
+                && (!copied[block.child_1_id] || !copied[block.child_2_id])) {
+            continue;
+        }
+        bool available = true;
+        for (const std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies) {
+            ItemTypeId item_type_id = orig_to_sub_item_type_ids[item_copy.first];
+            if (item_type_id == -1
+                    || item_copy.second > instance.item_type(item_type_id).copies) {
+                available = false;
+                break;
+            }
+        }
+        if (!available)
+            continue;
+        copied[block_id] = 1;
+        if (block.is_simple) {
+            ItemTypeId item_type_id = orig_to_sub_item_type_ids[block.item_copies.front().first];
+            profits[block_id] = block.number_of_items * instance.item_type(item_type_id).profit;
+        } else {
+            profits[block_id] = profits[block.child_1_id] + profits[block.child_2_id];
+        }
+        if (block.number_of_items == 1) {
+            selected[block_id] = 1;
+            continue;
+        }
+        double score = (profits[block_id] > 0)?
+            profits[block_id] * profits[block_id] / block.item_area
+            * std::pow((double)block.number_of_items, -0.3968):
+            0.0;
+        scored_block_ids.push_back({score, block_id});
+    }
+
+    // The best blocks.
+    if ((ItemPos)scored_block_ids.size() > maximum_number_of_blocks) {
+        std::nth_element(
+                scored_block_ids.begin(),
+                scored_block_ids.begin() + maximum_number_of_blocks,
+                scored_block_ids.end(),
+                [](
+                    const std::pair<double, ItemPos>& scored_block_id_1,
+                    const std::pair<double, ItemPos>& scored_block_id_2)
+                {
+                    return scored_block_id_1.first > scored_block_id_2.first;
+                });
+        scored_block_ids.resize(maximum_number_of_blocks);
+    }
+    for (const std::pair<double, ItemPos>& scored_block_id: scored_block_ids)
+        selected[scored_block_id.second] = 1;
+
+    // Their children, which are before them.
+    for (ItemPos block_id = (ItemPos)original_blocks.size() - 1;
+            block_id >= 0;
+            --block_id) {
+        const Block& block = original_blocks[block_id];
+        if (selected[block_id] && !block.is_simple) {
+            selected[block.child_1_id] = 1;
+            selected[block.child_2_id] = 1;
+        }
+    }
+    return selected;
+}
+
+}
+
+std::vector<std::vector<Block>> packingsolver::rectangleguillotine::copy_blocks(
+        const std::vector<const std::vector<Block>*>& original_blocks,
+        const Instance& instance,
+        const std::vector<ItemTypeId>& orig_to_sub_item_type_ids,
+        ItemPos maximum_number_of_blocks)
+{
+    std::vector<bool> new_item_type(instance.number_of_item_types(), true);
+    for (ItemTypeId item_type_id: orig_to_sub_item_type_ids)
+        if (item_type_id != -1)
+            new_item_type[item_type_id] = false;
+
+    // With at most 3 item types, 'compute_blocks' only keeps the
+    // blocks without waste.
+    bool only_full_blocks = (instance.number_of_item_types() <= 3);
+    std::vector<std::vector<Block>> blocks(instance.number_of_bin_types());
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance.number_of_bin_types();
+            ++bin_type_id) {
+        const BinType& bin_type = instance.bin_type(bin_type_id);
+        if (original_blocks[bin_type_id] != nullptr) {
+            const std::vector<Block>& bin_type_original_blocks = *original_blocks[bin_type_id];
+            // Keep the blocks which fit in the bin, whose items are
+            // available in the sub-instance and which don't exceed the
+            // capacity of a resource which is not penalized. A combined
+            // block is only kept if its two children are, so that the
+            // children of a block are still before it.
+            std::vector<char> selected = select_blocks(
+                    bin_type_original_blocks,
+                    instance,
+                    bin_type_id,
+                    orig_to_sub_item_type_ids,
+                    maximum_number_of_blocks);
+            std::vector<ItemPos> orig_to_sub_block_ids(bin_type_original_blocks.size(), -1);
+            for (ItemPos original_block_id = 0;
+                    original_block_id < (ItemPos)bin_type_original_blocks.size();
+                    ++original_block_id) {
+                if (!selected.empty() && !selected[original_block_id])
+                    continue;
+                const Block& original_block = bin_type_original_blocks[original_block_id];
+                if (original_block.rect.w > bin_type.rect.w
+                        || original_block.rect.h > bin_type.rect.h) {
+                    continue;
+                }
+                if (only_full_blocks && original_block.fill_rate() != 1.0)
+                    continue;
+                if (!original_block.is_simple
+                        && (orig_to_sub_block_ids[original_block.child_1_id] == -1
+                            || orig_to_sub_block_ids[original_block.child_2_id] == -1)) {
+                    continue;
+                }
+                Block block = original_block;
+                bool available = true;
+                for (std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies) {
+                    item_copy.first = orig_to_sub_item_type_ids[item_copy.first];
+                    if (item_copy.first == -1
+                            || item_copy.second > instance.item_type(item_copy.first).copies) {
+                        available = false;
+                        break;
+                    }
+                }
+                if (!available)
+                    continue;
+                std::sort(block.item_copies.begin(), block.item_copies.end());
+                // The resources of the bin types may differ from the
+                // original ones.
+                block.resource_consumption = compute_resource_consumption(
+                        instance, bin_type_id, block.item_copies);
+                block.resource_ids = compute_resource_ids(
+                        instance,
+                        bin_type_id,
+                        block.item_copies);
+                if (!resource_feasible(instance, bin_type_id, {}, block.resource_consumption))
+                    continue;
+                if (block.is_simple) {
+                    block.item_type_id = block.item_copies.front().first;
+                    block.item_profit = block.number_of_items
+                        * instance.item_type(block.item_type_id).profit;
+                } else {
+                    block.child_1_id = orig_to_sub_block_ids[original_block.child_1_id];
+                    block.child_2_id = orig_to_sub_block_ids[original_block.child_2_id];
+                    block.item_profit = blocks[bin_type_id][block.child_1_id].item_profit
+                        + blocks[bin_type_id][block.child_2_id].item_profit;
+                }
+                orig_to_sub_block_ids[original_block_id] = (ItemPos)blocks[bin_type_id].size();
+                blocks[bin_type_id].push_back(std::move(block));
+            }
+        }
+
+        // Simple blocks of the new item types.
+        for (ItemTypeId item_type_id = 0;
+                item_type_id < instance.number_of_item_types();
+                ++item_type_id) {
+            if (!new_item_type[item_type_id])
+                continue;
+            for (Block& block: compute_simple_blocks(instance, bin_type_id, item_type_id)) {
+                if (only_full_blocks && block.fill_rate() != 1.0)
+                    continue;
+                blocks[bin_type_id].push_back(std::move(block));
+            }
+        }
+    }
+    return blocks;
+}
+
 void InstanceBuilder::copy_cache_from_original_instance()
 {
     const Instance& original_instance = *original_instance_;
+    BlocksCache& original_blocks_cache = *original_instance.blocks_cache_;
 
-    // Only the blocks already computed are copied, without waiting for a
-    // computation in progress in another thread.
-    if (original_instance.blocks_cache_->computed.load(std::memory_order_acquire)) {
-        const std::vector<std::vector<Block>>& original_instance_blocks
-            = original_instance.blocks_cache_->blocks;
-        // The blocks are only valid with the same cut thickness, if all the
-        // bin types come from the original instance, and if the bins are not
-        // larger than the original ones.
-        bool valid = (instance_.parameters().cut_thickness
-                == original_instance.parameters().cut_thickness);
-
-        std::vector<BinTypeId> sub_to_orig_bin_type_ids(instance_.number_of_bin_types(), -1);
-        for (BinTypeId original_bin_type_id = 0;
-                original_bin_type_id < (BinTypeId)orig_to_sub_bin_type_ids_.size();
-                ++original_bin_type_id) {
-            BinTypeId bin_type_id = orig_to_sub_bin_type_ids_[original_bin_type_id];
-            if (bin_type_id != -1)
-                sub_to_orig_bin_type_ids[bin_type_id] = original_bin_type_id;
+    // The blocks are only valid with the same cut thickness, if all the bin
+    // types come from the original instance, and if the bins are not larger
+    // than the original ones.
+    if (instance_.parameters().cut_thickness
+            != original_instance.parameters().cut_thickness) {
+        return;
+    }
+    std::vector<BinTypeId> sub_to_orig_bin_type_ids(instance_.number_of_bin_types(), -1);
+    for (BinTypeId original_bin_type_id = 0;
+            original_bin_type_id < (BinTypeId)orig_to_sub_bin_type_ids_.size();
+            ++original_bin_type_id) {
+        BinTypeId bin_type_id = orig_to_sub_bin_type_ids_[original_bin_type_id];
+        if (bin_type_id != -1)
+            sub_to_orig_bin_type_ids[bin_type_id] = original_bin_type_id;
+    }
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance_.number_of_bin_types();
+            ++bin_type_id) {
+        BinTypeId original_bin_type_id = sub_to_orig_bin_type_ids[bin_type_id];
+        if (original_bin_type_id == -1)
+            return;
+        const BinType& bin_type = instance_.bin_type(bin_type_id);
+        const BinType& original_bin_type = original_instance.bin_type(original_bin_type_id);
+        if (bin_type.rect.w > original_bin_type.rect.w
+                || bin_type.rect.h > original_bin_type.rect.h) {
+            return;
         }
-        for (BinTypeId bin_type_id = 0;
-                bin_type_id < instance_.number_of_bin_types();
-                ++bin_type_id) {
-            BinTypeId original_bin_type_id = sub_to_orig_bin_type_ids[bin_type_id];
-            if (original_bin_type_id == -1) {
-                valid = false;
-                break;
-            }
-            const BinType& bin_type = instance_.bin_type(bin_type_id);
-            const BinType& original_bin_type = original_instance.bin_type(original_bin_type_id);
-            if (bin_type.rect.w > original_bin_type.rect.w
-                    || bin_type.rect.h > original_bin_type.rect.h) {
-                valid = false;
-                break;
-            }
+    }
+
+    // The blocks of an item type are kept if it comes from the original
+    // instance with the same dimensions and orientation. The other item
+    // types are new: only their simple blocks are added.
+    std::vector<ItemTypeId> orig_to_sub_item_type_ids(
+            original_instance.number_of_item_types(),
+            -1);
+    for (ItemTypeId original_item_type_id = 0;
+            original_item_type_id < (ItemTypeId)orig_to_sub_item_type_ids_.size();
+            ++original_item_type_id) {
+        ItemTypeId item_type_id = orig_to_sub_item_type_ids_[original_item_type_id];
+        if (item_type_id == -1)
+            continue;
+        const ItemType& item_type = instance_.item_type(item_type_id);
+        const ItemType& original_item_type = original_instance.item_type(original_item_type_id);
+        if (item_type.rect.w != original_item_type.rect.w
+                || item_type.rect.h != original_item_type.rect.h
+                || item_type.oriented != original_item_type.oriented) {
+            continue;
         }
+        orig_to_sub_item_type_ids[original_item_type_id] = item_type_id;
+    }
 
-        if (valid) {
-            // The blocks of an item type are kept if it comes from the
-            // original instance with the same dimensions and orientation.
-            // The other item types are new: only their simple blocks are
-            // added.
-            std::vector<ItemTypeId> orig_to_sub_item_type_ids(
-                    original_instance.number_of_item_types(),
-                    -1);
-            std::vector<bool> new_item_type(instance_.number_of_item_types(), true);
-            for (ItemTypeId original_item_type_id = 0;
-                    original_item_type_id < (ItemTypeId)orig_to_sub_item_type_ids_.size();
-                    ++original_item_type_id) {
-                ItemTypeId item_type_id = orig_to_sub_item_type_ids_[original_item_type_id];
-                if (item_type_id == -1)
-                    continue;
-                const ItemType& item_type = instance_.item_type(item_type_id);
-                const ItemType& original_item_type = original_instance.item_type(original_item_type_id);
-                if (item_type.rect.w != original_item_type.rect.w
-                        || item_type.rect.h != original_item_type.rect.h
-                        || item_type.oriented != original_item_type.oriented) {
-                    continue;
-                }
-                orig_to_sub_item_type_ids[original_item_type_id] = item_type_id;
-                new_item_type[item_type_id] = false;
-            }
-
-            // With at most 3 item types, 'compute_blocks' only keeps the
-            // blocks without waste.
-            bool only_full_blocks = (instance_.number_of_item_types() <= 3);
-            std::vector<std::vector<Block>> blocks(instance_.number_of_bin_types());
+    if (!use_instance_cache_) {
+        // Only the blocks already computed are copied, without waiting for a
+        // computation in progress in another thread.
+        if (original_blocks_cache.computed.load(std::memory_order_acquire)) {
+            std::vector<const std::vector<Block>*> original_blocks(instance_.number_of_bin_types());
             for (BinTypeId bin_type_id = 0;
                     bin_type_id < instance_.number_of_bin_types();
                     ++bin_type_id) {
-                const BinType& bin_type = instance_.bin_type(bin_type_id);
-                const std::vector<Block>& original_blocks
-                    = original_instance_blocks[sub_to_orig_bin_type_ids[bin_type_id]];
-                // Keep the blocks which fit in the bin, whose items are
-                // available in the sub-instance and which don't exceed the
-                // capacity of a resource which is not penalized. A combined
-                // block is only kept if its two children are, so that the
-                // children of a block are still before it.
-                std::vector<ItemPos> orig_to_sub_block_ids(original_blocks.size(), -1);
-                for (ItemPos original_block_id = 0;
-                        original_block_id < (ItemPos)original_blocks.size();
-                        ++original_block_id) {
-                    const Block& original_block = original_blocks[original_block_id];
-                    if (original_block.rect.w > bin_type.rect.w
-                            || original_block.rect.h > bin_type.rect.h) {
-                        continue;
-                    }
-                    if (only_full_blocks && original_block.fill_rate() != 1.0)
-                        continue;
-                    if (!original_block.is_simple
-                            && (orig_to_sub_block_ids[original_block.child_1_id] == -1
-                                || orig_to_sub_block_ids[original_block.child_2_id] == -1)) {
-                        continue;
-                    }
-                    Block block = original_block;
-                    bool available = true;
-                    for (std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies) {
-                        item_copy.first = orig_to_sub_item_type_ids[item_copy.first];
-                        if (item_copy.first == -1
-                                || item_copy.second > instance_.item_type(item_copy.first).copies) {
-                            available = false;
-                            break;
-                        }
-                    }
-                    if (!available)
-                        continue;
-                    std::sort(block.item_copies.begin(), block.item_copies.end());
-                    // The resources of the bin types may differ from the
-                    // original ones.
-                    block.resource_consumption = compute_resource_consumption(
-                            instance_, bin_type_id, block.item_copies);
-                    block.resource_ids = compute_resource_ids(
-                            instance_,
-                            bin_type_id,
-                            block.item_copies);
-                    if (!resource_feasible(instance_, bin_type_id, {}, block.resource_consumption))
-                        continue;
-                    if (block.is_simple) {
-                        block.item_type_id = block.item_copies.front().first;
-                        block.item_profit = block.number_of_items
-                            * instance_.item_type(block.item_type_id).profit;
-                    } else {
-                        block.child_1_id = orig_to_sub_block_ids[original_block.child_1_id];
-                        block.child_2_id = orig_to_sub_block_ids[original_block.child_2_id];
-                        block.item_profit = blocks[bin_type_id][block.child_1_id].item_profit
-                            + blocks[bin_type_id][block.child_2_id].item_profit;
-                    }
-                    orig_to_sub_block_ids[original_block_id] = (ItemPos)blocks[bin_type_id].size();
-                    blocks[bin_type_id].push_back(std::move(block));
-                }
+                original_blocks[bin_type_id]
+                    = &original_blocks_cache.blocks[sub_to_orig_bin_type_ids[bin_type_id]];
+            }
+            instance_.blocks_cache_->blocks = copy_blocks(
+                    original_blocks,
+                    instance_,
+                    orig_to_sub_item_type_ids);
+            instance_.blocks_cache_->computed = true;
+        } else if (original_blocks_cache.generate_for_sub_instances) {
+            // The blocks will be generated for the original instance: copy
+            // them once they are needed.
+            instance_.blocks_cache_->deferred_original_instance = &original_instance;
+            instance_.blocks_cache_->deferred_sub_to_orig_bin_type_ids = sub_to_orig_bin_type_ids;
+            instance_.blocks_cache_->deferred_orig_to_sub_item_type_ids = orig_to_sub_item_type_ids;
+        }
+        return;
+    }
 
-                // Simple blocks of the new item types.
-                for (ItemTypeId item_type_id = 0;
-                        item_type_id < instance_.number_of_item_types();
-                        ++item_type_id) {
-                    if (!new_item_type[item_type_id])
-                        continue;
-                    for (Block& block: compute_simple_blocks(instance_, bin_type_id, item_type_id)) {
-                        if (only_full_blocks && block.fill_rate() != 1.0)
-                            continue;
-                        blocks[bin_type_id].push_back(std::move(block));
+    // Copy the blocks of the instance cache, or, for the bin types for which
+    // it has none, the blocks of the original instance if they are already
+    // computed.
+    bool original_computed = original_blocks_cache.computed.load(std::memory_order_acquire);
+    std::vector<ItemPos> original_item_copies(original_instance.number_of_item_types(), 0);
+    for (ItemTypeId original_item_type_id = 0;
+            original_item_type_id < original_instance.number_of_item_types();
+            ++original_item_type_id) {
+        ItemTypeId item_type_id = orig_to_sub_item_type_ids[original_item_type_id];
+        if (item_type_id != -1)
+            original_item_copies[original_item_type_id] = instance_.item_type(item_type_id).copies;
+    }
+    std::vector<const std::vector<Block>*> original_blocks(instance_.number_of_bin_types(), nullptr);
+    std::vector<bool> complete(instance_.number_of_bin_types(), false);
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance_.number_of_bin_types();
+            ++bin_type_id) {
+        BinTypeId original_bin_type_id = sub_to_orig_bin_type_ids[bin_type_id];
+        if (instance_cache_ != nullptr
+                && !instance_cache_->blocks[original_bin_type_id].empty()) {
+            original_blocks[bin_type_id] = &instance_cache_->blocks[original_bin_type_id];
+            // The blocks are complete if they contain all the blocks of a
+            // sub-instance with more copies.
+            for (const std::vector<ItemPos>& complete_item_copies:
+                    instance_cache_->complete_item_copies[original_bin_type_id]) {
+                bool dominated = true;
+                for (ItemTypeId original_item_type_id = 0;
+                        original_item_type_id < original_instance.number_of_item_types();
+                        ++original_item_type_id) {
+                    if (original_item_copies[original_item_type_id]
+                            > complete_item_copies[original_item_type_id]) {
+                        dominated = false;
+                        break;
                     }
+                }
+                if (dominated) {
+                    complete[bin_type_id] = true;
+                    break;
                 }
             }
-            instance_.blocks_cache_->blocks = std::move(blocks);
-            instance_.blocks_cache_->computed = true;
+        } else if (original_computed) {
+            original_blocks[bin_type_id] = &original_blocks_cache.blocks[original_bin_type_id];
+            complete[bin_type_id] = original_blocks_cache.generated
+                && original_blocks_cache.complete[original_bin_type_id];
         }
     }
+    // Only the best blocks are copied (see 'select_blocks'): the time of the
+    // tree search maximal spaces grows with the number of blocks.
+    const ItemPos maximum_number_of_blocks = 10000;
+    std::vector<std::vector<Block>> blocks = copy_blocks(
+            original_blocks,
+            instance_,
+            orig_to_sub_item_type_ids,
+            maximum_number_of_blocks);
+
+    // If there are too few blocks for a bin type, and they may not be all
+    // the blocks of the instance, generate them with the profits of the
+    // instance instead.
+    ItemPos minimum_number_of_blocks = (std::min)(
+            (ItemPos)1000,
+            (ItemPos)(100 * instance_.number_of_item_types()));
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance_.number_of_bin_types();
+            ++bin_type_id) {
+        if (!complete[bin_type_id]
+                && (ItemPos)blocks[bin_type_id].size() < minimum_number_of_blocks) {
+            instance_.blocks_cache_->generate_for_sub_instances = true;
+            return;
+        }
+    }
+    instance_.blocks_cache_->blocks = std::move(blocks);
+    instance_.blocks_cache_->computed = true;
+}
+
+std::shared_ptr<const InstanceCache> InstanceBuilder::merge_instance_caches(
+        const Instance& instance,
+        const std::shared_ptr<const InstanceCache>& instance_cache,
+        const InstanceCache& sub_instance_cache,
+        const std::vector<ItemTypeId>& sub_to_orig_item_type_ids,
+        const std::vector<BinTypeId>& sub_to_orig_bin_type_ids)
+{
+    // The cache is modified in place if it isn't shared: the caller owns the
+    // only reference to it once the sub-instances built with it are built.
+    std::shared_ptr<InstanceCache> merged_instance_cache;
+    if (instance_cache != nullptr && instance_cache.use_count() == 1) {
+        merged_instance_cache = std::const_pointer_cast<InstanceCache>(instance_cache);
+    } else if (instance_cache != nullptr) {
+        merged_instance_cache = std::make_shared<InstanceCache>(*instance_cache);
+    } else {
+        merged_instance_cache = std::make_shared<InstanceCache>();
+        merged_instance_cache->blocks.resize(instance.number_of_bin_types());
+        merged_instance_cache->complete_item_copies.resize(instance.number_of_bin_types());
+        merged_instance_cache->block_ids.resize(instance.number_of_bin_types());
+        // Start from the blocks of the instance if they are computed.
+        const BlocksCache& blocks_cache = *instance.blocks_cache_;
+        if (blocks_cache.computed.load(std::memory_order_acquire)) {
+            merged_instance_cache->blocks = blocks_cache.blocks;
+            for (BinTypeId bin_type_id = 0;
+                    bin_type_id < instance.number_of_bin_types();
+                    ++bin_type_id) {
+                const std::vector<Block>& blocks = merged_instance_cache->blocks[bin_type_id];
+                for (ItemPos block_id = 0; block_id < (ItemPos)blocks.size(); ++block_id)
+                    merged_instance_cache->block_ids[bin_type_id][make_key(blocks[block_id])] = block_id;
+            }
+            if (blocks_cache.generated) {
+                std::vector<ItemPos> item_copies(instance.number_of_item_types());
+                for (ItemTypeId item_type_id = 0;
+                        item_type_id < instance.number_of_item_types();
+                        ++item_type_id) {
+                    item_copies[item_type_id] = instance.item_type(item_type_id).copies;
+                }
+                for (BinTypeId bin_type_id = 0;
+                        bin_type_id < instance.number_of_bin_types();
+                        ++bin_type_id) {
+                    if (blocks_cache.complete[bin_type_id])
+                        merged_instance_cache->complete_item_copies[bin_type_id].push_back(item_copies);
+                }
+            }
+        }
+    }
+
+    for (BinTypeId sub_bin_type_id = 0;
+            sub_bin_type_id < (BinTypeId)sub_instance_cache.blocks.size();
+            ++sub_bin_type_id) {
+        BinTypeId bin_type_id = sub_to_orig_bin_type_ids[sub_bin_type_id];
+        std::vector<Block>& blocks = merged_instance_cache->blocks[bin_type_id];
+
+        // Add the blocks which are not already in the cache.
+        std::unordered_map<BlockKey, ItemPos, BlockKeyHasher, BlockKeyEqual>& block_ids
+            = merged_instance_cache->block_ids[bin_type_id];
+        const std::vector<Block>& sub_blocks = sub_instance_cache.blocks[sub_bin_type_id];
+        std::vector<ItemPos> sub_to_orig_block_ids(sub_blocks.size(), -1);
+        for (ItemPos sub_block_id = 0;
+                sub_block_id < (ItemPos)sub_blocks.size();
+                ++sub_block_id) {
+            Block block = sub_blocks[sub_block_id];
+            for (std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies)
+                item_copy.first = sub_to_orig_item_type_ids[item_copy.first];
+            std::sort(block.item_copies.begin(), block.item_copies.end());
+            BlockKey key = make_key(block);
+            auto it = block_ids.find(key);
+            if (it != block_ids.end()) {
+                sub_to_orig_block_ids[sub_block_id] = it->second;
+                continue;
+            }
+            // The profits and the resources of the blocks are computed when
+            // they are copied into a sub-instance.
+            if (block.is_simple) {
+                block.item_type_id = sub_to_orig_item_type_ids[block.item_type_id];
+            } else {
+                block.child_1_id = sub_to_orig_block_ids[block.child_1_id];
+                block.child_2_id = sub_to_orig_block_ids[block.child_2_id];
+            }
+            ItemPos block_id = (ItemPos)blocks.size();
+            sub_to_orig_block_ids[sub_block_id] = block_id;
+            block_ids[key] = block_id;
+            blocks.push_back(std::move(block));
+        }
+
+        for (const std::vector<ItemPos>& sub_item_copies:
+                sub_instance_cache.complete_item_copies[sub_bin_type_id]) {
+            std::vector<ItemPos> item_copies(instance.number_of_item_types(), 0);
+            for (ItemTypeId sub_item_type_id = 0;
+                    sub_item_type_id < (ItemTypeId)sub_item_copies.size();
+                    ++sub_item_type_id) {
+                item_copies[sub_to_orig_item_type_ids[sub_item_type_id]]
+                    = sub_item_copies[sub_item_type_id];
+            }
+            merged_instance_cache->complete_item_copies[bin_type_id].push_back(item_copies);
+        }
+    }
+
+    return merged_instance_cache;
 }
