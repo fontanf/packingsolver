@@ -455,13 +455,6 @@ TEST(OneDimensional, UnlimitedItemCopiesInvalid)
     }
 }
 
-TEST(OneDimensional, NestingLengthMustBeNonNegative)
-{
-    InstanceBuilder instance_builder;
-    packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(10);
-    EXPECT_THROW(instance_builder.set_item_type_nesting_length(item_type_id, -1), std::invalid_argument);
-}
-
 TEST(OneDimensional, ItemItemMinimumSpacingMustBeNonNegative)
 {
     InstanceBuilder instance_builder;

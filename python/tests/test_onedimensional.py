@@ -297,9 +297,17 @@ def test_instance_builder_invalid_argument():
 
 
 def test_negative_nesting_length():
+    # 3 items of length 3 with a nesting length of -1: they need a length of
+    # 11, so they don't fit in a single bin of length 10.
     instance_builder = pso.InstanceBuilder()
-    with pytest.raises(ValueError):
-        instance_builder.add_item_type(5, nesting_length=-1)
+    instance_builder.set_objective(pso.Objective.BinPacking)
+    instance_builder.add_bin_type(10, copies=3)
+    instance_builder.add_item_type(3, copies=3, nesting_length=-1)
+    instance = instance_builder.build()
+    output = pso.optimize(instance, quiet_parameters())
+    solution = output.solution
+    assert solution.feasible()
+    assert solution.number_of_bins() == 2
 
 
 def test_item_item_minimum_spacing():

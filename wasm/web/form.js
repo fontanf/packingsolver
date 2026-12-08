@@ -176,7 +176,7 @@ export function itemColumns(problemType) {
         columns.push(detailsNumber("eligibility_id", "Eligibility id", "any bin", {integer: true}));
     if (problemType === "onedimensional") {
         // Length removed when the item is packed after another item.
-        columns.push(detailsNumber("nesting_length", "Nesting length", "0", {nonNegative: true}));
+        columns.push(detailsNumber("nesting_length", "Nesting length", "0"));
         // Maximum number of items in a bin containing this item type.
         columns.push(detailsNumber("maximum_stackability", "Maximum stackability", "unlimited", {integer: true}));
         // Maximum weight of the items packed after the items of this type.

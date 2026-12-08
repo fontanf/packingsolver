@@ -479,15 +479,6 @@ void InstanceBuilder::set_item_type_nesting_length(
                 "instance_.item_types_.size(): " + std::to_string(instance_.item_types_.size()) + ".");
     }
 
-    if (nesting_length < 0) {
-        throw std::invalid_argument(
-                FUNC_SIGNATURE + ": "
-                "'nesting_length' must be >= 0; "
-                "nesting_length: " + std::to_string(nesting_length) + "; "
-                "a spacing between consecutive items is set with "
-                "'item_item_minimum_spacing'.");
-    }
-
     instance_.item_types_[item_type_id].nesting_length = nesting_length;
 }
 

@@ -881,10 +881,11 @@ Length Reduction::max_achievable_length_sum(
         // (that is the direction that would make 'lift_item_lengths'
         // unsound), so every item type counts: a nesting one at its
         // smallest possible footprint (it takes 'length - nesting_length'
-        // whenever it is not the first item in its bin), and one with a
+        // whenever it is not the first item in its bin, and 'length' when it
+        // is, which is smaller for a negative nesting length), and one with a
         // finite 'maximum_weight_after' at its raw length (that constraint
         // only ever rules combinations out).
-        Length length = item.length - item_type.nesting_length;
+        Length length = item.length - (std::max)(item_type.nesting_length, (Length)0);
         if (length <= 0 || length > capacity)
             continue;
         // No subset within 'capacity' can ever use more copies than this.
