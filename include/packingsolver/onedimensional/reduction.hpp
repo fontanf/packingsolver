@@ -603,7 +603,7 @@ private:
      * copies of every item type - except, if 'excluded_item_type_id' is not
      * '-1', one copy of that item type - without exceeding 'capacity'. An
      * item type with a nonzero 'nesting_length' counts at its smallest
-     * possible footprint ('length - nesting_length'), so the result is
+     * possible footprint ('length - max(nesting_length, 0)'), so the result is
      * always an upper bound on what is truly achievable. A thin
      * wrapper around 'subsetsumsolver::dynamic_programming_bellman_word_ram'.
      */

@@ -67,14 +67,16 @@ test("form errors: item-item minimum spacing and nesting", () => {
         assert.deepStrictEqual(form.parameterErrors(problemType, f.instanceParameters, f.objective), {});
         assert.strictEqual(form.toInstance(problemType, f).item_item_minimum_spacing, 2);
     }
-    // The nesting lengths and heights are non-negative.
-    for (const [problemType, key] of [["onedimensional", "nesting_length"], ["boxstacks", "nesting_height"]]) {
-        const f = exampleForm(problemType);
-        f.itemTypes[0][key] = "-1";
-        assert.deepStrictEqual(Object.keys(form.rowErrors(problemType, "item", f.itemTypes[0], f)), [key]);
-        f.itemTypes[0][key] = "1";
-        assert.deepStrictEqual(form.rowErrors(problemType, "item", f.itemTypes[0], f), {});
-    }
+    // The nesting heights are non-negative; the nesting lengths can be
+    // negative.
+    const f = exampleForm("boxstacks");
+    f.itemTypes[0].nesting_height = "-1";
+    assert.deepStrictEqual(Object.keys(form.rowErrors("boxstacks", "item", f.itemTypes[0], f)), ["nesting_height"]);
+    f.itemTypes[0].nesting_height = "1";
+    assert.deepStrictEqual(form.rowErrors("boxstacks", "item", f.itemTypes[0], f), {});
+    const g = exampleForm("onedimensional");
+    g.itemTypes[0].nesting_length = "-1";
+    assert.deepStrictEqual(form.rowErrors("onedimensional", "item", g.itemTypes[0], g), {});
 });
 
 test("form: a copy of a row refers to the same item rows", () => {

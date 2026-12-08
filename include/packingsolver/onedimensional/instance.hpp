@@ -60,8 +60,9 @@ struct ItemType
      * Nesting length.
      *
      * Length to remove when the item is packed after another item in the same
-     * bin. It must be non-negative; a spacing between consecutive items is
-     * set with 'Parameters::item_item_minimum_spacing'.
+     * bin. A negative nesting length adds a spacing before the item; a
+     * spacing between all consecutive items is set with
+     * 'Parameters::item_item_minimum_spacing'.
      */
     Length nesting_length = 0;
 

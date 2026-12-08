@@ -153,7 +153,7 @@ To visualize a solution, open it in the `solution viewer <https://packingsolver.
 Nesting length
 --------------
 
-In some cases, when two items are placed consecutively in a bin, the second item nests in the first one, which reduces the length it occupies. This length difference is called the nesting length of the second item. It must be non-negative: a spacing between consecutive items is set with the :ref:`item-item minimum spacing <onedimensional-item-item-minimum-spacing>`.
+In some cases, when two items are placed consecutively in a bin, the second item nests in the first one, which reduces the length it occupies. This length difference is called the nesting length of the second item. A negative nesting length adds a spacing before the item, which allows a spacing that depends on the item type. A spacing between all consecutive items is set with the :ref:`item-item minimum spacing <onedimensional-item-item-minimum-spacing>`.
 
 .. image:: img/onedimensional_nesting_length.jpeg
    :align: center
