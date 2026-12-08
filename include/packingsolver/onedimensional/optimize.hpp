@@ -275,6 +275,22 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     NodeId column_generation_subproblem_tree_search_queue_size = 512;
 
     /**
+     * For the column generation with pattern costs
+     * ('VariableSizedBinPackingCuttingCost' objective): branch on the number
+     * of copies of the patterns in the limited discrepancy search, instead of
+     * fixing columns.
+     */
+    bool column_generation_pattern_branching = true;
+
+    /**
+     * For the branching on the number of copies of the patterns: break ties
+     * by the smallest part of the setup of the pattern paid by the
+     * relaxation, instead of the largest fractional part of its number of
+     * copies.
+     */
+    bool column_generation_pattern_branching_tie_break_setup_paid = false;
+
+    /**
      * Maximum size of the dynamic programming of a knapsack problem with a
      * single bin and profits equal to the lengths of the items (a subset sum
      * problem): number of items times number of 64-bit words of the length of

@@ -13,6 +13,7 @@
 #include "algorithms/dichotomic_search.hpp"
 #include "algorithms/sequential_value_correction.hpp"
 #include "algorithms/column_generation.hpp"
+#include "algorithms/column_generation_patterns.hpp"
 #include "algorithms/thread_pool.hpp"
 
 
@@ -368,12 +369,80 @@ void optimize_knapsack_with_leftovers(
     algorithm_formatter.update_bounds(kpl_output);
 }
 
+/**
+ * Pricing function of the column generation with pattern costs (see
+ * 'column_generation_patterns').
+ */
+ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> column_generation_patterns_pricing_function(
+        const OptimizeParameters& parameters)
+{
+    return [&parameters](const Instance& kp_instance, PricingType)
+        {
+            OptimizeParameters kp_parameters;
+            kp_parameters.verbosity_level = 0;
+            kp_parameters.timer = parameters.timer;
+            kp_parameters.optimization_mode
+                = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
+                OptimizationMode::NotAnytimeSequential:
+                OptimizationMode::NotAnytimeDeterministic;
+            kp_parameters.not_anytime_tree_search_queue_size
+                = parameters.column_generation_subproblem_tree_search_queue_size;
+            kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+            kp_parameters.dynamic_programming_subset_sum_maximum_size
+                = parameters.dynamic_programming_subset_sum_maximum_size;
+            kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
+                = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+            return optimize(kp_instance, kp_parameters);
+        };
+}
+
+/**
+ * Column generation with pattern costs, for the
+ * 'VariableSizedBinPackingCuttingCost' objective (see
+ * 'column_generation_patterns').
+ */
+void optimize_column_generation_patterns(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> pricing_function
+        = column_generation_patterns_pricing_function(parameters);
+
+    ColumnGenerationPatternsParameters<Instance, Solution, onedimensional::Output> cgp_parameters;
+    cgp_parameters.verbosity_level = 0;
+    cgp_parameters.timer = parameters.timer;
+    cgp_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    cgp_parameters.optimization_mode = parameters.optimization_mode;
+    cgp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+    cgp_parameters.pattern_branching = parameters.column_generation_pattern_branching;
+    cgp_parameters.pattern_branching_tie_break
+        = (parameters.column_generation_pattern_branching_tie_break_setup_paid)?
+        PatternBranchingTieBreak::SetupPaid:
+        PatternBranchingTieBreak::FractionalPart;
+    cgp_parameters.new_solution_callback = [&algorithm_formatter](
+            const onedimensional::Output& ps_output)
+    {
+        algorithm_formatter.update_solution(ps_output.solution_pool.best(), "CGP " + ps_output.solution_pool.best_label());
+        algorithm_formatter.update_bounds(ps_output);
+    };
+    column_generation_patterns<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(
+            instance, pricing_function, cgp_parameters);
+}
+
 void optimize_column_generation(
         const Instance& instance,
         const OptimizeParameters& parameters,
         AlgorithmFormatter& algorithm_formatter,
         BinPos lower_bound)
 {
+    // With pattern costs, the column generation which handles them is used
+    // instead, when it applies.
+    if (column_generation_patterns_applies(instance)) {
+        optimize_column_generation_patterns(instance, parameters, algorithm_formatter);
+        return;
+    }
+
     ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> pricing_function
         = [&instance, &parameters](const Instance& kp_instance, PricingType)
         {
@@ -954,6 +1023,11 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     use_column_generation = true;
                 }
             }
+            // With pattern costs, the column generation with pattern costs
+            // provides the bound on the cutting cost and the solutions with
+            // few patterns (see 'optimize_column_generation_patterns').
+            if (column_generation_patterns_applies(instance))
+                use_column_generation = true;
         }
     }
 
