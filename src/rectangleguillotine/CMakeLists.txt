@@ -19,6 +19,7 @@ target_sources(PackingSolver_rectangleguillotine PRIVATE
     sequential_strips_onedimensional.cpp
     tree_search_hypergraph_infinite_copies.cpp
     tree_search_hypergraph.cpp
+    block_generation.cpp
     benders_decomposition.cpp)
 target_include_directories(PackingSolver_rectangleguillotine PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

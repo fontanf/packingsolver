@@ -1,6 +1,6 @@
 #pragma once
 
-#include "packingsolver/rectangleguillotine/instance.hpp"
+#include "packingsolver/rectangleguillotine/solution.hpp"
 
 namespace packingsolver
 {
@@ -82,15 +82,6 @@ struct Block
     }
 };
 
-/**
- * Parameters for 'compute_blocks'.
- */
-struct BlockParameters
-{
-    /** Maximum number of blocks to generate. */
-    ItemPos maximum_number_of_blocks = 10000;
-};
-
 std::ostream& operator<<(std::ostream& os, const Block& block);
 
 /**
@@ -104,17 +95,124 @@ std::vector<Block> compute_simple_blocks(
         ItemTypeId item_type_id);
 
 /**
- * Generate guillotine blocks for each bin type of the instance.
+ * Cut tree of a bin, built from blocks and converted into a solution.
  *
- * Returns one vector of blocks per bin type (indexed by BinTypeId).
- *
- * If 'timer' is not 'nullptr' and needs to end, the generation stops and the
- * blocks returned are incomplete.
+ * Its node 0, the root, covers the bin without its hard trims, like the
+ * depth-0 node of 'SolutionBuilder::add_bin'. The depth of a node is the one
+ * of its parent plus 1.
  */
-std::vector<std::vector<Block>> compute_blocks(
-        const Instance& instance,
-        const BlockParameters& parameters = {},
-        const optimizationtools::Timer* timer = nullptr);
+class BlockCutTree
+{
+
+public:
+
+    /** Node of the cut tree. */
+    struct Node
+    {
+        /** Depth of the node. */
+        Depth depth = 0;
+
+        /** Coordinates of the sides of the node. */
+        Length l = 0;
+        Length r = 0;
+        Length b = 0;
+        Length t = 0;
+
+        /** Item type of the node if it is an item, -1 otherwise. */
+        ItemTypeId item_type_id = -1;
+
+        /** Children of the node, in increasing order of position. */
+        std::vector<ItemPos> children;
+    };
+
+    /**
+     * Constructor.
+     *
+     * 'blocks' are the blocks of bin type 'bin_type_id' (see
+     * 'block_generation'); the cuts of depth 1 have orientation
+     * 'first_cut_orientation', which is 'CutOrientation::Vertical' or
+     * 'CutOrientation::Horizontal'.
+     */
+    BlockCutTree(
+            const Instance& instance,
+            BinTypeId bin_type_id,
+            const std::vector<Block>& blocks,
+            CutOrientation first_cut_orientation);
+
+    /** Get a node. */
+    const Node& node(ItemPos node_id) const { return nodes_[node_id]; }
+
+    /**
+     * Add a child of coordinates 'l', 'r', 'b', 't' to node 'parent_id',
+     * after its other children, and return its id.
+     */
+    ItemPos add_node(
+            ItemPos parent_id,
+            Length l,
+            Length r,
+            Length b,
+            Length t);
+
+    /**
+     * Place 'block' at the bottom-left corner ('x', 'y') of the region of
+     * size 'width' x 'height' of node 'node_id', which has no children yet:
+     * the region is cut to the size of the block, the rest is waste, and the
+     * block is expanded into its items. The children of 'block' are blocks
+     * of the cut tree, but not necessarily 'block' itself.
+     */
+    void add_block(
+            ItemPos node_id,
+            const Block& block,
+            Length x,
+            Length y,
+            Length width,
+            Length height);
+
+    /** Convert the cut tree into a solution with a single bin. */
+    Solution to_solution() const;
+
+private:
+
+    /*
+     * Private methods
+     */
+
+    /** Return true iff the cuts of the children of a node of depth 'depth' are vertical. */
+    bool cut_is_vertical(Depth depth) const;
+
+    /**
+     * Place the simple block 'block' at the bottom-left corner ('x', 'y') of
+     * node 'node_id', of the size of the block.
+     */
+    void add_simple_block(
+            ItemPos node_id,
+            const Block& block,
+            Length x,
+            Length y);
+
+    /*
+     * Private attributes
+     */
+
+    /** Instance. */
+    const Instance& instance_;
+
+    /** Bin type of the cut tree. */
+    BinTypeId bin_type_id_;
+
+    /** Blocks of the bin type. */
+    const std::vector<Block>& blocks_;
+
+    /** Orientation of the cuts of depth 1. */
+    CutOrientation first_cut_orientation_;
+
+    /** Cut thickness. */
+    Length cut_thickness_;
+
+    /** Nodes. */
+    std::vector<Node> nodes_;
+
+};
 
 } // namespace rectangleguillotine
 } // namespace packingsolver

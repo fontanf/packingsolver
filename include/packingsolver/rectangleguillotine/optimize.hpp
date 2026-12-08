@@ -211,6 +211,9 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     /** Use tree search hypergraph algorithm. */
     bool use_tree_search_hypergraph = false;
 
+    /** Use block generation algorithm. */
+    bool use_block_generation = false;
+
     /** Use sequential value correction algorithm. */
     bool use_sequential_value_correction = false;
 
@@ -335,6 +338,17 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      */
     Counter column_generation_subproblem_tree_search_hypergraph_number_of_operations_per_item = 20000;
 
+    /**
+     * Maximum number of combinations of blocks considered by the
+     * 'block_generation' algorithm, per item, for the pricing knapsack
+     * subproblem of the column generation algorithm (see
+     * 'not_anytime_block_generation_number_of_combinations_per_item').
+     *
+     * It runs in parallel with the tree search maximal spaces algorithm: with
+     * this value, it takes at most as long on most pricing subproblems.
+     */
+    Counter column_generation_subproblem_block_generation_number_of_combinations_per_item = 800;
+
     /*
      * Parameters for non-anytime mode
      */
@@ -382,6 +396,20 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      * is proportional to the number of items.
      */
     Counter not_anytime_tree_search_hypergraph_number_of_operations_per_item = 10000;
+
+    /**
+     * Maximum number of combinations of blocks considered by the
+     * 'block_generation' algorithm (see
+     * 'BlockGenerationParameters::maximum_number_of_combinations'), per item
+     * of the instance (if negative: no maximum).
+     *
+     * As for the queue sizes of the tree search algorithms, the work is
+     * proportional to the number of items.
+     *
+     * For the pricing subproblems of the column generation, see
+     * 'column_generation_subproblem_block_generation_number_of_combinations_per_item'.
+     */
+    Counter not_anytime_block_generation_number_of_combinations_per_item = 100;
 
     /**
      * Size of the queue in the bin packing subproblem of the dichotomic search
