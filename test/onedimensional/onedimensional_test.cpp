@@ -762,6 +762,34 @@ TEST(OneDimensional, VariableSizedBinPackingCuttingCostOverProductionOtherObject
     EXPECT_THROW(instance_builder.build(), std::invalid_argument);
 }
 
+TEST(OneDimensional, VariableSizedBinPackingCuttingCostSequentialValueCorrection)
+{
+    // Bins of length 10, of cost 10 and pattern cost 3, and 2 copies of two
+    // item types of length 5. The sequential value correction prefers the
+    // pattern {a, b} which can be used twice: a single pattern.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingCuttingCost);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10);
+    instance_builder.set_bin_type_cost(bin_type_id, 10);
+    instance_builder.set_bin_type_pattern_cost(bin_type_id, 3);
+    instance_builder.set_bin_type_copies(bin_type_id, 3);
+    packingsolver::ItemTypeId item_type_a = instance_builder.add_item_type(5);
+    instance_builder.set_item_type_copies(item_type_a, 2);
+    packingsolver::ItemTypeId item_type_b = instance_builder.add_item_type(5);
+    instance_builder.set_item_type_copies(item_type_b, 2);
+    const Instance instance = instance_builder.build();
+
+    OptimizeParameters parameters;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    parameters.use_sequential_value_correction = true;
+    const Output output = optimize(instance, parameters);
+    const Solution& solution = output.solution_pool.best();
+    ASSERT_TRUE(solution.feasible());
+    EXPECT_EQ(solution.number_of_bins(), 2);
+    EXPECT_EQ(solution.number_of_different_bins(), 1);
+    EXPECT_DOUBLE_EQ(solution.cutting_cost(), 2 * 10 + 3);
+}
+
 TEST(OneDimensional, GroupIdenticalBinsItemsOrder)
 {
     // Two bins with the same items in a different order: they are given the
