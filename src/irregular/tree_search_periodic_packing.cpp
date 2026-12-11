@@ -836,6 +836,8 @@ static void add_periodic_blocks_for_packing(
     };
 
     for (int nx = 1; ; ++nx) {
+        if (timer != nullptr && timer->needs_to_end())
+            return;
         for (int ny = 1; ; ++ny) {
             // Compute the AABB of the (nx, ny) tiling iteratively.
             // Copy (i, j) is offset by i * v1 + j * v2 from the reference.
@@ -1389,12 +1391,15 @@ static void add_framed_block_items(
 static void add_framed_blocks(
         const Instance& instance,
         const std::vector<std::vector<ItemTypeRotation>>& item_type_rotations,
-        std::vector<PeriodicBlock>& blocks)
+        std::vector<PeriodicBlock>& blocks,
+        const optimizationtools::Timer* timer)
 {
     const int maximum_depth = 2;
     const ItemPos maximum_frame_copies_factor = 4;
 
     if (instance.number_of_bin_types() == 0)
+        return;
+    if (timer != nullptr && timer->needs_to_end())
         return;
     std::vector<FrameItem> frame_items = compute_frame_items(instance, item_type_rotations);
     if (frame_items.empty())
@@ -1550,6 +1555,8 @@ static void add_framed_blocks(
             bool full = false;
             AreaDbl minimum_saving = 0.0;
             for (const Candidate& candidate: candidates) {
+                if (timer != nullptr && timer->needs_to_end())
+                    return;
                 if (full && shape::strictly_lesser(candidate.saving_bound, minimum_saving))
                     break;
                 const PeriodicBlock& block = blocks_to_frame[candidate.block_pos];
@@ -1623,6 +1630,8 @@ std::vector<PeriodicBlock> packingsolver::irregular::compute_periodic_blocks(
     for (ItemTypeId item_type_id = 0;
             item_type_id < instance.number_of_item_types();
             ++item_type_id) {
+        if (timer != nullptr && timer->needs_to_end())
+            break;
         std::vector<PeriodicBlock> item_type_output
             = compute_periodic_blocks_for_item_type(
                     instance,
@@ -1658,7 +1667,7 @@ std::vector<PeriodicBlock> packingsolver::irregular::compute_periodic_blocks(
                 std::make_move_iterator(multiple_item_types_output.end()));
     }
 
-    add_framed_blocks(instance, item_type_rotations, output);
+    add_framed_blocks(instance, item_type_rotations, output, timer);
 
     // Resources.
     if (instance.number_of_bin_types() > 0) {

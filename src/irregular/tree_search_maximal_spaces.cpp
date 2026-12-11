@@ -527,10 +527,16 @@ void BranchingSchemeMaximalSpaces::compute_blocks()
 {
     BinTypeId bin_type_id = instance().bin_type_id(0);
 
+    // The blocks are built until the timer needs to end: with many periodic
+    // blocks, building them may take long and use a lot of memory. The
+    // search then stops before using the missing blocks.
+
     // Single items.
     for (TrapezoidSetId trapezoid_set_id = 0;
             trapezoid_set_id < (TrapezoidSetId)corners_[0].bin_type.trapezoid_sets.size();
             ++trapezoid_set_id) {
+        if (parameters_.timer.needs_to_end())
+            return;
         BlockItem item;
         item.trapezoid_set_id = trapezoid_set_id;
         Block block = build_block(0, {item});
@@ -559,6 +565,8 @@ void BranchingSchemeMaximalSpaces::compute_blocks()
             compute_item_type_rotations(instance())[bin_type_id],
             &parameters_.timer);
     for (const PeriodicBlock& periodic_block: periodic_blocks) {
+        if (parameters_.timer.needs_to_end())
+            return;
         if (periodic_block.packing_id < 0)
             continue;
         if (periodic_block.number_of_items <= 1)
