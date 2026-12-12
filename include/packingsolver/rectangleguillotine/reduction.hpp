@@ -175,6 +175,9 @@ struct ReductionParameters: optimizationtools::Parameters
  *   sharing an extra cut fill their node along the other axis), and only
  *   with a fixed first stage orientation;
  * - 'Homogenous': nothing is lifted.
+ * With an unlimited number of stages, a stage can always be added to trim
+ * an item, so any axis can be lifted whatever the cut type and the first
+ * stage orientation.
  * The compaction can make a distance between two cuts or a waste smaller,
  * and 'unreduce_solution' adds a cut separating the true item from the
  * provably empty margin, so nothing is lifted with a minimum distance
