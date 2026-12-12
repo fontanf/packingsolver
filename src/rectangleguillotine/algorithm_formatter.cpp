@@ -231,9 +231,8 @@ void AlgorithmFormatter::print(
 
 Profit AlgorithmFormatter::best_solution_profit()
 {
-    mutex_.lock();
+    std::lock_guard<std::mutex> lock(mutex_);
     Profit profit = output_.solution_pool.best().profit();
-    mutex_.unlock();
     return profit;
 }
 
@@ -241,7 +240,7 @@ void AlgorithmFormatter::update_solution(
         const Solution& solution,
         const std::string& s)
 {
-    mutex_.lock();
+    std::lock_guard<std::mutex> lock(mutex_);
     output_.time = parameters_.timer.elapsed_time();
     int new_best = output_.solution_pool.add(solution, s);
     if (new_best == 1) {
@@ -253,12 +252,11 @@ void AlgorithmFormatter::update_solution(
         if (output_.is_proven_optimal())
             end_ = true;
     }
-    mutex_.unlock();
 }
 
 void AlgorithmFormatter::update_is_proven_infeasible()
 {
-    mutex_.lock();
+    std::lock_guard<std::mutex> lock(mutex_);
     if (!output_.is_proven_infeasible) {
         output_.is_proven_infeasible = true;
         if (parameters_.write_json_output)
@@ -266,13 +264,12 @@ void AlgorithmFormatter::update_is_proven_infeasible()
         parameters_.new_solution_callback(output_);
         end_ = true;
     }
-    mutex_.unlock();
 }
 
 void AlgorithmFormatter::update_knapsack_bound(
         Profit profit)
 {
-    mutex_.lock();
+    std::lock_guard<std::mutex> lock(mutex_);
     if (profit < output_.knapsack_bound) {
         output_.knapsack_bound = profit;
         if (parameters_.write_json_output)
@@ -282,13 +279,12 @@ void AlgorithmFormatter::update_knapsack_bound(
         if (output_.is_proven_optimal())
             end_ = true;
     }
-    mutex_.unlock();
 }
 
 void AlgorithmFormatter::update_bin_packing_bound(
         BinPos number_of_bins)
 {
-    mutex_.lock();
+    std::lock_guard<std::mutex> lock(mutex_);
     if (number_of_bins > output_.bin_packing_bound) {
         output_.bin_packing_bound = number_of_bins;
         // A proven bound above the number of bins actually available means
@@ -304,13 +300,12 @@ void AlgorithmFormatter::update_bin_packing_bound(
         if (output_.is_proven_optimal())
             end_ = true;
     }
-    mutex_.unlock();
 }
 
 void AlgorithmFormatter::update_cutting_cost_bound(
         Profit cutting_cost)
 {
-    mutex_.lock();
+    std::lock_guard<std::mutex> lock(mutex_);
     if (cutting_cost > output_.cutting_cost_bound) {
         output_.cutting_cost_bound = cutting_cost;
         if (parameters_.write_json_output)
@@ -320,13 +315,12 @@ void AlgorithmFormatter::update_cutting_cost_bound(
         if (output_.is_proven_optimal())
             end_ = true;
     }
-    mutex_.unlock();
 }
 
 void AlgorithmFormatter::update_variable_sized_bin_packing_bound(
         Profit cost)
 {
-    mutex_.lock();
+    std::lock_guard<std::mutex> lock(mutex_);
     if (cost > output_.variable_sized_bin_packing_bound) {
         output_.variable_sized_bin_packing_bound = cost;
         if (parameters_.write_json_output)
@@ -336,13 +330,12 @@ void AlgorithmFormatter::update_variable_sized_bin_packing_bound(
         if (output_.is_proven_optimal())
             end_ = true;
     }
-    mutex_.unlock();
 }
 
 void AlgorithmFormatter::update_open_dimension_x_bound(
         Length width)
 {
-    mutex_.lock();
+    std::lock_guard<std::mutex> lock(mutex_);
     if (width > output_.open_dimension_x_bound) {
         output_.open_dimension_x_bound = width;
         if (parameters_.write_json_output)
@@ -352,13 +345,12 @@ void AlgorithmFormatter::update_open_dimension_x_bound(
         if (output_.is_proven_optimal())
             end_ = true;
     }
-    mutex_.unlock();
 }
 
 void AlgorithmFormatter::update_open_dimension_y_bound(
         Length height)
 {
-    mutex_.lock();
+    std::lock_guard<std::mutex> lock(mutex_);
     if (height > output_.open_dimension_y_bound) {
         output_.open_dimension_y_bound = height;
         if (parameters_.write_json_output)
@@ -368,7 +360,6 @@ void AlgorithmFormatter::update_open_dimension_y_bound(
         if (output_.is_proven_optimal())
             end_ = true;
     }
-    mutex_.unlock();
 }
 
 void AlgorithmFormatter::update_bounds(
