@@ -18,9 +18,11 @@
  * stop improving the solution, only a greater subproblem effort can improve
  * it: the algorithm then increases the effort of the subproblems, if the
  * caller provides a way to do so, or stops - see
- * 'SequentialValueCorrectionParameters::increase_subproblem_effort'. It also
- * stops if all the subproblems solved with the current effort have been
- * solved to optimality: a greater effort would give the same solutions.
+ * 'SequentialValueCorrectionParameters::increase_subproblem_effort'. If all
+ * the subproblems solved with the current effort have been solved to
+ * optimality, a greater effort would give the same solutions: the algorithm
+ * keeps correcting the profits with the current effort instead, and only
+ * stops once the fill rates are uniform or the bin packing goal is reached.
  *
  * For Variable-sized bin packing, this algorithm should require less
  * computational effort to find a good solution than the other algorithms for
@@ -50,7 +52,6 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
-#include <limits>
 #include <map>
 #include <numeric>
 #include <sstream>
@@ -130,8 +131,11 @@ struct SequentialValueCorrectionParameters: packingsolver::Parameters<Instance, 
      * algorithm. Returns false if the effort can't be increased.
      *
      * The algorithm stops if it is not set or if it returns false. It is not
-     * called, and the algorithm stops, if all the subproblems solved since
-     * the last increase have been solved to optimality.
+     * called if all the subproblems solved since the last increase have been
+     * solved to optimality: a greater effort would give the same solutions.
+     * The algorithm then keeps correcting the profits, unless the fill rates
+     * are uniform (see 'minimum_fill_rate_spread') or the bin packing goal is
+     * reached (see 'bin_packing_goal'), in which case it stops.
      *
      * After an increase, the next iteration starts again from the initial
      * profits: the corrected profits favor the item types which ended up in
@@ -162,14 +166,11 @@ struct SequentialValueCorrectionParameters: packingsolver::Parameters<Instance, 
     /**
      * If not -1, the profits can't improve the solution anymore after this
      * number of consecutive iterations without improvement with the current
-     * subproblem effort.
+     * subproblem effort. An iteration improves if its solution is better than
+     * the ones of the previous iterations with the current effort.
      *
-     * When all items are packed (objectives other than 'Knapsack'), an
-     * iteration improves if the spread of the fill rates of its bins (see
-     * 'minimum_fill_rate_spread') is smaller than the ones of the previous
-     * iterations: the profit correction aims at filling the bins alike.
-     * Otherwise, it improves if its solution is better than the ones of the
-     * previous iterations.
+     * The profit corrections may need many iterations before finding a
+     * better solution, so this number should be large.
      */
     Counter maximum_number_of_iterations_without_improvement = -1;
 
@@ -370,11 +371,9 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
     // an increase of the subproblem effort.
     std::vector<Profit> corrected_profits;
 
-    // Best solution and smallest fill rate spread found with the current
-    // subproblem effort, for
+    // Best solution found with the current subproblem effort, for
     // 'maximum_number_of_iterations_without_improvement'.
     Solution effort_best_solution(instance);
-    double effort_best_fill_rate_spread = std::numeric_limits<double>::infinity();
     Counter number_of_iterations_without_improvement = 0;
     // True iff all the subproblems solved with the current subproblem effort
     // have been solved to optimality.
@@ -845,16 +844,8 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         }
 
         // Update the number of iterations without improvement.
-        bool improved = (all_items_packed)?
-            (fill_rate_spread < effort_best_fill_rate_spread):
-            (effort_best_solution < solution);
-        if (effort_best_solution < solution)
+        if (effort_best_solution < solution) {
             effort_best_solution = solution;
-        if (all_items_packed
-                && fill_rate_spread < effort_best_fill_rate_spread) {
-            effort_best_fill_rate_spread = fill_rate_spread;
-        }
-        if (improved) {
             number_of_iterations_without_improvement = 0;
         } else {
             number_of_iterations_without_improvement++;
@@ -931,15 +922,15 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         }
 
         // Check if correcting the profits can still improve the solution.
-        bool increase_subproblem_effort = bin_packing_goal_reached;
+        bool fill_rates_uniform = (parameters.minimum_fill_rate_spread >= 0
+                && all_items_packed
+                && fill_rate_spread < parameters.minimum_fill_rate_spread);
+        bool profits_cannot_improve = bin_packing_goal_reached
+            || fill_rates_uniform;
+        bool increase_subproblem_effort = profits_cannot_improve;
         if (parameters.maximum_number_of_iterations_without_improvement != -1
                 && number_of_iterations_without_improvement
                 >= parameters.maximum_number_of_iterations_without_improvement) {
-            increase_subproblem_effort = true;
-        }
-        if (parameters.minimum_fill_rate_spread >= 0
-                && all_items_packed
-                && fill_rate_spread < parameters.minimum_fill_rate_spread) {
             increase_subproblem_effort = true;
         }
 
@@ -956,9 +947,16 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         // Increase the subproblem effort.
         if (increase_subproblem_effort) {
             // If all the subproblems have been solved to optimality, a
-            // greater effort would give the same solutions.
-            if (effort_all_subproblems_proven_optimal
-                    || !parameters.increase_subproblem_effort
+            // greater effort would give the same solutions: keep correcting
+            // the profits with the current effort, unless correcting them
+            // can't improve the solution either.
+            if (effort_all_subproblems_proven_optimal) {
+                if (profits_cannot_improve)
+                    break;
+                number_of_iterations_without_improvement = 0;
+                continue;
+            }
+            if (!parameters.increase_subproblem_effort
                     || !parameters.increase_subproblem_effort()) {
                 break;
             }
@@ -968,7 +966,6 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                 corrected_profits = profits;
             profits = initial_profits;
             effort_best_solution = Solution(instance);
-            effort_best_fill_rate_spread = std::numeric_limits<double>::infinity();
             number_of_iterations_without_improvement = 0;
             effort_all_subproblems_proven_optimal = true;
         }
