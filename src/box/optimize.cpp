@@ -591,7 +591,7 @@ packingsolver::box::Output packingsolver::box::optimize(
         const Instance& instance,
         const OptimizeParameters& parameters)
 {
-    box::Output output(instance);
+    box::Output output(instance, parameters.maximum_size_of_the_solution_pool);
     AlgorithmFormatter algorithm_formatter(instance, parameters, output);
     algorithm_formatter.start();
     algorithm_formatter.print_header();

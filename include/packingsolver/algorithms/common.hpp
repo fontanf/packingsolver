@@ -524,10 +524,12 @@ private:
 public:
 
     SolutionPool(const Instance& instance, Counter size_max):
-        size_max_(size_max),
+        size_max_(std::max(size_max, (Counter)1)),
         best_{Solution(instance), ""},
         worst_{Solution(instance), ""}
     {
+        // Placeholder, so that 'best()' is defined before any solution is
+        // added. It is removed by the first solution added (see 'add').
         solutions_.insert({Solution(instance), ""});
     }
 
@@ -550,6 +552,17 @@ public:
             const Solution& solution,
             const std::string& label = "")
     {
+        // The first solution added replaces the empty placeholder solution,
+        // so that the placeholder never takes a slot of the pool. A solution
+        // which is not better than the placeholder is not added, as when the
+        // pool has a single slot.
+        if (has_placeholder_) {
+            if (!(solutions_.begin()->solution < solution))
+                return -1;
+            solutions_.clear();
+            has_placeholder_ = false;
+        }
+
         // If the solution is worse than the worst solution of the pool, stop.
         if ((Counter)solutions_.size() >= size_max_)
             if (!(worst_.solution < solution))
@@ -600,6 +613,7 @@ public:
         if (comparator(entry, best_) || comparator(best_, entry))
             return false;
         solutions_.erase(solutions_.begin());
+        has_placeholder_ = false;
         solutions_.insert(entry);
         best_ = *solutions_.begin();
         worst_ = *std::prev(solutions_.end());
@@ -609,6 +623,8 @@ public:
 private:
 
     Counter size_max_;
+    /** 'true' while the pool only holds the empty placeholder solution. */
+    bool has_placeholder_ = true;
     std::set<Entry, EntryComparator> solutions_;
     Entry best_;
     Entry worst_;
@@ -642,8 +658,10 @@ void write_bound(
 template <typename Instance, typename Solution>
 struct Output: optimizationtools::Output
 {
-    Output(const Instance& instance):
-        solution_pool(instance, 1) { }
+    Output(
+            const Instance& instance,
+            Counter maximum_size_of_the_solution_pool = 1):
+        solution_pool(instance, maximum_size_of_the_solution_pool) { }
 
 
     /** Solution pool. */
