@@ -151,8 +151,6 @@ public:
         ItemPos number_of_items = 0;
         ItemPos number_of_blocks = 0;
 
-        std::vector<ItemPos> valid_block_ids;
-
         Profit greedy_value = 0;
 
         std::vector<Insertion> cached_insertions;
@@ -225,6 +223,21 @@ public:
     void apply_insertion(
             Node& node,
             const Insertion& insertion) const;
+
+    /**
+     * Return true iff a block can be inserted in a node: the node has enough
+     * remaining copies of its items, and it doesn't exceed the capacity of a
+     * resource which is not penalized.
+     */
+    bool block_valid(
+            const Node& node,
+            const Block& block) const;
+
+    /**
+     * Return the position in 'sorted_block_ids_' of the first block whose
+     * area is at most the area of an empty space.
+     */
+    ItemPos first_block_pos(const EmptySpace& space) const;
 
     std::shared_ptr<Node> child(
             const std::shared_ptr<Node>& parent,
@@ -458,18 +471,34 @@ private:
     std::vector<double> guide_upper_bounds_;
 
     /**
-     * For each item type, the blocks of the bin type which contain copies of
-     * it, as pairs (number of copies, block id), by decreasing number of
-     * copies.
+     * Ids of the blocks of the bin type, by decreasing area.
      *
-     * Used by 'apply_insertion' to find the blocks which become invalid: the
-     * ones with more copies of an item type of the inserted block than its
-     * remaining copies.
+     * The nodes don't store their valid blocks: the insertions of a node go
+     * through these blocks, from the first one whose area is at most the
+     * one of the empty space (see 'first_block_pos'), and skip the ones
+     * which are not valid (see 'block_valid'). The search of the best
+     * insertion stops at the first block whose area is too small for it to
+     * be better than the best insertion found so far (see
+     * 'guide_upper_bound_per_area_').
      */
-    std::vector<std::vector<std::pair<ItemPos, ItemPos>>> item_type_blocks_;
+    std::vector<ItemPos> sorted_block_ids_;
 
-    /** Buffer of 'apply_insertion': 1 for the blocks which became invalid. */
-    mutable std::vector<uint8_t> invalid_blocks_;
+    /** Areas of the blocks of 'sorted_block_ids_'. */
+    std::vector<Area> sorted_block_areas_;
+
+    /**
+     * Upper bound of the guide of a block per unit of its area, if
+     * 'guide_upper_bounds_' is computed; '-1' otherwise.
+     */
+    double guide_upper_bound_per_area_ = -1;
+
+    /**
+     * Ids of the blocks of a single item. A valid block fits in an empty
+     * space iff a valid block of a single item does, if the bin type has no
+     * resource which is not penalized: the items of a block are smaller than
+     * it.
+     */
+    std::vector<ItemPos> single_item_block_ids_;
 
     /**
      * Consumption of each resource of the bin type by the items of 'block'

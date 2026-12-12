@@ -892,6 +892,10 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         // anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
 
+        // The blocks generated for the instance, if any, are generated when
+        // the reduced instance needs them (see 'BlocksCache::
+        // generate_for_sub_instances').
+        output.instance_cache = instance.generated_instance_cache();
         algorithm_formatter.end();
         return output;
     }
@@ -1407,6 +1411,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         }
     }
 
+    output.instance_cache = instance.generated_instance_cache();
     algorithm_formatter.end();
     return output;
 }

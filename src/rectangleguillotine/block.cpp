@@ -15,46 +15,7 @@ using namespace packingsolver::rectangleguillotine;
 namespace
 {
 
-struct BlockKey
-{
-    Length width;
-    Length height;
-    std::vector<std::pair<ItemTypeId, ItemPos>> item_copies;
-};
-
-struct BlockKeyHasher
-{
-    std::size_t operator()(const BlockKey& key) const
-    {
-        std::size_t hash = 0;
-        optimizationtools::hash_combine(hash, std::hash<Length>{}(key.width));
-        optimizationtools::hash_combine(hash, std::hash<Length>{}(key.height));
-        for (const auto& item_copy: key.item_copies) {
-            optimizationtools::hash_combine(hash, std::hash<ItemTypeId>{}(item_copy.first));
-            optimizationtools::hash_combine(hash, std::hash<ItemPos>{}(item_copy.second));
-        }
-        return hash;
-    }
-};
-
-struct BlockKeyEqual
-{
-    bool operator()(
-            const BlockKey& block_key_1,
-            const BlockKey& block_key_2) const
-    {
-        return block_key_1.width == block_key_2.width
-            && block_key_1.height == block_key_2.height
-            && block_key_1.item_copies == block_key_2.item_copies;
-    }
-};
-
 using BlockSet = std::unordered_set<BlockKey, BlockKeyHasher, BlockKeyEqual>;
-
-BlockKey make_key(const Block& block)
-{
-    return {block.rect.w, block.rect.h, block.item_copies};
-}
 
 bool is_valid_item_copies(
     const std::vector<std::pair<ItemTypeId, ItemPos>>& item_copies_1,
@@ -124,12 +85,21 @@ struct BlockFillRateLess {
     }
 };
 
+/**
+ * Generate the blocks of bin type 'bin_type_id' (see 'compute_blocks').
+ *
+ * 'complete' is set to true iff all the blocks have been generated: no block
+ * has been dropped because of 'maximum_number_of_blocks', and the generation
+ * hasn't been stopped before the list was empty.
+ */
 std::vector<Block> compute_blocks_for_bin(
         const Instance& instance,
         BinTypeId bin_type_id,
         const BlockParameters& parameters,
-        const optimizationtools::Timer* timer)
+        const optimizationtools::Timer* timer,
+        bool& complete)
 {
+    complete = true;
     const BinType& bin_type = instance.bin_type(bin_type_id);
     Length bin_w = bin_type.rect.w;
     Length bin_h = bin_type.rect.h;
@@ -153,6 +123,7 @@ std::vector<Block> compute_blocks_for_bin(
             BlockKey key = make_key(*blocks_to_process.begin());
             seen.erase(key);
             blocks_to_process.erase(blocks_to_process.begin());
+            complete = false;
         }
     };
 
@@ -170,10 +141,14 @@ std::vector<Block> compute_blocks_for_bin(
 
     while (!blocks_to_process.empty()) {
         if (parameters.maximum_number_of_blocks != -1
-                && (ItemPos)returned_blocks.size() >= parameters.maximum_number_of_blocks)
+                && (ItemPos)returned_blocks.size() >= parameters.maximum_number_of_blocks) {
+            complete = false;
             break;
-        if (timer != nullptr && timer->needs_to_end())
+        }
+        if (timer != nullptr && timer->needs_to_end()) {
+            complete = false;
             break;
+        }
 
         auto it = std::prev(blocks_to_process.end());
         Block block = *it;
@@ -256,16 +231,16 @@ std::vector<Block> compute_blocks_for_bin(
                 if (parameters.maximum_number_of_blocks != -1
                         && (ItemPos)blocks_to_process.size() >= parameters.maximum_number_of_blocks) {
                     const Block& worst_block = *blocks_to_process.begin();
-                    if (worst_block.number_of_items == 1)
-                        continue;
                     double combined_efficiency = (double)combined_profit
                         / ((Area)combined_width * combined_height);
                     double worst_efficiency = worst_block.efficiency();
-                    if (combined_efficiency < worst_efficiency)
+                    if (worst_block.number_of_items == 1
+                            || combined_efficiency < worst_efficiency
+                            || (combined_efficiency == worst_efficiency
+                                && worst_block.number_of_items <= combined_number_of_items)) {
+                        complete = false;
                         continue;
-                    if (combined_efficiency == worst_efficiency
-                            && worst_block.number_of_items <= combined_number_of_items)
-                        continue;
+                    }
                 }
 
                 if (!is_valid_item_copies(block.item_copies, existing_block.item_copies, instance))
@@ -407,13 +382,24 @@ std::vector<Block> packingsolver::rectangleguillotine::compute_simple_blocks(
 std::vector<std::vector<Block>> packingsolver::rectangleguillotine::compute_blocks(
         const Instance& instance,
         const BlockParameters& parameters,
-        const optimizationtools::Timer* timer)
+        const optimizationtools::Timer* timer,
+        std::vector<bool>* complete)
 {
     std::vector<std::vector<Block>> result(instance.number_of_bin_types());
+    if (complete != nullptr)
+        complete->assign(instance.number_of_bin_types(), false);
     for (BinTypeId bin_type_id = 0;
             bin_type_id < instance.number_of_bin_types();
             ++bin_type_id) {
-        result[bin_type_id] = compute_blocks_for_bin(instance, bin_type_id, parameters, timer);
+        bool bin_type_complete = false;
+        result[bin_type_id] = compute_blocks_for_bin(
+                instance,
+                bin_type_id,
+                parameters,
+                timer,
+                bin_type_complete);
+        if (complete != nullptr)
+            (*complete)[bin_type_id] = bin_type_complete;
     }
     return result;
 }
@@ -429,10 +415,63 @@ const std::vector<std::vector<Block>>* Instance::get_blocks(
     std::lock_guard<std::mutex> lock(blocks_cache_->mutex);
     if (blocks_cache_->computed.load(std::memory_order_acquire))
         return &blocks_cache_->blocks;
-    std::vector<std::vector<Block>> blocks = compute_blocks(*this, BlockParameters(), &timer);
+    if (blocks_cache_->deferred_original_instance != nullptr) {
+        // Copy the blocks generated for the original instance.
+        const Instance& original_instance = *blocks_cache_->deferred_original_instance;
+        const std::vector<std::vector<Block>>* original_instance_blocks
+            = original_instance.get_blocks(timer);
+        if (original_instance_blocks == nullptr)
+            return nullptr;
+        std::vector<const std::vector<Block>*> original_blocks(number_of_bin_types());
+        for (BinTypeId bin_type_id = 0;
+                bin_type_id < number_of_bin_types();
+                ++bin_type_id) {
+            original_blocks[bin_type_id] = &(*original_instance_blocks)[
+                blocks_cache_->deferred_sub_to_orig_bin_type_ids[bin_type_id]];
+        }
+        blocks_cache_->blocks = copy_blocks(
+                original_blocks,
+                *this,
+                blocks_cache_->deferred_orig_to_sub_item_type_ids);
+        blocks_cache_->computed.store(true, std::memory_order_release);
+        return &blocks_cache_->blocks;
+    }
+    std::vector<bool> complete;
+    std::vector<std::vector<Block>> blocks = compute_blocks(
+            *this,
+            BlockParameters(),
+            &timer,
+            &complete);
     if (timer.needs_to_end())
         return nullptr;
     blocks_cache_->blocks = std::move(blocks);
+    blocks_cache_->generated = true;
+    blocks_cache_->complete = complete;
     blocks_cache_->computed.store(true, std::memory_order_release);
     return &blocks_cache_->blocks;
+}
+
+std::shared_ptr<const InstanceCache> Instance::generated_instance_cache() const
+{
+    if (!blocks_cache_->generate_for_sub_instances
+            || !blocks_cache_->computed.load(std::memory_order_acquire)
+            || !blocks_cache_->generated) {
+        return nullptr;
+    }
+    std::shared_ptr<InstanceCache> instance_cache = std::make_shared<InstanceCache>();
+    instance_cache->blocks = blocks_cache_->blocks;
+    instance_cache->complete_item_copies.resize(number_of_bin_types());
+    std::vector<ItemPos> item_copies(number_of_item_types());
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < number_of_item_types();
+            ++item_type_id) {
+        item_copies[item_type_id] = item_type(item_type_id).copies;
+    }
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < number_of_bin_types();
+            ++bin_type_id) {
+        if (blocks_cache_->complete[bin_type_id])
+            instance_cache->complete_item_copies[bin_type_id].push_back(item_copies);
+    }
+    return instance_cache;
 }

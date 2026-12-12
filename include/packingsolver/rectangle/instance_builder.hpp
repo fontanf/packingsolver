@@ -204,6 +204,29 @@ public:
      */
     void set_original_instance(const Instance& original_instance) { original_instance_ = &original_instance; }
 
+    /**
+     * Set the data generated for other sub-instances of the original
+     * instance, to copy into the instance (see 'InstanceCache'). No data is
+     * generated for this problem type yet: it is ignored.
+     */
+    void set_instance_cache(std::shared_ptr<const InstanceCache>) { }
+
+    /**
+     * Return 'instance_cache', the data generated for sub-instances of an
+     * instance, with the data generated for another sub-instance added. No
+     * data is generated for this problem type yet: it returns
+     * 'instance_cache'.
+     */
+    static std::shared_ptr<const InstanceCache> merge_instance_caches(
+            const Instance&,
+            const std::shared_ptr<const InstanceCache>& instance_cache,
+            const InstanceCache&,
+            const std::vector<ItemTypeId>&,
+            const std::vector<BinTypeId>&)
+    {
+        return instance_cache;
+    }
+
     /** Add a bin type from a bin type of the original instance. */
     BinTypeId add_bin_type_from_original_instance(
             BinTypeId original_bin_type_id);

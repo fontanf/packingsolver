@@ -49,6 +49,13 @@ struct Output: packingsolver::Output<Instance, Solution>
     bool is_proven_infeasible = false;
 
     /**
+     * Data generated for the instance which other sub-instances of its
+     * original instance may reuse, or 'nullptr'; see 'InstanceBuilder::
+     * set_instance_cache'.
+     */
+    std::shared_ptr<const InstanceCache> instance_cache;
+
+    /**
      * Return 'true' iff the search is done: the current bound proves the best
      * solution optimal, or, for the 'Knapsack' objective, the best solution
      * reaches the knapsack goal (see 'Instance::knapsack_goal'), or the

@@ -393,6 +393,12 @@ struct Block;
 struct BlocksCache;
 
 /**
+ * Data generated for sub-instances of an instance; see
+ * 'rectangleguillotine/instance_cache.hpp'.
+ */
+struct InstanceCache;
+
+/**
  * User-provided feasibility callback.
  *
  * Called on a fully-built Solution in addition to the built-in feasibility
@@ -464,6 +470,14 @@ public:
      */
     const std::vector<std::vector<Block>>* get_blocks(
             const optimizationtools::Timer& timer) const;
+
+    /**
+     * Return the data generated for the instance, if it has been built with
+     * an instance cache which didn't contain enough of them (see
+     * 'InstanceBuilder::set_instance_cache'), in the ids of the instance;
+     * 'nullptr' otherwise.
+     */
+    std::shared_ptr<const InstanceCache> generated_instance_cache() const;
 
     /** Return true iff the number of stages is unlimited. */
     bool number_of_stages_unlimited() const
