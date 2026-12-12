@@ -1332,7 +1332,9 @@ void benders_decomposition_contiguity_direction(
             = direction_parameters.first_master_problem_sweep_maximum_number_of_operations;
         SweepOutput sweep_output = sweep(direction_instance, sweep_parameters);
         if (sweep_output.status == OnedimensionalContiguityResult::Status::Infeasible) {
-            algorithm_formatter.update_is_proven_infeasible();
+            std::stringstream ss;
+            ss << "BDC " << direction << " sweep";
+            algorithm_formatter.update_is_proven_infeasible(ss.str());
             return;
         }
     }
@@ -1390,7 +1392,9 @@ void benders_decomposition_contiguity_direction(
             // The relaxation itself has no feasible solution (including
             // every cut added so far, each a sound necessary condition):
             // the original instance has none either.
-            algorithm_formatter.update_is_proven_infeasible();
+            std::stringstream ss;
+            ss << "BDC " << direction << " it " << number_of_iterations;
+            algorithm_formatter.update_is_proven_infeasible(ss.str());
             break;
         }
         if (bmp_result.status == OnedimensionalContiguityResult::Status::Inconclusive) {
@@ -1405,7 +1409,9 @@ void benders_decomposition_contiguity_direction(
 
         if (direction_instance.objective() == Objective::Knapsack
                 && bmp_result.bound != std::numeric_limits<double>::infinity()) {
-            algorithm_formatter.update_knapsack_bound(bmp_result.bound);
+            std::stringstream ss;
+            ss << "BDC " << direction << " it " << number_of_iterations;
+            algorithm_formatter.update_knapsack_bound(bmp_result.bound, ss.str());
         }
 
         if (direction_parameters.timer.needs_to_end())

@@ -24,11 +24,20 @@ struct Output: packingsolver::Output<Instance, Solution>
     /** Knapsack bound. */
     Profit knapsack_bound = std::numeric_limits<Profit>::infinity();
 
+    /** Label of the algorithm which found 'knapsack_bound'. */
+    std::string knapsack_bound_label;
+
     /** Bin packing bound. */
     BinPos bin_packing_bound = 0;
 
+    /** Label of the algorithm which found 'bin_packing_bound'. */
+    std::string bin_packing_bound_label;
+
     /** Variable-sized bin packing bound. */
     Profit variable_sized_bin_packing_bound = 0;
+
+    /** Label of the algorithm which found 'variable_sized_bin_packing_bound'. */
+    std::string variable_sized_bin_packing_bound_label;
 
     /**
      * Bound on the cutting cost of the solutions, for the
@@ -40,8 +49,14 @@ struct Output: packingsolver::Output<Instance, Solution>
      */
     Profit cutting_cost_bound = 0;
 
+    /** Label of the algorithm which found 'cutting_cost_bound'. */
+    std::string cutting_cost_bound_label;
+
     /** True if the instance has been proven infeasible. */
     bool is_proven_infeasible = false;
+
+    /** Label of the algorithm which proved the infeasibility. */
+    std::string is_proven_infeasible_label;
 
     /** Return 'true' iff the current bound proves the best solution optimal. */
     bool is_proven_optimal() const
@@ -110,26 +125,36 @@ struct Output: packingsolver::Output<Instance, Solution>
      */
     void update_bounds(const Output& output)
     {
-        if (output.is_proven_infeasible)
+        if (output.is_proven_infeasible && !is_proven_infeasible) {
             is_proven_infeasible = true;
+            is_proven_infeasible_label = output.is_proven_infeasible_label;
+        }
         switch (solution_pool.best().instance().objective()) {
         case Objective::Knapsack:
         case Objective::KnapsackWithLeftovers:
-            if (output.knapsack_bound < knapsack_bound)
+            if (output.knapsack_bound < knapsack_bound) {
                 knapsack_bound = output.knapsack_bound;
+                knapsack_bound_label = output.knapsack_bound_label;
+            }
             break;
         case Objective::BinPacking:
-            if (output.bin_packing_bound > bin_packing_bound)
+            if (output.bin_packing_bound > bin_packing_bound) {
                 bin_packing_bound = output.bin_packing_bound;
+                bin_packing_bound_label = output.bin_packing_bound_label;
+            }
             break;
         case Objective::VariableSizedBinPacking:
         case Objective::VariableSizedBinPackingWithLeftovers:
-            if (output.variable_sized_bin_packing_bound > variable_sized_bin_packing_bound)
+            if (output.variable_sized_bin_packing_bound > variable_sized_bin_packing_bound) {
                 variable_sized_bin_packing_bound = output.variable_sized_bin_packing_bound;
+                variable_sized_bin_packing_bound_label = output.variable_sized_bin_packing_bound_label;
+            }
             break;
         case Objective::VariableSizedBinPackingCuttingCost:
-            if (output.cutting_cost_bound > cutting_cost_bound)
+            if (output.cutting_cost_bound > cutting_cost_bound) {
                 cutting_cost_bound = output.cutting_cost_bound;
+                cutting_cost_bound_label = output.cutting_cost_bound_label;
+            }
             break;
         default:
             break;
@@ -140,11 +165,17 @@ struct Output: packingsolver::Output<Instance, Solution>
     {
         nlohmann::json json = packingsolver::Output<Instance, Solution>::to_json();
         json["KnapsackBound"] = knapsack_bound;
+        json["KnapsackBoundLabel"] = knapsack_bound_label;
         json["BinPackingBound"] = bin_packing_bound;
+        json["BinPackingBoundLabel"] = bin_packing_bound_label;
         json["VariableSizedBinPackingBound"] = variable_sized_bin_packing_bound;
-        if (solution_pool.best().instance().objective() == Objective::VariableSizedBinPackingCuttingCost)
+        json["VariableSizedBinPackingBoundLabel"] = variable_sized_bin_packing_bound_label;
+        if (solution_pool.best().instance().objective() == Objective::VariableSizedBinPackingCuttingCost) {
             json["VariableSizedBinPackingCuttingCostBound"] = cutting_cost_bound;
+            json["VariableSizedBinPackingCuttingCostBoundLabel"] = cutting_cost_bound_label;
+        }
         json["IsProvenInfeasible"] = is_proven_infeasible;
+        json["IsProvenInfeasibleLabel"] = is_proven_infeasible_label;
         return json;
     }
 

@@ -130,7 +130,7 @@ void optimize_trivial_bound(
     trivial_bound_parameters.dynamic_programming_knapsack_maximum_number_of_states
         = parameters.dynamic_programming_knapsack_maximum_number_of_states;
     onedimensional::Output trivial_bound_output = trivial_bound(instance, trivial_bound_parameters);
-    algorithm_formatter.update_bounds(trivial_bound_output);
+    algorithm_formatter.update_bounds(trivial_bound_output, "trivial");
 }
 
 void optimize_dual_feasible_functions(
@@ -145,7 +145,7 @@ void optimize_dual_feasible_functions(
         = [&algorithm_formatter](
                 const onedimensional::Output& dff_output)
         {
-            algorithm_formatter.update_bounds(dff_output);
+            algorithm_formatter.update_bounds(dff_output, "DFF");
         };
     dual_feasible_functions(instance, dff_parameters);
 }
@@ -165,7 +165,7 @@ void optimize_dynamic_programming(
             const onedimensional::Output& dp_output)
     {
         update_solution_with_grouped_bins(algorithm_formatter, dp_output.solution_pool.best(), "DP " + dp_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(dp_output);
+        algorithm_formatter.update_bounds(dp_output, "DP");
     };
     dynamic_programming(instance, dp_parameters);
 }
@@ -187,7 +187,7 @@ void optimize_tree_search(
             const onedimensional::Output& ts_output)
     {
         update_solution_with_grouped_bins(algorithm_formatter, ts_output.solution_pool.best(), "TS " + ts_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(ts_output);
+        algorithm_formatter.update_bounds(ts_output, "TS");
     };
     tree_search(instance, ts_parameters);
 }
@@ -361,11 +361,11 @@ void optimize_knapsack_with_leftovers(
             const onedimensional::Output& kpl_output)
     {
         algorithm_formatter.update_solution(kpl_output.solution_pool.best(), "KPL " + kpl_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(kpl_output);
+        algorithm_formatter.update_bounds(kpl_output, "KPL");
     };
     auto kpl_output = knapsack_with_leftovers(instance, kpl_parameters);
     algorithm_formatter.update_solution(kpl_output.solution_pool.best(), "KPL");
-    algorithm_formatter.update_bounds(kpl_output);
+    algorithm_formatter.update_bounds(kpl_output, "KPL");
 }
 
 void optimize_column_generation(
@@ -470,7 +470,7 @@ void optimize_column_generation(
             const onedimensional::Output& ps_output)
     {
         update_solution_with_grouped_bins(algorithm_formatter, ps_output.solution_pool.best(), "CG " + ps_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(ps_output);
+        algorithm_formatter.update_bounds(ps_output, "CG");
     };
     column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(
             instance, pricing_function, cg_parameters, lower_bound);
@@ -494,7 +494,7 @@ void optimize_milp_assignment(
             const onedimensional::Output& ps_output)
     {
         update_solution_with_grouped_bins(algorithm_formatter, ps_output.solution_pool.best(), "MA " + ps_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(ps_output);
+        algorithm_formatter.update_bounds(ps_output, "MA");
     };
     milp_assignment(instance, ma_parameters, lower_bound);
 }
@@ -518,7 +518,7 @@ void optimize_item_types_fit(
         if (instance.item_type(item_type_id).copies_min == 0)
             continue;
         if (!instance.fits_some_bin(item_type_id)) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("item fit");
             return;
         }
     }
@@ -674,7 +674,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
             // 'reduction.instance()'
             // is not meaningful to solve at all, so skip straight to
             // reporting the answer.
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("reduction");
             algorithm_formatter.end();
             return output;
         }
@@ -698,11 +698,14 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                 update_solution_with_grouped_bins(
                         algorithm_formatter,
                         reduction.unreduce_solution(reduced_output.solution_pool.best()),
-                        reduced_output.solution_pool.best_label());
+                        reduction_label(reduced_output.solution_pool.best_label()));
                 onedimensional::Output translated_output(reduced_output);
                 BinPos number_of_dedicated_bins = reduction.number_of_dedicated_bins();
-                if (number_of_dedicated_bins > 0)
+                if (number_of_dedicated_bins > 0) {
                     translated_output.bin_packing_bound += number_of_dedicated_bins;
+                    translated_output.bin_packing_bound_label
+                        = reduction_label(translated_output.bin_packing_bound_label);
+                }
                 algorithm_formatter.update_bounds(translated_output);
             };
 

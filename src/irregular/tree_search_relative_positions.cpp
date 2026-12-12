@@ -1815,7 +1815,8 @@ TreeSearchRelativePositionsOutput packingsolver::irregular::tree_search_relative
                 break;
             if (items_output.status == Status::Infeasible) {
                 algorithm_formatter.update_is_proven_infeasible(
-                        infeasible_subset(number_of_items));
+                        infeasible_subset(number_of_items),
+                        "");
                 break;
             }
             if (number_of_items == (ItemPos)item_type_ids.size()) {
@@ -1862,14 +1863,15 @@ TreeSearchRelativePositionsOutput packingsolver::irregular::tree_search_relative
                 == std::numeric_limits<LengthDbl>::infinity()) {
             // The subset doesn't fit in the bin.
             algorithm_formatter.update_is_proven_infeasible(
-                    infeasible_subset(number_of_items));
+                    infeasible_subset(number_of_items),
+                    "");
             break;
         }
         bound = (std::max)(bound, items_output.open_dimension_bound);
         if (open_dimension_x) {
-            algorithm_formatter.update_open_dimension_x_bound(bound);
+            algorithm_formatter.update_open_dimension_x_bound(bound, "");
         } else {
-            algorithm_formatter.update_open_dimension_y_bound(bound);
+            algorithm_formatter.update_open_dimension_y_bound(bound, "");
         }
         if (number_of_items == (ItemPos)item_type_ids.size()) {
             Solution solution(instance);

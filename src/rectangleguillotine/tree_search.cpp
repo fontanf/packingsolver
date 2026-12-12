@@ -2736,7 +2736,7 @@ const packingsolver::rectangleguillotine::TreeSearchOutput packingsolver::rectan
                             bounds_output.knapsack_bound
                                 = solution.profit();
                         }
-                        scheme_algorithm_formatter->update_bounds(bounds_output);
+                        scheme_algorithm_formatter->update_bounds(bounds_output, ss.str());
                     }
                 }
             };

@@ -1793,11 +1793,15 @@ const packingsolver::rectangle::TreeSearchOutput packingsolver::rectangle::tree_
                         // included), 'copies_min' defaults to 'copies', so
                         // this already subsumes "not everything got packed"
                         // - no separate 'full()' check needed.
-                        scheme_algorithm_formatter->update_is_proven_infeasible();
+                        scheme_algorithm_formatter->update_is_proven_infeasible(ss.str());
                     } else if (solution.instance().objective() == packingsolver::Objective::BinPacking) {
-                        scheme_algorithm_formatter->update_bin_packing_bound(solution.number_of_bins());
+                        scheme_algorithm_formatter->update_bin_packing_bound(
+                                solution.number_of_bins(),
+                                ss.str());
                     } else if (solution.instance().objective() == packingsolver::Objective::Knapsack) {
-                        scheme_algorithm_formatter->update_knapsack_bound(solution.profit());
+                        scheme_algorithm_formatter->update_knapsack_bound(
+                                solution.profit(),
+                                ss.str());
                     }
                 }
             };

@@ -725,7 +725,7 @@ const packingsolver::onedimensional::TreeSearchOutput packingsolver::onedimensio
                     } else if (solution.instance().objective() == packingsolver::Objective::Knapsack) {
                         bounds.knapsack_bound = solution.profit();
                     }
-                    scheme_algorithm_formatter->update_bounds(bounds);
+                    scheme_algorithm_formatter->update_bounds(bounds, ss.str());
                 }
             };
         exception_ptr_list.push_front(std::exception_ptr());

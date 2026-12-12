@@ -558,6 +558,9 @@ def test_to_json():
     output = psi.optimize(bin_packing_instance(5), quiet_parameters())
     json = output.to_json()
     assert isinstance(json, dict)
+    assert json["SolutionLabel"] == output.solution_label
+    assert json["SolutionLabel"] != ""
+    assert json["BinPackingBoundLabel"] != ""
     assert json["BinPackingBound"] == 2
     assert json["Solution"] == output.solution.to_json()
     assert json["Solution"]["NumberOfBins"] == 2

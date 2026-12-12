@@ -24,11 +24,20 @@ struct Output: packingsolver::Output<Instance, Solution>
     /** Knapsack bound. */
     Profit knapsack_bound = std::numeric_limits<Profit>::infinity();
 
+    /** Label of the algorithm which found 'knapsack_bound'. */
+    std::string knapsack_bound_label;
+
     /** Bin packing bound. */
     BinPos bin_packing_bound = 0;
 
+    /** Label of the algorithm which found 'bin_packing_bound'. */
+    std::string bin_packing_bound_label;
+
     /** Variable-sized bin packing bound. */
     Profit variable_sized_bin_packing_bound = 0;
+
+    /** Label of the algorithm which found 'variable_sized_bin_packing_bound'. */
+    std::string variable_sized_bin_packing_bound_label;
 
     /**
      * Bound on the cutting cost, for the 'VariableSizedBinPackingCuttingCost'
@@ -36,17 +45,32 @@ struct Output: packingsolver::Output<Instance, Solution>
      */
     Profit cutting_cost_bound = 0;
 
+    /** Label of the algorithm which found 'cutting_cost_bound'. */
+    std::string cutting_cost_bound_label;
+
     /** Open dimension X bound. */
     Length open_dimension_x_bound = 0;
+
+    /** Label of the algorithm which found 'open_dimension_x_bound'. */
+    std::string open_dimension_x_bound_label;
 
     /** Open dimension Y bound. */
     Length open_dimension_y_bound = 0;
 
+    /** Label of the algorithm which found 'open_dimension_y_bound'. */
+    std::string open_dimension_y_bound_label;
+
     /** Open dimension Z bound. */
     Length open_dimension_z_bound = 0;
 
+    /** Label of the algorithm which found 'open_dimension_z_bound'. */
+    std::string open_dimension_z_bound_label;
+
     /** True if the instance has been proven infeasible. */
     bool is_proven_infeasible = false;
+
+    /** Label of the algorithm which proved the infeasibility. */
+    std::string is_proven_infeasible_label;
 
     /**
      * Return 'true' iff the search is done: the current bound proves the best
@@ -106,32 +130,46 @@ struct Output: packingsolver::Output<Instance, Solution>
      */
     void update_bounds(const Output& output)
     {
-        if (output.is_proven_infeasible)
+        if (output.is_proven_infeasible && !is_proven_infeasible) {
             is_proven_infeasible = true;
+            is_proven_infeasible_label = output.is_proven_infeasible_label;
+        }
         switch (solution_pool.best().instance().objective()) {
         case Objective::Knapsack:
-            if (output.knapsack_bound < knapsack_bound)
+            if (output.knapsack_bound < knapsack_bound) {
                 knapsack_bound = output.knapsack_bound;
+                knapsack_bound_label = output.knapsack_bound_label;
+            }
             break;
         case Objective::BinPacking:
-            if (output.bin_packing_bound > bin_packing_bound)
+            if (output.bin_packing_bound > bin_packing_bound) {
                 bin_packing_bound = output.bin_packing_bound;
+                bin_packing_bound_label = output.bin_packing_bound_label;
+            }
             break;
         case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers:
-            if (output.variable_sized_bin_packing_bound > variable_sized_bin_packing_bound)
+            if (output.variable_sized_bin_packing_bound > variable_sized_bin_packing_bound) {
                 variable_sized_bin_packing_bound = output.variable_sized_bin_packing_bound;
+                variable_sized_bin_packing_bound_label = output.variable_sized_bin_packing_bound_label;
+            }
             break;
         case Objective::OpenDimensionX:
-            if (output.open_dimension_x_bound > open_dimension_x_bound)
+            if (output.open_dimension_x_bound > open_dimension_x_bound) {
                 open_dimension_x_bound = output.open_dimension_x_bound;
+                open_dimension_x_bound_label = output.open_dimension_x_bound_label;
+            }
             break;
         case Objective::OpenDimensionY:
-            if (output.open_dimension_y_bound > open_dimension_y_bound)
+            if (output.open_dimension_y_bound > open_dimension_y_bound) {
                 open_dimension_y_bound = output.open_dimension_y_bound;
+                open_dimension_y_bound_label = output.open_dimension_y_bound_label;
+            }
             break;
         case Objective::OpenDimensionZ:
-            if (output.open_dimension_z_bound > open_dimension_z_bound)
+            if (output.open_dimension_z_bound > open_dimension_z_bound) {
                 open_dimension_z_bound = output.open_dimension_z_bound;
+                open_dimension_z_bound_label = output.open_dimension_z_bound_label;
+            }
             break;
         default:
             break;
@@ -142,12 +180,19 @@ struct Output: packingsolver::Output<Instance, Solution>
     {
         nlohmann::json json = packingsolver::Output<Instance, Solution>::to_json();
         json["KnapsackBound"] = knapsack_bound;
+        json["KnapsackBoundLabel"] = knapsack_bound_label;
         json["BinPackingBound"] = bin_packing_bound;
+        json["BinPackingBoundLabel"] = bin_packing_bound_label;
         json["VariableSizedBinPackingBound"] = variable_sized_bin_packing_bound;
+        json["VariableSizedBinPackingBoundLabel"] = variable_sized_bin_packing_bound_label;
         json["OpenDimensionXBound"] = open_dimension_x_bound;
+        json["OpenDimensionXBoundLabel"] = open_dimension_x_bound_label;
         json["OpenDimensionYBound"] = open_dimension_y_bound;
+        json["OpenDimensionYBoundLabel"] = open_dimension_y_bound_label;
         json["OpenDimensionZBound"] = open_dimension_z_bound;
+        json["OpenDimensionZBoundLabel"] = open_dimension_z_bound_label;
         json["IsProvenInfeasible"] = is_proven_infeasible;
+        json["IsProvenInfeasibleLabel"] = is_proven_infeasible_label;
         return json;
     }
 

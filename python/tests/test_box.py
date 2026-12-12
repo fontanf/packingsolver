@@ -440,6 +440,9 @@ def test_to_json():
     output = psb.optimize(bin_packing_instance(9), quiet_parameters())
     json = output.to_json()
     assert isinstance(json, dict)
+    assert json["SolutionLabel"] == output.solution_label
+    assert json["SolutionLabel"] != ""
+    assert json["BinPackingBoundLabel"] != ""
     assert json["BinPackingBound"] == 2
     assert "OpenDimensionZBound" in json
     assert json["Solution"] == output.solution.to_json()

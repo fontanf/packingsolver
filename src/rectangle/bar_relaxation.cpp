@@ -603,7 +603,7 @@ BarRelaxationOutput packingsolver::rectangle::bar_relaxation(
             (cgs_output.bound == -std::numeric_limits<double>::infinity()):
             (cgs_output.bound == std::numeric_limits<double>::infinity());
         if (bound_proves_infeasible) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("");
             return;
         }
         switch (instance.objective()) {
@@ -614,12 +614,13 @@ BarRelaxationOutput packingsolver::rectangle::bar_relaxation(
             // every such resource triggering at once - to keep the bound
             // valid.
             algorithm_formatter.update_knapsack_bound(
-                    cgs_output.bound + negative_penalty_sum(instance));
+                    cgs_output.bound + negative_penalty_sum(instance),
+                    "");
             break;
         } case Objective::Feasibility: {
             break;
         } case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers: {
-            algorithm_formatter.update_variable_sized_bin_packing_bound(cgs_output.bound);
+            algorithm_formatter.update_variable_sized_bin_packing_bound(cgs_output.bound, "");
             break;
         } case Objective::BinPacking: {
             // A single bin type (enforced above), so the total-cost bound
@@ -630,7 +631,7 @@ BarRelaxationOutput packingsolver::rectangle::bar_relaxation(
             // past the true value, which would make the bound unsound.
             BinPos bound = (BinPos)std::ceil(
                     cgs_output.bound / instance.bin_type(0).cost - 0.001);
-            algorithm_formatter.update_bin_packing_bound(bound);
+            algorithm_formatter.update_bin_packing_bound(bound, "");
             break;
         } default: {
             throw std::invalid_argument(FUNC_SIGNATURE);

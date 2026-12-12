@@ -2267,7 +2267,7 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
     }
     if (feasibility && !all_items_fit) {
         if (proofs)
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("item fit");
         algorithm_formatter.end();
         return output;
     }
@@ -2303,12 +2303,12 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
     if (feasibility) {
         if (bound < total_profit - tolerance) {
             if (proofs)
-                algorithm_formatter.update_is_proven_infeasible();
+                algorithm_formatter.update_is_proven_infeasible("DP");
             algorithm_formatter.end();
             return output;
         }
     } else if (proofs) {
-        algorithm_formatter.update_knapsack_bound(bound + penalties);
+        algorithm_formatter.update_knapsack_bound(bound + penalties, "DP");
         if (algorithm_formatter.end_boolean()) {
             algorithm_formatter.end();
             return output;
@@ -2381,7 +2381,8 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
             // best pattern found doesn't have all the items, there is none.
             if (proofs
                     && (!result.found || result.profit < total_profit - tolerance)) {
-                algorithm_formatter.update_is_proven_infeasible();
+                algorithm_formatter.update_is_proven_infeasible(
+                        "S" + std::to_string(output.number_of_searches));
             }
             break;
         }
@@ -2394,7 +2395,9 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
         if (result.found)
             search_bound = std::max(search_bound, result.profit);
         if (proofs)
-            algorithm_formatter.update_knapsack_bound(search_bound + penalties);
+            algorithm_formatter.update_knapsack_bound(
+                    search_bound + penalties,
+                    "S" + std::to_string(output.number_of_searches));
         if (best_profit >= search_bound - tolerance)
             break;
         // The thresholds can't decrease below the best solution known.

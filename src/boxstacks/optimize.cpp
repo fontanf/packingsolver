@@ -81,17 +81,24 @@ void optimize_onedimensional_bound(
     // The one-dimensional instance is a relaxation: if it is infeasible, so
     // is the instance.
     if (onedim_output.is_proven_infeasible)
-        algorithm_formatter.update_is_proven_infeasible();
+        algorithm_formatter.update_is_proven_infeasible(
+                prefix_label("1D", onedim_output.is_proven_infeasible_label));
 
     switch (box_instance.objective()) {
     case Objective::Knapsack:
-        algorithm_formatter.update_knapsack_bound(onedim_output.knapsack_bound);
+        algorithm_formatter.update_knapsack_bound(
+                onedim_output.knapsack_bound,
+                prefix_label("1D", onedim_output.knapsack_bound_label));
         break;
     case Objective::BinPacking:
-        algorithm_formatter.update_bin_packing_bound(onedim_output.bin_packing_bound);
+        algorithm_formatter.update_bin_packing_bound(
+                onedim_output.bin_packing_bound,
+                prefix_label("1D", onedim_output.bin_packing_bound_label));
         break;
     case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers:
-        algorithm_formatter.update_variable_sized_bin_packing_bound(onedim_output.variable_sized_bin_packing_bound);
+        algorithm_formatter.update_variable_sized_bin_packing_bound(
+                onedim_output.variable_sized_bin_packing_bound,
+                prefix_label("1D", onedim_output.variable_sized_bin_packing_bound_label));
         break;
     default:
         break;
@@ -162,10 +169,14 @@ void optimize_box_bound(
             trivial_bounds_parameters);
     switch (instance.objective()) {
     case Objective::Knapsack:
-        algorithm_formatter.update_knapsack_bound(trivial_bounds_output.knapsack_bound);
+        algorithm_formatter.update_knapsack_bound(
+                trivial_bounds_output.knapsack_bound,
+                prefix_label("trivial", trivial_bounds_output.knapsack_bound_label));
         break;
     case Objective::BinPacking:
-        algorithm_formatter.update_bin_packing_bound(trivial_bounds_output.bin_packing_bound);
+        algorithm_formatter.update_bin_packing_bound(
+                trivial_bounds_output.bin_packing_bound,
+                prefix_label("trivial", trivial_bounds_output.bin_packing_bound_label));
         break;
     default:
         break;
@@ -191,10 +202,14 @@ void optimize_box_bound(
                 dff_parameters);
         switch (instance.objective()) {
         case Objective::Knapsack:
-            algorithm_formatter.update_knapsack_bound(dff_output.knapsack_bound);
+            algorithm_formatter.update_knapsack_bound(
+                    dff_output.knapsack_bound,
+                    prefix_label("DFF", dff_output.knapsack_bound_label));
             break;
         case Objective::BinPacking:
-            algorithm_formatter.update_bin_packing_bound(dff_output.bin_packing_bound);
+            algorithm_formatter.update_bin_packing_bound(
+                    dff_output.bin_packing_bound,
+                    prefix_label("DFF", dff_output.bin_packing_bound_label));
             break;
         default:
             break;
@@ -232,7 +247,7 @@ void optimize_sequential_onedimensional_rectangle(
             algorithm_formatter.update_solution(
                     sor_output.solution_pool.best(),
                     "SOR " + sor_output.solution_pool.best_label());
-            algorithm_formatter.update_bounds(sor_output);
+            algorithm_formatter.update_bounds(sor_output, "SOR");
         };
     auto sor_output = sequential_onedimensional_rectangle(instance, sor_parameters);
 
@@ -384,7 +399,7 @@ void optimize_item_types_fit(
         if (instance.item_type(item_type_id).copies == 0)
             continue;
         if (!instance.fits_some_bin(item_type_id)) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("item fit");
             return;
         }
     }
@@ -543,7 +558,7 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
             {
                 algorithm_formatter.update_solution(
                         reduction.unreduce_solution(reduced_output.solution_pool.best()),
-                        reduced_output.solution_pool.best_label());
+                        reduction_label(reduced_output.solution_pool.best_label()));
                 algorithm_formatter.update_bounds(reduced_output);
             };
 

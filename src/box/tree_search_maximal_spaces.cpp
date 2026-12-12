@@ -1235,7 +1235,7 @@ const packingsolver::box::TreeSearchMaximalSpacesOutput packingsolver::box::tree
                         bounds.knapsack_bound
                             = solution.profit();
                     }
-                    scheme_algorithm_formatter->update_bounds(bounds);
+                    scheme_algorithm_formatter->update_bounds(bounds, ss.str());
                 }
             };
         exception_ptr_list.push_front(std::exception_ptr());

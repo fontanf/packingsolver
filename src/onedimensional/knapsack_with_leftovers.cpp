@@ -111,7 +111,7 @@ KnapsackWithLeftoversOutput packingsolver::onedimensional::knapsack_with_leftove
     }
 
     if (std::isfinite(value_bound))
-        algorithm_formatter.update_knapsack_bound(value_bound);
+        algorithm_formatter.update_knapsack_bound(value_bound, "");
     algorithm_formatter.end();
     return output;
 }

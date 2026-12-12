@@ -1414,7 +1414,7 @@ SequentialOneDimensionalRectangleOutput sequential_onedimensional_rectangle_x(
         {
             std::string label = "X " + sor_output.solution_pool.best_label();
             algorithm_formatter.update_solution(sor_output.solution_pool.best(), label);
-            algorithm_formatter.update_bounds(sor_output);
+            algorithm_formatter.update_bounds(sor_output, "X");
         };
     SequentialOneDimensionalRectangleOutput x_output(instance);
     AlgorithmFormatter x_algorithm_formatter(instance, x_parameters, x_output);
@@ -1433,11 +1433,11 @@ SequentialOneDimensionalRectangleOutput sequential_onedimensional_rectangle_x(
             if (item_type.profit > 0)
                 profit += item_type.profit * item_type.copies;
         }
-        x_algorithm_formatter.update_knapsack_bound(profit);
+        x_algorithm_formatter.update_knapsack_bound(profit, "trivial");
         break;
     } case Objective::BinPacking: {
         if (instance.number_of_items() > 0)
-            x_algorithm_formatter.update_bin_packing_bound(1);
+            x_algorithm_formatter.update_bin_packing_bound(1, "trivial");
         break;
     } case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers: {
         if (instance.number_of_items() > 0) {
@@ -1450,7 +1450,7 @@ SequentialOneDimensionalRectangleOutput sequential_onedimensional_rectangle_x(
                     cost = (std::min)(cost, bin_type.cost);
             }
             if (cost < std::numeric_limits<Profit>::infinity())
-                x_algorithm_formatter.update_variable_sized_bin_packing_bound(cost);
+                x_algorithm_formatter.update_variable_sized_bin_packing_bound(cost, "trivial");
         }
         break;
     } default: {
@@ -1541,7 +1541,7 @@ SequentialOneDimensionalRectangleOutput sequential_onedimensional_rectangle_x(
                     // Forward any bound the tree search proved: once it
                     // matches the best profit/cost found, this sets
                     // 'end_boolean()' the same way a full pack already does.
-                    x_algorithm_formatter.update_bounds(tree_search_output);
+                    x_algorithm_formatter.update_bounds(tree_search_output, "TS");
                 };
             tree_search(instance, tree_search_parameters);
 
@@ -1620,13 +1620,23 @@ SequentialOneDimensionalRectangleOutput sequential_onedimensional_rectangle_y(
         &algorithm_formatter, &instance_flipper](
                 const boxstacks::Output& flipped_output)
         {
+            // The labels of the flipped direction start with 'X'.
+            auto unflip_label = [](std::string& label)
+            {
+                if (!label.empty() && label[0] == 'X')
+                    label[0] = 'Y';
+            };
             std::string label = flipped_output.solution_pool.best_label();
-            if (!label.empty() && label[0] == 'X')
-                label[0] = 'Y';
+            unflip_label(label);
             Solution solution = instance_flipper.unflip_solution(
                     flipped_output.solution_pool.best());
             algorithm_formatter.update_solution(solution, label);
-            algorithm_formatter.update_bounds(flipped_output);
+            boxstacks::Output bounds_output(flipped_output);
+            unflip_label(bounds_output.knapsack_bound_label);
+            unflip_label(bounds_output.bin_packing_bound_label);
+            unflip_label(bounds_output.variable_sized_bin_packing_bound_label);
+            unflip_label(bounds_output.is_proven_infeasible_label);
+            algorithm_formatter.update_bounds(bounds_output);
         };
     SequentialOneDimensionalRectangleOutput flipped_output = sequential_onedimensional_rectangle(
             flipped_instance,

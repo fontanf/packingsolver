@@ -80,7 +80,7 @@ void trivial_bound_impl(
         // triggered (see 'Resource'), so add back the worst case - every
         // such resource triggering at once - to keep the bound valid.
         bound += negative_penalty_sum(instance);
-        algorithm_formatter.update_knapsack_bound(bound);
+        algorithm_formatter.update_knapsack_bound(bound, "");
         return;
     }
 
@@ -114,7 +114,7 @@ void trivial_bound_impl(
             bound += bins_used;
             remaining_item_length -= bins_used * bin_type.length;
         }
-        algorithm_formatter.update_bin_packing_bound(bound);
+        algorithm_formatter.update_bin_packing_bound(bound, "");
         return;
     }
 
@@ -126,9 +126,10 @@ void trivial_bound_impl(
         {
             if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
                 algorithm_formatter.update_cutting_cost_bound(
-                        variable_sized_bin_packing_cutting_cost_bound(instance, cost));
+                        variable_sized_bin_packing_cutting_cost_bound(instance, cost),
+                        "");
             } else {
-                algorithm_formatter.update_variable_sized_bin_packing_bound(cost);
+                algorithm_formatter.update_variable_sized_bin_packing_bound(cost, "");
             }
         };
 

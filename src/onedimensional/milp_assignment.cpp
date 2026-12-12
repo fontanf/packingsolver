@@ -108,17 +108,21 @@ BinPos compute_bin_instance_upper_bound(
         solution.append_bins(sub_output.solution_pool.best(), {bin_type_id}, sub_item_type_ids);
         algorithm_formatter.update_solution(solution, "single bin type");
         if (instance.objective() == Objective::BinPacking) {
-            algorithm_formatter.update_bin_packing_bound(sub_output.bin_packing_bound);
+            algorithm_formatter.update_bin_packing_bound(
+                    sub_output.bin_packing_bound,
+                    "single bin type");
         } else if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
             algorithm_formatter.update_cutting_cost_bound(
                     variable_sized_bin_packing_cutting_cost_bound(
                         instance,
-                        (Profit)sub_output.bin_packing_bound * bin_type.cost));
+                        (Profit)sub_output.bin_packing_bound * bin_type.cost),
+                    "single bin type");
         } else if (is_variable_sized_bin_packing(instance.objective())) {
             // A single bin type: cost is exactly bins used * that type's
             // cost, so a lower bound on bins used gives one on cost too.
             algorithm_formatter.update_variable_sized_bin_packing_bound(
-                    (Profit)sub_output.bin_packing_bound * bin_type.cost);
+                    (Profit)sub_output.bin_packing_bound * bin_type.cost,
+                    "single bin type");
         }
     }
 
@@ -1356,7 +1360,7 @@ std::vector<BinPos> compute_bin_type_upper_bounds_bin_packing(
     // Via 'update_bounds' rather than 'update_bin_packing_bound' directly,
     // so that a proven-infeasible 'sub_output' (its own 'bin_packing_bound'
     // would otherwise carry no such signal) is correctly propagated too.
-    algorithm_formatter.update_bounds(sub_output);
+    algorithm_formatter.update_bounds(sub_output, "tree search");
     if (algorithm_formatter.end_boolean())
         return bin_type_upper_bounds;
 
@@ -1545,7 +1549,9 @@ MilpAssignmentOutput packingsolver::onedimensional::milp_assignment(
                 // strictly more restrictive), regardless of whether earlier,
                 // smaller candidates were themselves conclusively tested -
                 // so the lower bound can always be tightened here.
-                algorithm_formatter.update_bin_packing_bound(number_of_bins + 1);
+                std::stringstream ss;
+                ss << "MILP-A SF " << (number_of_bins - sequential_feasibility_lower_bound);
+                algorithm_formatter.update_bin_packing_bound(number_of_bins + 1, ss.str());
             }
             // Otherwise inconclusive (e.g. cut short by the timer) for this
             // bin count: keep trying larger candidates anyway - a feasible
@@ -1595,7 +1601,7 @@ MilpAssignmentOutput packingsolver::onedimensional::milp_assignment(
             }
         }
         if (!has_eligible_bin) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("MILP-A");
             algorithm_formatter.end();
             return output;
         }
@@ -1668,24 +1674,29 @@ MilpAssignmentOutput packingsolver::onedimensional::milp_assignment(
                     // the most up-to-date reporting - including from
                     // 'kCallbackMipImprovingSolution', not just
                     // 'kCallbackMipInterrupt'.
+                    std::string s = "MILP-A n " + std::to_string(highs_output->mip_node_count);
                     if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
                         algorithm_formatter.update_cutting_cost_bound(
                                 variable_sized_bin_packing_cutting_cost_bound(
                                     instance,
-                                    highs_output->mip_dual_bound));
+                                    highs_output->mip_dual_bound),
+                                s);
                     } else if (is_variable_sized_bin_packing(instance.objective())) {
                         algorithm_formatter.update_variable_sized_bin_packing_bound(
-                                highs_output->mip_dual_bound);
+                                highs_output->mip_dual_bound,
+                                s);
                     } else if (instance.objective() == Objective::Knapsack) {
                         algorithm_formatter.update_knapsack_bound(
-                                highs_output->mip_dual_bound * milp_model.multiplier_profit);
+                                highs_output->mip_dual_bound * milp_model.multiplier_profit,
+                                s);
                     } else if (instance.objective() == Objective::BinPacking) {
                         // The '-0.001' guards against floating-point noise
                         // from the solve nudging the ceiling up past the
                         // true value, which would make the bound unsound
                         // (same convention as 'algorithms/column_generation.hpp').
                         algorithm_formatter.update_bin_packing_bound(
-                                (BinPos)std::ceil(highs_output->mip_dual_bound - 0.001));
+                                (BinPos)std::ceil(highs_output->mip_dual_bound - 0.001),
+                                s);
                     }
 
                     // HiGHS only allows requesting an interrupt from the
@@ -1733,15 +1744,17 @@ MilpAssignmentOutput packingsolver::onedimensional::milp_assignment(
         number_of_nodes = mathoptsolverscmake::get_number_of_nodes(highs);
         if (!milp_solution.empty()) {
             double bound = mathoptsolverscmake::get_bound(highs);
+            std::string s = "MILP-A n " + std::to_string(number_of_nodes);
             if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
                 algorithm_formatter.update_cutting_cost_bound(
-                        variable_sized_bin_packing_cutting_cost_bound(instance, bound));
+                        variable_sized_bin_packing_cutting_cost_bound(instance, bound),
+                        s);
             } else if (is_variable_sized_bin_packing(instance.objective())) {
-                algorithm_formatter.update_variable_sized_bin_packing_bound(bound);
+                algorithm_formatter.update_variable_sized_bin_packing_bound(bound, s);
             } else if (instance.objective() == Objective::Knapsack) {
-                algorithm_formatter.update_knapsack_bound(bound * milp_model.multiplier_profit);
+                algorithm_formatter.update_knapsack_bound(bound * milp_model.multiplier_profit, s);
             } else if (instance.objective() == Objective::BinPacking) {
-                algorithm_formatter.update_bin_packing_bound((BinPos)std::ceil(bound - 1e-6));
+                algorithm_formatter.update_bin_packing_bound((BinPos)std::ceil(bound - 1e-6), s);
             }
         } else if (proven_infeasible) {
             // For Feasibility/Knapsack, the MILP exactly encodes the
@@ -1766,7 +1779,7 @@ MilpAssignmentOutput packingsolver::onedimensional::milp_assignment(
             // capacity, or one bin per compatible item copy when
             // unlimited - whenever its own sub-search wasn't a complete
             // packing), so its own infeasibility is genuine too.
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("MILP-A");
         }
 #else
         throw std::invalid_argument(FUNC_SIGNATURE);
