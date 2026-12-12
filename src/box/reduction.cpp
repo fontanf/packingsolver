@@ -2,90 +2,13 @@
 
 #include "packingsolver/box/instance_builder.hpp"
 #include "packingsolver/box/solution_builder.hpp"
+#include "box/reduction_helpers.hpp"
 #include "algorithms/subset_sum_bound.hpp"
 #include "algorithms/dominated_items.hpp"
 
-#include <algorithm>
-#include <array>
-
 using namespace packingsolver;
 using namespace packingsolver::box;
-
-namespace
-{
-
-/**
- * Return true iff the instance has the static stability or maximum weights
- * above, the constraints which depend on how the items support each other.
- */
-bool equilibrium_constraints(const Instance& instance)
-{
-    return instance.parameters().static_stability
-        || instance.has_maximum_weight_above();
-}
-
-/**
- * The consumption schedule 'item_type' has for 'resource_id' in bin type
- * 'bin_type_id' of 'bin_type' (see 'ItemType::resources'), or 'nullptr' if
- * it has none there. A linear scan over 'item_type.resources[bin_type_id]'
- * - typically tiny, how many resources a single item type is involved in -
- * not a search through the resource's own (potentially larger) item list.
- */
-const std::vector<double>* find_item_type_schedule(
-        const ItemType& item_type,
-        BinTypeId bin_type_id,
-        const BinType& bin_type,
-        ResourceId resource_id)
-{
-    for (const ItemResourceConsumption& entry: item_type.resources[bin_type_id]) {
-        if (entry.resource_id == resource_id)
-            return &bin_type.resource(resource_id).item_consumptions[entry.consumption_pos].second;
-    }
-    return nullptr;
-}
-
-/**
- * The set of rotations 'rotations' allows, as a fixed-size boolean array
- * indexed by 'Rotation' - lets two item types' allowed-rotation sets be
- * compared regardless of the order 'rotations' happens to list them in.
- */
-std::array<bool, NUMBER_OF_ROTATIONS> rotation_set(const std::vector<Rotation>& rotations)
-{
-    std::array<bool, NUMBER_OF_ROTATIONS> set{};
-    for (Rotation rotation: rotations)
-        set[(int)rotation] = true;
-    return set;
-}
-
-/** Length of 'box' along axis 'axis' ('0' for 'x', '1' for 'y', '2' for 'z'). */
-Length box_length(
-        const Box& box,
-        int axis)
-{
-    return (axis == 0)? box.x: (axis == 1)? box.y: box.z;
-}
-
-/** Mutable version of 'box_length'. */
-Length& box_length(
-        Box& box,
-        int axis)
-{
-    return (axis == 0)? box.x: (axis == 1)? box.y: box.z;
-}
-
-/**
- * The dimension of an item (in its own, unrotated frame) that rotation
- * 'rotation' puts along axis 'axis'.
- */
-int rotated_dimension(
-        Rotation rotation,
-        int axis)
-{
-    Box box = {0, 1, 2};
-    return (int)box_length(box.rotate(rotation), axis);
-}
-
-}
+using namespace packingsolver::box::reduction_internal;
 
 Reduction::Reduction(
         const Instance& instance,
@@ -322,49 +245,6 @@ bool Reduction::remove_dominated_bin_types_applies(const Instance& instance)
         return false;
     }
     return instance.number_of_bin_types() > 1;
-}
-
-namespace
-{
-
-/** 'true' iff 'box_1' fits inside 'box_2'. */
-bool fits_inside(
-        const Box& box_1,
-        const Box& box_2)
-{
-    return box_1.x <= box_2.x
-        && box_1.y <= box_2.y
-        && box_1.z <= box_2.z;
-}
-
-/** 'true' iff 'box' fits in 'bin_box' with one of the rotations 'rotations'. */
-bool fits_in_bin(
-        const Box& box,
-        const std::vector<Rotation>& rotations,
-        const Box& bin_box)
-{
-    for (Rotation rotation: rotations)
-        if (fits_inside(box.rotate(rotation), bin_box))
-            return true;
-    return false;
-}
-
-/** Largest value in 'schedule', or 0 if there is none. */
-double maximum_consumption(const std::vector<double>* schedule)
-{
-    if (schedule == nullptr || schedule->empty())
-        return 0.0;
-    return *std::max_element(schedule->begin(), schedule->end());
-}
-
-/** Smallest value in 'schedule', or 0 if there is none. */
-double minimum_consumption(const std::vector<double>* schedule)
-{
-    if (schedule == nullptr || schedule->empty())
-        return 0.0;
-    return *std::min_element(schedule->begin(), schedule->end());
-}
-
 }
 
 bool Reduction::item_type_dominates(

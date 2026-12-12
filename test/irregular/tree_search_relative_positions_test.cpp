@@ -1,3 +1,4 @@
+#include "packingsolver/irregular/algorithm_formatter.hpp"
 #include "packingsolver/irregular/instance_builder.hpp"
 #include "packingsolver/irregular/optimize.hpp"
 #include "irregular/tree_search_relative_positions.hpp"
@@ -260,4 +261,46 @@ TEST(IrregularTreeSearchRelativePositions, OptimizeExactInfeasible)
     irregular::Output output = optimize(instance, parameters);
     EXPECT_TRUE(output.is_proven_infeasible);
     EXPECT_EQ(output.infeasible_subset, (std::vector<std::pair<ItemTypeId, ItemPos>>{{1, 2}}));
+}
+
+TEST(IrregularTreeSearchRelativePositions, AlgorithmFormatterOpenDimensionBound)
+{
+    // The shared formatter routes the reported bounds by objective. A hook
+    // lost in the shared core does not fail to compile; it silently stops
+    // updating the bound, and the tree search never prunes.
+    const Instance instance = read_instance("open_dimension_x_steps_without_rotation");
+    ASSERT_EQ(instance.objective(), Objective::OpenDimensionX);
+
+    packingsolver::Parameters<Instance, Solution, irregular::Output> parameters;
+    parameters.verbosity_level = 0;
+    irregular::Output current(instance);
+    AlgorithmFormatter formatter(instance, parameters, current);
+
+    irregular::Output reported(instance);
+    reported.open_dimension_x_bound = 30;
+    formatter.update_bounds(reported);
+
+    EXPECT_DOUBLE_EQ(current.open_dimension_x_bound, 30);
+}
+
+TEST(IrregularTreeSearchRelativePositions, AlgorithmFormatterInfeasibleSubset)
+{
+    // The irregular formatter routes a proven infeasible output to its
+    // subset; the shared set of items is the fallback.
+    const Instance instance = read_instance("feasibility_squares_too_large_and_small_square");
+
+    packingsolver::Parameters<Instance, Solution, irregular::Output> parameters;
+    parameters.verbosity_level = 0;
+    irregular::Output current(instance);
+    AlgorithmFormatter formatter(instance, parameters, current);
+
+    irregular::Output reported(instance);
+    reported.is_proven_infeasible = true;
+    reported.infeasible_subset = {{1, 2}};
+    formatter.update_bounds(reported);
+
+    EXPECT_TRUE(current.is_proven_infeasible);
+    EXPECT_EQ(
+            current.infeasible_subset,
+            (std::vector<std::pair<ItemTypeId, ItemPos>>{{1, 2}}));
 }

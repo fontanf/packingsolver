@@ -10,3 +10,6 @@ instances/*
 output/*
 data/
 benchmark_results
+
+# Working trail: local only; not part of the product or the fork PR.
+ops/
