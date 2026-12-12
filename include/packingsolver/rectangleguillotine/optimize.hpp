@@ -211,6 +211,9 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     /** Use tree search hypergraph algorithm. */
     bool use_tree_search_hypergraph = false;
 
+    /** Use small patterns algorithm. */
+    bool use_small_patterns = false;
+
     /** Use sequential value correction algorithm. */
     bool use_sequential_value_correction = false;
 
@@ -344,6 +347,12 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
 
     /** Size of the queue in the tree search maximal spaces algorithm. */
     NodeId not_anytime_tree_search_maximal_spaces_queue_size = 16;
+
+    /**
+     * Maximum number of items of the patterns enumerated by the small
+     * patterns algorithm. In anytime mode, it grows until the end.
+     */
+    ItemPos not_anytime_small_patterns_maximum_number_of_items = 4;
 
     /**
      * Size of the queue in the tree search algorithm for the single knapsack
