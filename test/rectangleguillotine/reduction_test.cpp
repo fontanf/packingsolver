@@ -61,6 +61,18 @@ ReductionParameters parameters_without_dedicated_bins()
     return parameters;
 }
 
+/**
+ * The parameters for the scenarios testing the companion absorption alone:
+ * without lifting and without the dedicated bins of the items filling the
+ * bin, alone or in pairs.
+ */
+ReductionParameters parameters_companion_absorption()
+{
+    ReductionParameters parameters = parameters_without_dedicated_bins();
+    parameters.lift_item_dimensions = false;
+    return parameters;
+}
+
 }
 
 /**
@@ -416,6 +428,35 @@ INSTANTIATE_TEST_SUITE_P(
                 // type is lifted to 6x10, and merges with the other one.
                 fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_lift_item_dimensions_cut_thickness",
                 parameters_without_dedicated_bins(),
+            }, {
+                // Bin 10x10, unlimited number of stages. The 7x4 item type
+                // is wide: only the 3x4 one fits beside it, in its 3x4
+                // companion strip. It is absorbed, and the 7x4 item type is
+                // enlarged to 10x4.
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_absorb_companions_wide",
+                parameters_companion_absorption(),
+            }, {
+                // The same, along 'y': the 4x7 item type absorbs the 4x3 one
+                // and is enlarged to 4x10.
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_absorb_companions_tall",
+                parameters_companion_absorption(),
+            }, {
+                // The 4x6 and 4x4 item types fit beside the 6x6 and 6x4
+                // ones, but not both in the strip of one of them: they are
+                // absorbed by the group of the two, enlarged to 10x6 and
+                // 10x4. Nothing fits above the 5x7 item type: it is enlarged
+                // to 5x10, without companions.
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_absorb_companions_group",
+                parameters_companion_absorption(),
+            }, {
+                // The five 3x3 items don't fit beside nor above the 6x6
+                // item type, but they all fit with it in a bin: they get a
+                // dedicated bin, out of the 5 copies of the bin. Nothing
+                // fits above the 7x8 item type: it is enlarged to the
+                // shrunk height of the bin, 9 (no combination of the item
+                // heights reaches 10).
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_absorb_companions_both",
+                parameters_companion_absorption(),
             }, {
                 // Same as 'bin_packing_lift_item_dimensions', with a
                 // minimum waste length: nothing is lifted.

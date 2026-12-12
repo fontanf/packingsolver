@@ -4,6 +4,8 @@
 
 #include "optimizationtools/utils/parameters.hpp"
 
+#include <set>
+
 namespace packingsolver
 {
 namespace rectangleguillotine
@@ -89,6 +91,19 @@ struct ReductionParameters: optimizationtools::Parameters
      * of this flag.
      */
     bool reduce_perfect_pairs = true;
+
+    /**
+     * Enable/disable the companion absorption (gates
+     * 'Reduction::absorb_companions'). Still subject to
+     * 'Reduction::companion_absorption_applies' regardless of this flag.
+     */
+    bool absorb_companions = true;
+
+    /**
+     * Size of the queue of the tree search of the feasibility checks of the
+     * companion absorption.
+     */
+    NodeId companion_absorption_queue_size = 32;
 };
 
 /**
@@ -98,10 +113,43 @@ struct ReductionParameters: optimizationtools::Parameters
  * 'remove_dominated_items'), a subset-sum item dimension lift adapted to
  * cut trees (see 'lift_item_dimensions'), an identical-item-type merge
  * (see 'merge_identical_items'), and a dominated-bin-type removal (see
- * 'compute_dominated_bin_types'). Rectangle's companion absorption
- * reasons about geometry in ways that assume a solution is a free 2D
- * placement - not obviously true of a guillotine cut tree - so it is
- * deliberately out of scope here.
+ * 'compute_dominated_bin_types'), and rectangle's companion absorption
+ * (see 'absorb_companions'), with an unlimited number of stages.
+ *
+ * Companion absorption (see 'absorb_companions'): only for 'BinPacking',
+ * with an unlimited number of stages and the same restrictions as the
+ * dedicated bins (see 'full_bin_reduction_applies'). An oriented item
+ * type wider than half the bin (a "wide" item type) can only share the
+ * rows it spans with items fitting beside it, in its "companion strip" of
+ * dimensions (bin width - item width - cut thickness) x item height, the
+ * bin being the shrunk bin (see 'shrunk_bin'), into which the cut trees of
+ * the solutions can be compacted. For a
+ * group of wide item types, let R be the item types whose width (in any
+ * of their orientations) is at most the width of the companion strip of
+ * one of them, whatever their height. If a feasibility check packs all the
+ * copies of the item types of R into the companion strips of the copies
+ * of the wide item types, the item types of R are removed and the wide
+ * item types are enlarged to the bin width. Any solution then gives a
+ * solution of the reduced instance with the same bins: after removing the
+ * items of R, no item crosses the rows spanned by a wide item but the wide
+ * item itself (an item crossing them is beside it, so it belongs to R), so
+ * the cuts along these rows separate a full-width band containing only the
+ * wide item, which becomes the enlarged item. Conversely, 'unreduce_solution'
+ * splits the node of each enlarged item into the wide item and its
+ * companion strip, containing the cut tree of the check (the checks use
+ * the rectangleguillotine solver, so that the cut trees are guillotine);
+ * with an unlimited number of stages, the extra levels are always
+ * allowed. The items of the cut trees of the checks may have been lifted:
+ * they are shrunk the same way as the items of the reduced solution. The symmetric case applies to the item types taller than half
+ * the bin. Finally, an item type wider than half the bin and taller than
+ * half the bin (a "both" item type) is alone with items of R in its bin,
+ * R being the item types fitting beside or above it: if a feasibility
+ * check packs all the copies of the item types of R with the copies of a
+ * group of both item types, one copy per bin, these bins become dedicated
+ * bins with the cut trees of the check. An item type enlarged this way is neither lifted nor merged;
+ * it may be reserved a dedicated bin, where its node is split the same
+ * way. A group is not absorbed if one of the item types of R has itself
+ * absorbed companions.
  *
  * Trimming dominated item types (see 'remove_dominated_items'): only for
  * 'Knapsack', rectangle's own 'remove_dominated_items'. Item type A
@@ -375,9 +423,45 @@ private:
      * no companion bookkeeping - no operation here hides another item
      * type behind it.
      */
+    /**
+     * Companion strip of a copy of an item type enlarged by the companion
+     * absorption (see 'absorb_companions').
+     */
+    struct CompanionStrip
+    {
+        /**
+         * 'true' iff the item type was enlarged along 'x' (wide item
+         * types), 'false' along 'y' (tall item types).
+         */
+        bool along_x = true;
+
+        /**
+         * Length of the item type along the axis before it was enlarged
+         * (it may have been lifted before).
+         */
+        Length item_length = 0;
+
+        /** First cut orientation of the cut tree of the companion strip. */
+        CutOrientation first_cut_orientation = CutOrientation::Vertical;
+
+        /**
+         * Nodes of the cut tree of the companion strip, from its root,
+         * with the item type ids of the original instance. Empty if the
+         * copy has no companions.
+         */
+        std::vector<SolutionNode> nodes;
+    };
+
     struct ReductionItemType
     {
         bool removed = false;
+
+        /**
+         * For each copy, its companion strip, if the item type has been
+         * enlarged by the companion absorption (see 'absorb_companions');
+         * empty otherwise.
+         */
+        std::vector<CompanionStrip> companion_strips;
 
         /**
          * Item type id (original instance's id space) this one was merged
@@ -642,6 +726,136 @@ private:
 
     /** See 'reduce_full_bin_items'. */
     std::vector<FullBinItem> full_bin_items_;
+
+    /**
+     * For each item type of the original instance, the companion strips of
+     * its copies (see 'ReductionItemType::companion_strips').
+     */
+    std::vector<std::vector<CompanionStrip>> companion_strips_;
+
+    /**
+     * Dedicated bins of the both item types (see
+     * 'absorb_both_companions').
+     */
+    struct BothBin
+    {
+        /** First cut orientation of the cut tree. */
+        CutOrientation first_cut_orientation = CutOrientation::Vertical;
+
+        /**
+         * Nodes of the cut tree, with the item type ids of the original
+         * instance.
+         */
+        std::vector<SolutionNode> nodes;
+
+        /** Number of dedicated bins with this cut tree. */
+        BinPos copies = 0;
+    };
+
+    /** See 'absorb_both_companions'. */
+    std::vector<BothBin> both_bins_;
+
+    /**
+     * Keys of the feasibility checks of the companion absorption which
+     * failed (see 'companion_absorption_check_key'): an identical check is
+     * not solved again in the next rounds.
+     */
+    std::set<std::vector<Length>> failed_companion_absorption_checks_;
+
+    /**
+     * Key of a feasibility check of the companion absorption: its kind, the
+     * dimensions of its bin, and the item type ids, dimensions, orientation
+     * and copies of the item types of its group and of R.
+     */
+    std::vector<Length> companion_absorption_check_key(
+            const std::vector<ReductionItemType>& reduction_item_types,
+            Length kind,
+            const Rectangle& bin,
+            const std::vector<ItemTypeId>& group,
+            const std::vector<ItemTypeId>& companion_item_type_ids) const;
+
+    /**
+     * Return 'true' iff a copy of 'item' fits in the bin beside or above a
+     * copy of 'both_item', in any of their orientations.
+     */
+    bool fits_with_both_item(
+            const ReductionItemType& both_item,
+            const ReductionItemType& item,
+            const Rectangle& bin) const;
+
+    /**
+     * Tries to reserve dedicated bins for a group of both item types and
+     * their companions (see the class-level doc comment). Returns 'true'
+     * iff dedicated bins were reserved.
+     */
+    bool try_absorb_both_companions(
+            std::vector<ReductionItemType>& reduction_item_types,
+            const ReductionParameters& parameters,
+            const std::vector<ItemTypeId>& group);
+
+    /**
+     * Companion absorption of the both item types, as 'absorb_companions'.
+     * Returns 'true' iff dedicated bins were reserved.
+     */
+    bool absorb_both_companions(
+            std::vector<ReductionItemType>& reduction_item_types,
+            const ReductionParameters& parameters);
+
+    /** Axis along which a big item type is enlarged. */
+    enum class EnlargementCase { Wide, Tall };
+
+    /**
+     * Return 'true' iff the companion absorption applies to an instance
+     * (see the class-level doc comment).
+     */
+    static bool companion_absorption_applies(const Instance& instance);
+
+    /**
+     * Return 'true' iff an item type may be removed or enlarged by the
+     * companion absorption: not removed, with copies, not fixed, alone in
+     * its stack, and without companions itself.
+     */
+    bool companion_absorption_item_eligible(
+            const std::vector<ReductionItemType>& reduction_item_types,
+            ItemTypeId item_type_id) const;
+
+    /**
+     * Dimensions of the companion strip of a big item type (non-positive
+     * if it has none).
+     */
+    Rectangle companion_strip_dimensions(
+            EnlargementCase enlargement_case,
+            const ReductionItemType& big_item,
+            const Rectangle& bin) const;
+
+    /**
+     * Bin of the companion absorption: the shrunk bin (see 'shrunk_bin'),
+     * without the extra cut thickness.
+     */
+    Rectangle companion_absorption_bin(
+            const std::vector<ReductionItemType>& reduction_item_types) const;
+
+    /**
+     * Tries to absorb the companions of a group of big item types (see the
+     * class-level doc comment). Returns 'true' iff at least one item type
+     * was enlarged.
+     */
+    bool try_absorb_companions(
+            std::vector<ReductionItemType>& reduction_item_types,
+            const ReductionParameters& parameters,
+            EnlargementCase enlargement_case,
+            const std::vector<ItemTypeId>& group);
+
+    /**
+     * Companion absorption along an axis: first each big item type alone,
+     * by decreasing size, then groups of the largest remaining ones, as
+     * 'rectangle::Reduction::reduce_group'. Returns 'true' iff at least one
+     * item type was enlarged.
+     */
+    bool absorb_companions(
+            std::vector<ReductionItemType>& reduction_item_types,
+            const ReductionParameters& parameters,
+            EnlargementCase enlargement_case);
 
     /** See 'reduce_perfect_pairs'. */
     std::vector<PerfectPair> perfect_pairs_;
