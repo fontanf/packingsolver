@@ -410,6 +410,14 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_lift_item_dimensions_exact",
                 parameters_without_dedicated_bins(),
             }, {
+                // Same items as above, unlimited number of stages ('Exact'
+                // cut type and any first stage orientation once built): a
+                // stage can always be added to trim an item, so both axes
+                // are lifted, as with 'NonExact', and the 4x5 item type
+                // merges with the 7x6 one.
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_lift_item_dimensions_unlimited_stages",
+                parameters_without_dedicated_bins(),
+            }, {
                 // Bin 10x10, cut thickness 1. Item types 6x10 and 4x10,
                 // oriented, one copy each: with the cut thickness, they
                 // can't share a bin (6 + 1 + 4 > 10), so the 4x10 item

@@ -434,7 +434,10 @@ bool Reduction::lift_item_dimensions_applies_axis(
 bool Reduction::items_can_shrink(const Instance& instance)
 {
     const Parameters& parameters = instance.parameters();
-    if (parameters.cut_type != CutType::NonExact
+    // With an unlimited number of stages, a stage can always be added to
+    // separate an item from a waste: the cut type doesn't matter.
+    if (!instance.number_of_stages_unlimited()
+            && parameters.cut_type != CutType::NonExact
             && parameters.cut_type != CutType::Exact
             && parameters.cut_type != CutType::Roadef2018) {
         return false;
@@ -464,8 +467,13 @@ bool Reduction::items_can_shrink_along(
     // See the class-level doc comment for the cut type restrictions.
     bool along_x = (axis == 0);
     const Parameters& parameters = instance.parameters();
-    if (parameters.cut_type == CutType::NonExact)
+    // With an unlimited number of stages, a stage can always be added to
+    // trim an item, along any axis: the cut type and the first stage
+    // orientation don't matter.
+    if (parameters.cut_type == CutType::NonExact
+            || instance.number_of_stages_unlimited()) {
         return true;
+    }
     if (parameters.first_stage_orientation == CutOrientation::Any)
         return false;
     Depth depth = (parameters.cut_type == CutType::Exact)?
