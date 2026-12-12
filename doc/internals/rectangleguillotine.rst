@@ -126,6 +126,22 @@ See :doc:`the detailed description <rectangleguillotine/tree_search_hypergraph_i
 
    rectangleguillotine/tree_search_hypergraph_infinite_copies
 
+MILP three spaces
+-----------------
+
+This algorithm solves the :code:`knapsack` objective with a single bin, restricted to the patterns with three spaces.
+
+A first cut divides the bin into a first space and a subplate, and a second cut divides the subplate into two spaces. In each space, the items are stacked along the first cut. A MILP model, solved with HiGHS, decides the positions of the two cuts and the items of each space. If the orientation of the first stage is :code:`any`, a model with a horizontal first cut and a model with a vertical first cut are solved in parallel.
+
+It finds the patterns made of a few items of large profit with a lot of waste around them, which the tree searches often miss in the pricing subproblems of the column generation. Its bound is only valid for the patterns with three spaces, so it is not reported.
+
+See :doc:`the detailed description <rectangleguillotine/milp_three_spaces>`.
+
+.. toctree::
+   :hidden:
+
+   rectangleguillotine/milp_three_spaces
+
 Benders decomposition
 ---------------------
 
