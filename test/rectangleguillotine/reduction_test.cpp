@@ -62,6 +62,18 @@ ReductionParameters parameters_without_dedicated_bins()
 }
 
 /**
+ * The parameters for the scenarios testing the lifting of the item dimensions
+ * alone: without the dedicated bins of the items filling the bin, alone or in
+ * pairs, and without the companion absorption.
+ */
+ReductionParameters parameters_lift_item_dimensions()
+{
+    ReductionParameters parameters = parameters_without_dedicated_bins();
+    parameters.absorb_companions = false;
+    return parameters;
+}
+
+/**
  * The parameters for the scenarios testing the companion absorption alone:
  * without lifting and without the dedicated bins of the items filling the
  * bin, alone or in pairs.
@@ -427,8 +439,10 @@ INSTANTIATE_TEST_SUITE_P(
                 // stage can always be added to trim an item, so both axes
                 // are lifted, as with 'NonExact', and the 4x5 item type
                 // merges with the 7x6 one.
+                // Without the companion absorption, which would absorb the
+                // 4x5 item type into the 7x6 one instead.
                 fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_lift_item_dimensions_unlimited_stages",
-                parameters_without_dedicated_bins(),
+                parameters_lift_item_dimensions(),
             }, {
                 // Bin 10x10, cut thickness 1. Item types 6x10 and 4x10,
                 // oriented, one copy each: with the cut thickness, they
