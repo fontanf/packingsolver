@@ -128,6 +128,7 @@ int main(int argc, char *argv[])
             ("use-sequential-strips-onedimensional,", po::value<bool>(), "enable sequential strips onedimensional algorithm")
             ("use-tree-search-hypergraph-infinite-copies,", po::value<bool>(), "enable tree search hypergraph (infinite copies) algorithm")
             ("use-tree-search-hypergraph,", po::value<bool>(), "enable tree search hypergraph algorithm")
+            ("use-milp-three-spaces,", po::value<bool>(), "enable MILP three spaces algorithm")
             ("use-benders-decomposition,", po::value<bool>(), "enable Benders decomposition algorithm")
             ("use-sequential-value-correction,", po::value<bool>(), "enable sequential-value-correction")
             ("use-column-generation,", po::value<bool>(), "enable column-generation")
@@ -323,6 +324,8 @@ int main(int argc, char *argv[])
             parameters.use_tree_search_hypergraph_infinite_copies = vm["use-tree-search-hypergraph-infinite-copies"].as<bool>();
         if (vm.count("use-tree-search-hypergraph"))
             parameters.use_tree_search_hypergraph = vm["use-tree-search-hypergraph"].as<bool>();
+        if (vm.count("use-milp-three-spaces"))
+            parameters.use_milp_three_spaces = vm["use-milp-three-spaces"].as<bool>();
         if (vm.count("use-benders-decomposition"))
             parameters.use_benders_decomposition = vm["use-benders-decomposition"].as<bool>();
         if (vm.count("use-sequential-value-correction"))

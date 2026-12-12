@@ -1,0 +1,27 @@
+{
+    "objective": "knapsack",
+    "number_of_stages": "unlimited",
+    "cut_type": "non-exact",
+    "cut_thickness": 1,
+    "bin_types": [
+        {
+            "width": 10,
+            "height": 10
+        }
+    ],
+    "item_types": [
+        {
+            "width": 10,
+            "height": 2,
+            "oriented": true,
+            "profit": 20
+        },
+        {
+            "width": 10,
+            "height": 3,
+            "copies": 2,
+            "oriented": true,
+            "profit": 30
+        }
+    ]
+}
