@@ -266,7 +266,7 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      * modes, only 'not_anytime_sequential_value_correction_number_of_iterations'
      * limits the number of iterations.
      */
-    Counter sequential_value_correction_maximum_number_of_iterations_without_improvement = 2;
+    Counter sequential_value_correction_maximum_number_of_iterations_without_improvement = 100;
 
     /**
      * Size of the queue for the pricing knapsack subproblem of the column
