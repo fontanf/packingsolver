@@ -122,6 +122,7 @@ int main(int argc, char *argv[])
             ("use-sequential-strips-onedimensional,", po::value<bool>(), "enable sequential strips onedimensional algorithm")
             ("use-tree-search-hypergraph-infinite-copies,", po::value<bool>(), "enable tree search hypergraph (infinite copies) algorithm")
             ("use-tree-search-hypergraph,", po::value<bool>(), "enable tree search hypergraph algorithm")
+            ("use-small-patterns,", po::value<bool>(), "enable small patterns algorithm")
             ("use-benders-decomposition,", po::value<bool>(), "enable Benders decomposition algorithm")
             ("use-sequential-value-correction,", po::value<bool>(), "enable sequential-value-correction")
             ("use-column-generation,", po::value<bool>(), "enable column-generation")
@@ -136,6 +137,7 @@ int main(int argc, char *argv[])
             ("column-generation-subproblem-tree-search-hypergraph-number-of-operations-per-item,", po::value<Counter>(), "")
             ("not-anytime-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-tree-search-maximal-spaces-queue-size,", po::value<Counter>(), "")
+            ("not-anytime-small-patterns-maximum-number-of-items,", po::value<ItemPos>(), "")
             ("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size,", po::value<Counter>(), "")
             ("not-anytime-sequential-value-correction-number-of-iterations,", po::value<Counter>(), "")
@@ -317,6 +319,8 @@ int main(int argc, char *argv[])
             parameters.use_tree_search_hypergraph_infinite_copies = vm["use-tree-search-hypergraph-infinite-copies"].as<bool>();
         if (vm.count("use-tree-search-hypergraph"))
             parameters.use_tree_search_hypergraph = vm["use-tree-search-hypergraph"].as<bool>();
+        if (vm.count("use-small-patterns"))
+            parameters.use_small_patterns = vm["use-small-patterns"].as<bool>();
         if (vm.count("use-benders-decomposition"))
             parameters.use_benders_decomposition = vm["use-benders-decomposition"].as<bool>();
         if (vm.count("use-sequential-value-correction"))
@@ -346,6 +350,8 @@ int main(int argc, char *argv[])
             parameters.not_anytime_tree_search_queue_size = vm["not-anytime-tree-search-queue-size"].as<Counter>();
         if (vm.count("not-anytime-tree-search-maximal-spaces-queue-size"))
             parameters.not_anytime_tree_search_maximal_spaces_queue_size = vm["not-anytime-tree-search-maximal-spaces-queue-size"].as<Counter>();
+        if (vm.count("not-anytime-small-patterns-maximum-number-of-items"))
+            parameters.not_anytime_small_patterns_maximum_number_of_items = vm["not-anytime-small-patterns-maximum-number-of-items"].as<ItemPos>();
         if (vm.count("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size"))
             parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size = vm["not-anytime-sequential-value-correction-subproblem-tree-search-queue-size"].as<Counter>();
         if (vm.count("not-anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size"))

@@ -8,6 +8,7 @@
 #include "rectangleguillotine/sequential_strips_onedimensional.hpp"
 #include "rectangleguillotine/tree_search_hypergraph_infinite_copies.hpp"
 #include "rectangleguillotine/tree_search_hypergraph.hpp"
+#include "rectangleguillotine/small_patterns.hpp"
 #include "rectangleguillotine/benders_decomposition.hpp"
 #include "rectangle/dual_feasible_functions.hpp"
 #include "packingsolver/rectangle/instance_builder.hpp"
@@ -417,6 +418,35 @@ void optimize_tree_search_hypergraph(
         algorithm_formatter.update_bounds(ps_output);
     };
     tree_search_hypergraph(instance, tsh_parameters);
+}
+
+void optimize_small_patterns(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    SmallPatternsParameters sp_parameters;
+    sp_parameters.verbosity_level = 0;
+    sp_parameters.timer = parameters.timer;
+    sp_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    if (parameters.optimization_mode != OptimizationMode::Anytime
+            && parameters.optimization_mode != OptimizationMode::Exact) {
+        sp_parameters.maximum_number_of_items
+            = parameters.not_anytime_small_patterns_maximum_number_of_items;
+    }
+    sp_parameters.best_known_profit = [&algorithm_formatter]()
+    {
+        return algorithm_formatter.best_solution_profit();
+    };
+    sp_parameters.new_solution_callback = [&algorithm_formatter](
+            const rectangleguillotine::Output& ps_output)
+    {
+        algorithm_formatter.update_solution(
+                ps_output.solution_pool.best(),
+                "SP " + ps_output.solution_pool.best_label());
+        algorithm_formatter.update_bounds(ps_output);
+    };
+    small_patterns(instance, sp_parameters);
 }
 
 void optimize_column_generation_strips(
@@ -944,6 +974,9 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     bool use_dichotomic_search = parameters.use_dichotomic_search;
     bool use_column_generation = parameters.use_column_generation;
     bool use_benders_decomposition = parameters.use_benders_decomposition;
+    bool use_small_patterns = parameters.use_small_patterns;
+    if (!small_patterns_supported(instance))
+        use_small_patterns = false;
     if (instance.number_of_bins() <= 1) {
         // Disable algorithms which are not available for this objective.
         use_sequential_value_correction = false;
@@ -956,7 +989,8 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                 && !use_column_generation_strips
                 && !use_tree_search_hypergraph_infinite_copies
                 && !use_tree_search_hypergraph
-                && !use_benders_decomposition) {
+                && !use_benders_decomposition
+                && !use_small_patterns) {
             // Knapsack with "high" numbers of copies (e.g. the subproblems of
             // the sequential value correction and of the column generation
             // algorithms): the dynamic programming algorithm which ignores
@@ -1044,6 +1078,10 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                     <= parameters.tree_search_hypergraph_maximum_number_of_states) {
                 use_tree_search_hypergraph = true;
             }
+            // The patterns with few items, which the tree searches often
+            // miss (see 'small_patterns'), are enumerated quickly.
+            if (small_patterns_supported(instance))
+                use_small_patterns = true;
         }
     } else if (instance.objective() == Objective::Feasibility) {
         // Disable algorithms which are not available for this objective.
@@ -1313,6 +1351,19 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         auto context = task_context();
         tasks.push_back([&exception_ptr, &instance, context]() {
             wrapper<decltype(&optimize_tree_search_hypergraph), optimize_tree_search_hypergraph>(
+                    exception_ptr,
+                    instance,
+                    *context.first,
+                    *context.second);
+        });
+    }
+    // Small patterns.
+    if (use_small_patterns) {
+        exception_ptr_list.push_front(std::exception_ptr());
+        std::exception_ptr& exception_ptr = exception_ptr_list.front();
+        auto context = task_context();
+        tasks.push_back([&exception_ptr, &instance, context]() {
+            wrapper<decltype(&optimize_small_patterns), optimize_small_patterns>(
                     exception_ptr,
                     instance,
                     *context.first,

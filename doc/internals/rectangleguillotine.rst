@@ -107,6 +107,22 @@ See :doc:`the detailed description <rectangleguillotine/tree_search_hypergraph>`
 
    rectangleguillotine/tree_search_hypergraph
 
+Small patterns
+--------------
+
+This algorithm solves the :code:`knapsack` objective.
+
+It generates unlimited-staged guillotine patterns with few items.
+
+It enumerates the subsets of at most :math:`k` items by decreasing profit of the items, and computes the dimensions of their patterns from the dimensions of the patterns of their bipartitions, since a guillotine pattern is a slicing tree. It finds the patterns with a few items of large profit and a lot of waste, which the tree searches miss, for example in the pricing of the column generation.
+
+See :doc:`the detailed description <rectangleguillotine/small_patterns>`.
+
+.. toctree::
+   :hidden:
+
+   rectangleguillotine/small_patterns
+
 Tree search hypergraph with infinite copies
 -------------------------------------------
 
