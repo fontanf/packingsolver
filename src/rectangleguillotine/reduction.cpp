@@ -2,6 +2,7 @@
 
 #include "packingsolver/rectangleguillotine/instance_builder.hpp"
 #include "packingsolver/rectangleguillotine/solution_builder.hpp"
+#include "packingsolver/rectangleguillotine/optimize.hpp"
 #include "algorithms/subset_sum_bound.hpp"
 #include "algorithms/dominated_items.hpp"
 
@@ -216,6 +217,8 @@ BinPos Reduction::number_of_dedicated_bins() const
         total += full_bin_item.copies;
     for (const PerfectPair& pair: perfect_pairs_)
         total += pair.copies;
+    for (const BothBin& both_bin: both_bins_)
+        total += both_bin.copies;
     return total;
 }
 
@@ -380,6 +383,566 @@ bool Reduction::reduce_perfect_pairs(
                 break;
         }
     }
+    return found;
+}
+
+bool Reduction::companion_absorption_applies(const Instance& instance)
+{
+    // 'unreduce_solution' adds levels to the cut trees (see the class-level
+    // doc comment).
+    if (!instance.number_of_stages_unlimited())
+        return false;
+    return full_bin_reduction_applies(instance);
+}
+
+bool Reduction::companion_absorption_item_eligible(
+        const std::vector<ReductionItemType>& reduction_item_types,
+        ItemTypeId item_type_id) const
+{
+    const ReductionItemType& item = reduction_item_types[item_type_id];
+    if (item.removed || item.copies == 0 || !item.companion_strips.empty())
+        return false;
+    const ItemType& item_type = original_instance_->item_type(item_type_id);
+    if (item_type.copies_fixed > 0)
+        return false;
+
+    // Alone in its stack: its copies are removed or enlarged together.
+    return original_instance_->stack_size(item_type.stack_id) == item_type.copies;
+}
+
+Rectangle Reduction::companion_strip_dimensions(
+        EnlargementCase enlargement_case,
+        const ReductionItemType& big_item,
+        const Rectangle& bin) const
+{
+    Length cut_thickness = original_instance_->parameters().cut_thickness;
+    Rectangle rect;
+    if (enlargement_case == EnlargementCase::Wide) {
+        rect.w = bin.w - big_item.rect.w - cut_thickness;
+        rect.h = big_item.rect.h;
+    } else {
+        rect.w = big_item.rect.w;
+        rect.h = bin.h - big_item.rect.h - cut_thickness;
+    }
+    return rect;
+}
+
+Rectangle Reduction::companion_absorption_bin(
+        const std::vector<ReductionItemType>& reduction_item_types) const
+{
+    // The shrunk bin (see 'shrunk_bin'): the cut trees of the solutions can
+    // be compacted into it.
+    Length cut_thickness = original_instance_->parameters().cut_thickness;
+    Rectangle bin = shrunk_bin(reduction_item_types);
+    bin.w -= cut_thickness;
+    bin.h -= cut_thickness;
+    return bin;
+}
+
+std::vector<Length> Reduction::companion_absorption_check_key(
+        const std::vector<ReductionItemType>& reduction_item_types,
+        Length kind,
+        const Rectangle& bin,
+        const std::vector<ItemTypeId>& group,
+        const std::vector<ItemTypeId>& companion_item_type_ids) const
+{
+    std::vector<Length> key = {kind, bin.w, bin.h};
+    for (const std::vector<ItemTypeId>* item_type_ids: {&group, &companion_item_type_ids}) {
+        key.push_back(-1);
+        for (ItemTypeId item_type_id: *item_type_ids) {
+            const ReductionItemType& item = reduction_item_types[item_type_id];
+            key.push_back(item_type_id);
+            key.push_back(item.rect.w);
+            key.push_back(item.rect.h);
+            key.push_back(item.oriented);
+            key.push_back(item.copies);
+        }
+    }
+    return key;
+}
+
+bool Reduction::try_absorb_companions(
+        std::vector<ReductionItemType>& reduction_item_types,
+        const ReductionParameters& parameters,
+        EnlargementCase enlargement_case,
+        const std::vector<ItemTypeId>& group)
+{
+    Rectangle bin = companion_absorption_bin(reduction_item_types);
+    bool wide = (enlargement_case == EnlargementCase::Wide);
+
+    // The big item types of the group with a companion strip; the other
+    // ones already have the dimension of the bin along the axis.
+    std::vector<ItemTypeId> checked_big_item_type_ids;
+    for (ItemTypeId big_item_type_id: group) {
+        Rectangle strip = companion_strip_dimensions(enlargement_case, reduction_item_types[big_item_type_id], bin);
+        if (strip.w > 0 && strip.h > 0)
+            checked_big_item_type_ids.push_back(big_item_type_id);
+    }
+    if (checked_big_item_type_ids.empty())
+        return false;
+
+    // The item types of R (see the class-level doc comment): every item
+    // type fitting beside one of the big item types along the axis,
+    // whatever its other dimension. If one of them can't be removed, the
+    // group can't be absorbed.
+    std::vector<ItemTypeId> companion_item_type_ids;
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < (ItemTypeId)reduction_item_types.size();
+            ++item_type_id) {
+        const ReductionItemType& item = reduction_item_types[item_type_id];
+        if (item.removed || item.copies == 0)
+            continue;
+        if (std::find(group.begin(), group.end(), item_type_id) != group.end())
+            continue;
+        bool fits_beside = false;
+        for (ItemTypeId big_item_type_id: checked_big_item_type_ids) {
+            Rectangle strip = companion_strip_dimensions(enlargement_case, reduction_item_types[big_item_type_id], bin);
+            Length strip_length = (wide)? strip.w: strip.h;
+            Length length = (wide)? item.rect.w: item.rect.h;
+            Length other_length = (wide)? item.rect.h: item.rect.w;
+            if (length <= strip_length || (!item.oriented && other_length <= strip_length)) {
+                fits_beside = true;
+                break;
+            }
+        }
+        if (!fits_beside)
+            continue;
+        if (!companion_absorption_item_eligible(reduction_item_types, item_type_id))
+            return false;
+        companion_item_type_ids.push_back(item_type_id);
+    }
+
+    // For each checked big item type, the companion strip of each copy.
+    std::vector<std::vector<CompanionStrip>> strips(checked_big_item_type_ids.size());
+    // 'true' iff no item type fits beside any of the big item types: they
+    // are all enlarged, without companions.
+    bool no_companions = companion_item_type_ids.empty();
+    if (!no_companions) {
+        // Necessary conditions, cheaper than the check: the items of R fit
+        // in the area of the strips, and each of them fits in a strip.
+        Area strips_area = 0;
+        for (ItemTypeId big_item_type_id: checked_big_item_type_ids) {
+            const ReductionItemType& big_item = reduction_item_types[big_item_type_id];
+            strips_area += big_item.copies
+                * companion_strip_dimensions(enlargement_case, big_item, bin).area();
+        }
+        Area items_area = 0;
+        for (ItemTypeId item_type_id: companion_item_type_ids) {
+            const ReductionItemType& item = reduction_item_types[item_type_id];
+            items_area += item.copies * item.rect.area();
+            bool fits = false;
+            for (ItemTypeId big_item_type_id: checked_big_item_type_ids) {
+                Rectangle strip = companion_strip_dimensions(enlargement_case, reduction_item_types[big_item_type_id], bin);
+                if ((item.rect.w <= strip.w && item.rect.h <= strip.h)
+                        || (!item.oriented && item.rect.h <= strip.w && item.rect.w <= strip.h)) {
+                    fits = true;
+                    break;
+                }
+            }
+            if (!fits)
+                return false;
+        }
+        if (items_area > strips_area)
+            return false;
+        std::vector<Length> check_key = companion_absorption_check_key(
+                reduction_item_types,
+                (wide)? 0: 1,
+                bin,
+                checked_big_item_type_ids,
+                companion_item_type_ids);
+        if (failed_companion_absorption_checks_.count(check_key))
+            return false;
+
+        // Feasibility check: the items of R in the companion strips of the
+        // copies of the big item types, one bin type per big item type.
+        InstanceBuilder check_instance_builder;
+        check_instance_builder.set_objective(Objective::Feasibility);
+        check_instance_builder.set_parameters(original_instance_->parameters());
+        for (ItemTypeId big_item_type_id: checked_big_item_type_ids) {
+            const ReductionItemType& big_item = reduction_item_types[big_item_type_id];
+            Rectangle strip = companion_strip_dimensions(enlargement_case, big_item, bin);
+            BinTypeId check_bin_type_id = check_instance_builder.add_bin_type(strip.w, strip.h);
+            check_instance_builder.set_bin_type_copies(check_bin_type_id, big_item.copies);
+            check_instance_builder.set_bin_type_copies_min(check_bin_type_id, 0);
+        }
+        for (ItemTypeId item_type_id: companion_item_type_ids) {
+            const ReductionItemType& item = reduction_item_types[item_type_id];
+            ItemTypeId check_item_type_id = check_instance_builder.add_item_type(
+                    item.rect.w,
+                    item.rect.h,
+                    item.oriented);
+            check_instance_builder.set_item_type_copies(check_item_type_id, item.copies);
+        }
+        Instance check_instance = check_instance_builder.build();
+
+        OptimizeParameters check_parameters;
+        check_parameters.verbosity_level = 0;
+        check_parameters.timer = parameters.timer;
+        check_parameters.optimization_mode = OptimizationMode::NotAnytimeDeterministic;
+        check_parameters.use_tree_search = true;
+        check_parameters.not_anytime_tree_search_queue_size = parameters.companion_absorption_queue_size;
+        // The item type ids of the check solution must be the ones of the
+        // check instance.
+        check_parameters.reduction_parameters.reduce = false;
+        Output check_output = optimize(check_instance, check_parameters);
+        const Solution& check_solution = check_output.solution_pool.best();
+        if (!check_solution.full()) {
+            failed_companion_absorption_checks_.insert(check_key);
+            return false;
+        }
+
+        for (BinPos bin_pos = 0;
+                bin_pos < check_solution.number_of_different_bins();
+                ++bin_pos) {
+            const SolutionBin& solution_bin = check_solution.bin(bin_pos);
+            const ReductionItemType& big_item = reduction_item_types[
+                checked_big_item_type_ids[solution_bin.bin_type_id]];
+            CompanionStrip strip;
+            strip.along_x = wide;
+            strip.item_length = (wide)? big_item.rect.w: big_item.rect.h;
+            strip.first_cut_orientation = solution_bin.first_cut_orientation;
+            strip.nodes = solution_bin.nodes;
+            for (SolutionNode& node: strip.nodes) {
+                // The root stores the bin type id.
+                if (node.d >= 1 && node.item_type_id >= 0)
+                    node.item_type_id = companion_item_type_ids[node.item_type_id];
+            }
+            for (BinPos copy = 0; copy < solution_bin.copies; ++copy)
+                strips[solution_bin.bin_type_id].push_back(strip);
+        }
+    }
+    // The copies whose companion strip is unused have no companions.
+    for (size_t pos = 0; pos < checked_big_item_type_ids.size(); ++pos) {
+        const ReductionItemType& big_item = reduction_item_types[checked_big_item_type_ids[pos]];
+        CompanionStrip empty_strip;
+        empty_strip.along_x = wide;
+        empty_strip.item_length = (wide)? big_item.rect.w: big_item.rect.h;
+        strips[pos].resize(big_item.copies, empty_strip);
+    }
+
+    // Enlarge the big item types with companions, or all of them if no
+    // item type fits beside them. A big item type without companions
+    // otherwise is left unchanged: the items of R happen to be in the
+    // strips of the other ones, which says nothing about its own strip.
+    bool found = false;
+    for (size_t pos = 0; pos < checked_big_item_type_ids.size(); ++pos) {
+        bool has_companions = false;
+        for (const CompanionStrip& strip: strips[pos])
+            if (!strip.nodes.empty())
+                has_companions = true;
+        if (!no_companions && !has_companions)
+            continue;
+        ReductionItemType& big_item = reduction_item_types[checked_big_item_type_ids[pos]];
+        if (wide) {
+            big_item.rect.w = bin.w;
+        } else {
+            big_item.rect.h = bin.h;
+        }
+        big_item.companion_strips = std::move(strips[pos]);
+        found = true;
+    }
+    // All the copies of the items of R are in the companion strips.
+    for (ItemTypeId item_type_id: companion_item_type_ids) {
+        reduction_item_types[item_type_id].copies = 0;
+        reduction_item_types[item_type_id].removed = true;
+    }
+    return found;
+}
+
+bool Reduction::absorb_companions(
+        std::vector<ReductionItemType>& reduction_item_types,
+        const ReductionParameters& parameters,
+        EnlargementCase enlargement_case)
+{
+    Rectangle bin = companion_absorption_bin(reduction_item_types);
+    bool wide = (enlargement_case == EnlargementCase::Wide);
+
+    // Big item types, by decreasing length along the axis, then along the
+    // other axis.
+    auto big_item_type_ids = [&]()
+    {
+        std::vector<ItemTypeId> item_type_ids;
+        for (ItemTypeId item_type_id = 0;
+                item_type_id < (ItemTypeId)reduction_item_types.size();
+                ++item_type_id) {
+            if (!companion_absorption_item_eligible(reduction_item_types, item_type_id))
+                continue;
+            const ReductionItemType& item = reduction_item_types[item_type_id];
+            if (!item.oriented)
+                continue;
+            bool big = (wide)?
+                2 * item.rect.w > bin.w:
+                2 * item.rect.h > bin.h;
+            if (big)
+                item_type_ids.push_back(item_type_id);
+        }
+        std::sort(
+                item_type_ids.begin(),
+                item_type_ids.end(),
+                [&](ItemTypeId item_type_id_1, ItemTypeId item_type_id_2)
+                {
+                    const Rectangle& rect_1 = reduction_item_types[item_type_id_1].rect;
+                    const Rectangle& rect_2 = reduction_item_types[item_type_id_2].rect;
+                    Length length_1 = (wide)? rect_1.w: rect_1.h;
+                    Length length_2 = (wide)? rect_2.w: rect_2.h;
+                    if (length_1 != length_2)
+                        return length_1 > length_2;
+                    return ((wide)? rect_1.h: rect_1.w) > ((wide)? rect_2.h: rect_2.w);
+                });
+        return item_type_ids;
+    };
+
+    bool found = false;
+
+    // Each big item type alone.
+    for (ItemTypeId big_item_type_id: big_item_type_ids()) {
+        // It may have been absorbed by a previous one.
+        if (!companion_absorption_item_eligible(reduction_item_types, big_item_type_id))
+            continue;
+        if (parameters.timer.needs_to_end())
+            return found;
+        if (try_absorb_companions(reduction_item_types, parameters, enlargement_case, {big_item_type_id}))
+            found = true;
+    }
+
+    // Groups of the largest remaining big item types, growing by one on
+    // failure, and restarting from the two largest ones after a success.
+    for (;;) {
+        std::vector<ItemTypeId> candidates = big_item_type_ids();
+        if (candidates.size() < 2)
+            break;
+        bool applied = false;
+        for (size_t group_size = 2; group_size <= candidates.size(); ++group_size) {
+            if (parameters.timer.needs_to_end())
+                return found;
+            std::vector<ItemTypeId> group(candidates.begin(), candidates.begin() + group_size);
+            if (try_absorb_companions(reduction_item_types, parameters, enlargement_case, group)) {
+                found = true;
+                applied = true;
+                break;
+            }
+        }
+        if (!applied)
+            break;
+    }
+
+    return found;
+}
+
+bool Reduction::fits_with_both_item(
+        const ReductionItemType& both_item,
+        const ReductionItemType& item,
+        const Rectangle& bin_rect) const
+{
+    Length cut_thickness = original_instance_->parameters().cut_thickness;
+    for (int both_item_rotate = 0;
+            both_item_rotate < ((both_item.oriented)? 1: 2);
+            ++both_item_rotate) {
+        Length both_item_w = (both_item_rotate == 0)? both_item.rect.w: both_item.rect.h;
+        Length both_item_h = (both_item_rotate == 0)? both_item.rect.h: both_item.rect.w;
+        if (both_item_w > bin_rect.w || both_item_h > bin_rect.h)
+            continue;
+        for (int rotate = 0; rotate < ((item.oriented)? 1: 2); ++rotate) {
+            Length item_w = (rotate == 0)? item.rect.w: item.rect.h;
+            Length item_h = (rotate == 0)? item.rect.h: item.rect.w;
+            if (item_w > bin_rect.w || item_h > bin_rect.h)
+                continue;
+            if (item_w + cut_thickness + both_item_w <= bin_rect.w
+                    || item_h + cut_thickness + both_item_h <= bin_rect.h) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool Reduction::try_absorb_both_companions(
+        std::vector<ReductionItemType>& reduction_item_types,
+        const ReductionParameters& parameters,
+        const std::vector<ItemTypeId>& group)
+{
+    const BinType& bin_type = original_instance_->bin_type(0);
+    Rectangle bin = companion_absorption_bin(reduction_item_types);
+
+    // The item types of R: every item type fitting in a bin with one of the
+    // both item types. If one of them can't be removed, the group can't be
+    // absorbed.
+    std::vector<ItemTypeId> companion_item_type_ids;
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < (ItemTypeId)reduction_item_types.size();
+            ++item_type_id) {
+        const ReductionItemType& item = reduction_item_types[item_type_id];
+        if (item.removed || item.copies == 0)
+            continue;
+        if (std::find(group.begin(), group.end(), item_type_id) != group.end())
+            continue;
+        bool fits = false;
+        for (ItemTypeId both_item_type_id: group) {
+            if (fits_with_both_item(reduction_item_types[both_item_type_id], item, bin)) {
+                fits = true;
+                break;
+            }
+        }
+        if (!fits)
+            continue;
+        if (!companion_absorption_item_eligible(reduction_item_types, item_type_id))
+            return false;
+        companion_item_type_ids.push_back(item_type_id);
+    }
+
+    ItemPos number_of_both_items = 0;
+    Area items_area = 0;
+    for (ItemTypeId both_item_type_id: group) {
+        const ReductionItemType& both_item = reduction_item_types[both_item_type_id];
+        number_of_both_items += both_item.copies;
+        items_area += both_item.copies * both_item.rect.area();
+    }
+    // Necessary condition, cheaper than the check: all the items fit in the
+    // area of the bins.
+    for (ItemTypeId item_type_id: companion_item_type_ids)
+        items_area += reduction_item_types[item_type_id].copies * reduction_item_types[item_type_id].rect.area();
+    if (items_area > number_of_both_items * bin.area())
+        return false;
+    std::vector<Length> check_key = companion_absorption_check_key(
+            reduction_item_types,
+            2,
+            bin,
+            group,
+            companion_item_type_ids);
+    if (failed_companion_absorption_checks_.count(check_key))
+        return false;
+    // Never more dedicated bins than the bin type has copies.
+    if (number_of_dedicated_bins() + number_of_both_items > bin_type.copies)
+        return false;
+
+    // Feasibility check: the both items and the items of R, in one bin per
+    // copy of a both item type. Since two both items don't fit in the same
+    // bin, each bin contains one of them.
+    InstanceBuilder check_instance_builder;
+    check_instance_builder.set_objective(Objective::Feasibility);
+    check_instance_builder.set_parameters(original_instance_->parameters());
+    BinTypeId check_bin_type_id = check_instance_builder.add_bin_type(bin.w, bin.h);
+    check_instance_builder.set_bin_type_copies(check_bin_type_id, number_of_both_items);
+    check_instance_builder.set_bin_type_copies_min(check_bin_type_id, 0);
+    // Item type ids of the original instance of the check item types.
+    std::vector<ItemTypeId> check_to_original;
+    for (ItemTypeId item_type_id: group)
+        check_to_original.push_back(item_type_id);
+    for (ItemTypeId item_type_id: companion_item_type_ids)
+        check_to_original.push_back(item_type_id);
+    for (ItemTypeId item_type_id: check_to_original) {
+        const ReductionItemType& item = reduction_item_types[item_type_id];
+        ItemTypeId check_item_type_id = check_instance_builder.add_item_type(
+                item.rect.w,
+                item.rect.h,
+                item.oriented);
+        check_instance_builder.set_item_type_copies(check_item_type_id, item.copies);
+    }
+    Instance check_instance = check_instance_builder.build();
+
+    OptimizeParameters check_parameters;
+    check_parameters.verbosity_level = 0;
+    check_parameters.timer = parameters.timer;
+    check_parameters.optimization_mode = OptimizationMode::NotAnytimeDeterministic;
+    check_parameters.use_tree_search = true;
+    check_parameters.not_anytime_tree_search_queue_size = parameters.companion_absorption_queue_size;
+    check_parameters.reduction_parameters.reduce = false;
+    Output check_output = optimize(check_instance, check_parameters);
+    const Solution& check_solution = check_output.solution_pool.best();
+    if (!check_solution.full()) {
+        failed_companion_absorption_checks_.insert(check_key);
+        return false;
+    }
+
+    for (BinPos bin_pos = 0;
+            bin_pos < check_solution.number_of_different_bins();
+            ++bin_pos) {
+        const SolutionBin& solution_bin = check_solution.bin(bin_pos);
+        BothBin both_bin;
+        both_bin.first_cut_orientation = solution_bin.first_cut_orientation;
+        both_bin.nodes = solution_bin.nodes;
+        both_bin.copies = solution_bin.copies;
+        for (SolutionNode& node: both_bin.nodes) {
+            // The root stores the bin type id.
+            if (node.d >= 1 && node.item_type_id >= 0)
+                node.item_type_id = check_to_original[node.item_type_id];
+        }
+        both_bins_.push_back(both_bin);
+    }
+    for (ItemTypeId item_type_id: check_to_original) {
+        reduction_item_types[item_type_id].copies = 0;
+        reduction_item_types[item_type_id].removed = true;
+    }
+    return true;
+}
+
+bool Reduction::absorb_both_companions(
+        std::vector<ReductionItemType>& reduction_item_types,
+        const ReductionParameters& parameters)
+{
+    Rectangle bin = companion_absorption_bin(reduction_item_types);
+
+    // Both item types, by decreasing area.
+    auto both_item_type_ids = [&]()
+    {
+        std::vector<ItemTypeId> item_type_ids;
+        for (ItemTypeId item_type_id = 0;
+                item_type_id < (ItemTypeId)reduction_item_types.size();
+                ++item_type_id) {
+            if (!companion_absorption_item_eligible(reduction_item_types, item_type_id))
+                continue;
+            const ReductionItemType& item = reduction_item_types[item_type_id];
+            bool both = (2 * item.rect.w > bin.w && 2 * item.rect.h > bin.h)
+                || (!item.oriented
+                        && 2 * item.rect.h > bin.w
+                        && 2 * item.rect.w > bin.h);
+            if (both)
+                item_type_ids.push_back(item_type_id);
+        }
+        std::sort(
+                item_type_ids.begin(),
+                item_type_ids.end(),
+                [&](ItemTypeId item_type_id_1, ItemTypeId item_type_id_2)
+                {
+                    return reduction_item_types[item_type_id_1].rect.area()
+                        > reduction_item_types[item_type_id_2].rect.area();
+                });
+        return item_type_ids;
+    };
+
+    bool found = false;
+
+    // Each both item type alone.
+    for (ItemTypeId both_item_type_id: both_item_type_ids()) {
+        // It may have been absorbed by a previous one.
+        if (!companion_absorption_item_eligible(reduction_item_types, both_item_type_id))
+            continue;
+        if (parameters.timer.needs_to_end())
+            return found;
+        if (try_absorb_both_companions(reduction_item_types, parameters, {both_item_type_id}))
+            found = true;
+    }
+
+    // Groups of the largest remaining both item types.
+    for (;;) {
+        std::vector<ItemTypeId> candidates = both_item_type_ids();
+        if (candidates.size() < 2)
+            break;
+        bool applied = false;
+        for (size_t group_size = 2; group_size <= candidates.size(); ++group_size) {
+            if (parameters.timer.needs_to_end())
+                return found;
+            std::vector<ItemTypeId> group(candidates.begin(), candidates.begin() + group_size);
+            if (try_absorb_both_companions(reduction_item_types, parameters, group)) {
+                found = true;
+                applied = true;
+                break;
+            }
+        }
+        if (!applied)
+            break;
+    }
+
     return found;
 }
 
@@ -954,6 +1517,10 @@ bool Reduction::lift_item_dimensions(
             // type (see 'rectangle::Reduction::lift_item_dimensions_axis').
             if (!item.oriented || item.copies != 1)
                 continue;
+            // 'unreduce_solution' splits the node of an item type enlarged
+            // by the companion absorption instead.
+            if (!item.companion_strips.empty())
+                continue;
             const ItemType& item_type = original_instance_->item_type(item_type_id);
             if (item_type.copies_fixed > 0)
                 continue;
@@ -999,6 +1566,12 @@ bool Reduction::items_mergeable(
 
     const ReductionItemType& reduction_item_type_1 = reduction_item_types[item_type_id_1];
     const ReductionItemType& reduction_item_type_2 = reduction_item_types[item_type_id_2];
+    // The copies of an item type enlarged by the companion absorption
+    // have their own companions.
+    if (!reduction_item_type_1.companion_strips.empty()
+            || !reduction_item_type_2.companion_strips.empty()) {
+        return false;
+    }
     if (reduction_item_type_1.rect.w != reduction_item_type_2.rect.w
             || reduction_item_type_1.rect.h != reduction_item_type_2.rect.h)
         return false;
@@ -1275,25 +1848,33 @@ Reduction::Reduction(
                 && remove_dominated_items_applies(instance)) {
             remove_dominated_items(reduction_item_types);
         }
-        if (parameters.lift_item_dimensions
-                && lift_item_dimensions_applies(instance)
-                && !parameters.timer.needs_to_end()) {
-            lift_item_dimensions(reduction_item_types);
-        }
-        // After lifting, which can make an item fill the shrunk bin.
-        // Reserving a dedicated bin can shrink the bin further.
-        if (full_bin_reduction_applies(instance)) {
-            for (;;) {
-                if (parameters.timer.needs_to_end())
-                    break;
-                bool found = false;
+        // Rounds, until nothing changes, as 'rectangle::Reduction': removing
+        // items shrinks the bin, which can allow the other operations, and
+        // lifting can make an item big or fill the shrunk bin.
+        bool run_companion_absorption = parameters.absorb_companions
+            && companion_absorption_applies(instance);
+        bool run_lift_item_dimensions = parameters.lift_item_dimensions
+            && lift_item_dimensions_applies(instance);
+        bool run_full_bin_reduction = full_bin_reduction_applies(instance);
+        for (;;) {
+            if (parameters.timer.needs_to_end())
+                break;
+            bool found = false;
+            if (run_lift_item_dimensions)
+                found |= lift_item_dimensions(reduction_item_types);
+            if (run_companion_absorption && !parameters.timer.needs_to_end()) {
+                found |= absorb_companions(reduction_item_types, parameters, EnlargementCase::Wide);
+                found |= absorb_companions(reduction_item_types, parameters, EnlargementCase::Tall);
+                found |= absorb_both_companions(reduction_item_types, parameters);
+            }
+            if (run_full_bin_reduction) {
                 if (parameters.reduce_full_bin_items)
                     found |= reduce_full_bin_items(reduction_item_types);
                 if (parameters.reduce_perfect_pairs)
                     found |= reduce_perfect_pairs(reduction_item_types);
-                if (!found)
-                    break;
             }
+            if (!found)
+                break;
         }
         if (parameters.merge_identical_items)
             merge_identical_items(reduction_item_types);
@@ -1302,6 +1883,7 @@ Reduction::Reduction(
     for (const ReductionItemType& item: reduction_item_types) {
         reduced_rects_.push_back(item.rect);
         swapped_item_types_.push_back(item.swapped);
+        companion_strips_.push_back(item.companion_strips);
     }
 
     std::vector<bool> bin_type_removed;
@@ -1436,6 +2018,120 @@ SolutionNodeId shrink_item_node(
 }
 
 /**
+ * Appends a child to node 'parent_id', at depth 'depth', with the
+ * coordinates of 'rect_node' and item 'item_type_id'. Returns its id.
+ */
+SolutionNodeId add_child(
+        std::vector<SolutionNode>& nodes,
+        SolutionNodeId parent_id,
+        Depth depth,
+        Length l,
+        Length r,
+        Length b,
+        Length t,
+        ItemTypeId item_type_id)
+{
+    SolutionNode child;
+    child.f = parent_id;
+    child.d = depth;
+    child.l = l;
+    child.r = r;
+    child.b = b;
+    child.t = t;
+    child.item_type_id = item_type_id;
+    SolutionNodeId child_id = nodes.size();
+    nodes.push_back(child);
+    nodes[parent_id].children.push_back(child_id);
+    return child_id;
+}
+
+/**
+ * Splits the leaf node 'node_id' of an item enlarged by the companion
+ * absorption along an axis (see 'Reduction''s class-level doc comment)
+ * into the item, of length 'item_length' along the axis, and its companion
+ * strip after it, containing the cut tree 'strip_nodes' (empty if the copy
+ * has no companions). A child covering the node is added first when the
+ * children of the node are not delimited along the axis, and when the
+ * first level of the cut tree of the strip doesn't match the levels of the
+ * node of the strip.
+ */
+void split_enlarged_item_node(
+        std::vector<SolutionNode>& nodes,
+        SolutionNodeId node_id,
+        bool along_x,
+        Length item_length,
+        Length cut_thickness,
+        CutOrientation first_cut_orientation,
+        const std::vector<SolutionNode>& strip_nodes,
+        CutOrientation strip_first_cut_orientation)
+{
+    ItemTypeId item_type_id = nodes[node_id].item_type_id;
+    nodes[node_id].item_type_id = -2;
+    SolutionNodeId parent_id = node_id;
+    if (delimited_along_x(first_cut_orientation, nodes[parent_id].d + 1) != along_x) {
+        const SolutionNode node = nodes[parent_id];
+        parent_id = add_child(nodes, parent_id, node.d + 1, node.l, node.r, node.b, node.t, -2);
+    }
+    const SolutionNode parent = nodes[parent_id];
+    Depth depth = parent.d + 1;
+    Length start = (along_x)? parent.l: parent.b;
+    Length end = (along_x)? parent.r: parent.t;
+    Length item_end = start + item_length;
+    Length strip_start = item_end + cut_thickness;
+    if (along_x) {
+        add_child(nodes, parent_id, depth, start, item_end, parent.b, parent.t, item_type_id);
+    } else {
+        add_child(nodes, parent_id, depth, parent.l, parent.r, start, item_end, item_type_id);
+    }
+    if (strip_start >= end)
+        return;
+    SolutionNodeId strip_id = (along_x)?
+        add_child(nodes, parent_id, depth, strip_start, end, parent.b, parent.t, -1):
+        add_child(nodes, parent_id, depth, parent.l, parent.r, strip_start, end, -1);
+    if (strip_nodes.empty())
+        return;
+    nodes[strip_id].item_type_id = -2;
+
+    // Root of the cut tree of the strip, and offset of its depths.
+    if (delimited_along_x(strip_first_cut_orientation, 1)
+            != delimited_along_x(first_cut_orientation, depth + 1)) {
+        const SolutionNode strip = nodes[strip_id];
+        strip_id = add_child(nodes, strip_id, depth + 1, strip.l, strip.r, strip.b, strip.t, -2);
+    }
+    Depth depth_offset = nodes[strip_id].d;
+    Length offset_x = nodes[strip_id].l;
+    Length offset_y = nodes[strip_id].b;
+    // Nodes of the strip, in their order, which is the order they were
+    // built in: the parents come first.
+    std::vector<SolutionNodeId> new_ids(strip_nodes.size(), -1);
+    new_ids[0] = strip_id;
+    for (SolutionNodeId strip_node_id = 1;
+            strip_node_id < (SolutionNodeId)strip_nodes.size();
+            ++strip_node_id) {
+        const SolutionNode& strip_node = strip_nodes[strip_node_id];
+        if (strip_node.d <= 0) {
+            // The companion strips have no trims.
+            throw std::logic_error(
+                    FUNC_SIGNATURE + ": "
+                    "unexpected node in a companion strip; "
+                    "depth: " + std::to_string(strip_node.d) + ".");
+        }
+        // Residuals become wastes inside the strip.
+        ItemTypeId strip_item_type_id = (strip_node.item_type_id == -3)?
+            -1: strip_node.item_type_id;
+        new_ids[strip_node_id] = add_child(
+                nodes,
+                new_ids[strip_node.f],
+                depth_offset + strip_node.d,
+                offset_x + strip_node.l,
+                offset_x + strip_node.r,
+                offset_y + strip_node.b,
+                offset_y + strip_node.t,
+                strip_item_type_id);
+    }
+}
+
+/**
  * Adds the descendants of node 'node_id' of a cut tree to 'solution_builder',
  * in depth-first order (see 'SolutionBuilder::add_node': a node is appended
  * as the last child of the last node added at the parent depth). The nodes
@@ -1505,6 +2201,91 @@ Solution Reduction::unreduce_solution(
     std::vector<ItemPos> slot_count(instance_.number_of_item_types(), 0);
     std::vector<ItemTypeId> touched_types;
 
+    // For each item type of the original instance enlarged by the
+    // companion absorption, the next companion strip to use.
+    std::vector<ItemPos> next_companion_strip(original_instance_->number_of_item_types(), 0);
+
+    // Give each item of a cut tree its true dimensions (see the
+    // class-level doc comment): the items enlarged by 'lift_item_dimensions'
+    // are shrunk, and the nodes of the items enlarged by the companion
+    // absorption are split into the item and its companion strip, whose
+    // items are then processed too.
+    auto restore_true_dimensions = [&](
+            std::vector<SolutionNode>& nodes,
+            CutOrientation first_cut_orientation)
+    {
+        for (SolutionNodeId node_id = 0; node_id < (SolutionNodeId)nodes.size(); ++node_id) {
+            if (nodes[node_id].d <= 0 || nodes[node_id].item_type_id < 0)
+                continue;
+            ItemTypeId item_type_id = nodes[node_id].item_type_id;
+            // True dimensions, in the orientation of the reduced item type.
+            Rectangle rect = original_instance_->item_type(item_type_id).rect;
+            if (swapped_item_types_[item_type_id])
+                std::swap(rect.w, rect.h);
+            const Rectangle& reduced_rect = reduced_rects_[item_type_id];
+            Length node_width = nodes[node_id].r - nodes[node_id].l;
+            Length node_height = nodes[node_id].t - nodes[node_id].b;
+            // Node of an item enlarged by the companion absorption
+            // (oriented, see 'absorb_companions'): split into the item, with
+            // its dimensions before it was enlarged, which may have been
+            // lifted and are processed afterwards, and its companion strip.
+            if (!companion_strips_[item_type_id].empty()
+                    && node_width == reduced_rect.w
+                    && node_height == reduced_rect.h) {
+                const CompanionStrip& strip = companion_strips_[item_type_id][
+                    next_companion_strip[item_type_id]++];
+                split_enlarged_item_node(
+                        nodes,
+                        node_id,
+                        strip.along_x,
+                        strip.item_length,
+                        parameters.cut_thickness,
+                        first_cut_orientation,
+                        strip.nodes,
+                        strip.first_cut_orientation);
+                continue;
+            }
+            // Orientation of the item in the node: only the oriented item
+            // types are enlarged, so the item is rotated iff it doesn't fit
+            // in the node otherwise.
+            if (node_width < rect.w || node_height < rect.h)
+                std::swap(rect.w, rect.h);
+            const SolutionNode& node = nodes[node_id];
+            Length delta_x = node_width - rect.w;
+            Length delta_y = node_height - rect.h;
+            if (delta_x < 0 || delta_y < 0) {
+                throw std::logic_error(
+                        FUNC_SIGNATURE + ": "
+                        "item larger than its node; "
+                        "item_type_id: " + std::to_string(item_type_id) + ".");
+            }
+            // First along the axis the node is delimited along, then along
+            // the other one (see 'shrink_item_node').
+            bool first_along_x = delimited_along_x(first_cut_orientation, node.d);
+            Length first_delta = (first_along_x)? delta_x: delta_y;
+            Length second_delta = (first_along_x)? delta_y: delta_x;
+            SolutionNodeId item_node_id = node_id;
+            if (first_delta > 0) {
+                item_node_id = shrink_item_node(
+                        nodes,
+                        item_node_id,
+                        first_along_x,
+                        first_delta,
+                        maximum_depth,
+                        first_cut_orientation);
+            }
+            if (second_delta > 0) {
+                shrink_item_node(
+                        nodes,
+                        item_node_id,
+                        !first_along_x,
+                        second_delta,
+                        maximum_depth,
+                        first_cut_orientation);
+            }
+        }
+    };
+
     for (BinPos bin_pos = 0;
             bin_pos < solution.number_of_different_bins();
             ++bin_pos) {
@@ -1567,6 +2348,14 @@ Solution Reduction::unreduce_solution(
                             (BinPos)(remaining_runs[reduced_item_type_id].back().count
                                 / slot_count[reduced_item_type_id]));
                 }
+                // The copies of an item type enlarged by the companion
+                // absorption have their own companions (it is never
+                // merged, so its copies are in a single run).
+                for (ItemTypeId reduced_item_type_id: touched_types) {
+                    ItemTypeId item_type_id = remaining_runs[reduced_item_type_id].back().item_type_id;
+                    if (!companion_strips_[item_type_id].empty())
+                        batch = 1;
+                }
             }
 
             // Copy of the cut tree, with the original item type id of each
@@ -1591,57 +2380,7 @@ Solution Reduction::unreduce_solution(
                     consume_one_origin(remaining_runs[node.item_type_id]);
             }
 
-            // Give each item enlarged by 'lift_item_dimensions' its true
-            // dimensions (see the class-level doc comment).
-            SolutionNodeId number_of_nodes = nodes.size();
-            for (SolutionNodeId node_id = 0; node_id < number_of_nodes; ++node_id) {
-                if (nodes[node_id].d <= 0 || nodes[node_id].item_type_id < 0)
-                    continue;
-                ItemTypeId item_type_id = nodes[node_id].item_type_id;
-                // True dimensions, in the orientation of the reduced item
-                // type, then in the orientation of the node.
-                Rectangle rect = original_instance_->item_type(item_type_id).rect;
-                if (swapped_item_types_[item_type_id])
-                    std::swap(rect.w, rect.h);
-                const Rectangle& reduced_rect = reduced_rects_[item_type_id];
-                const SolutionNode& node = nodes[node_id];
-                if (node.r - node.l != reduced_rect.w
-                        || node.t - node.b != reduced_rect.h) {
-                    std::swap(rect.w, rect.h);
-                }
-                Length delta_x = (node.r - node.l) - rect.w;
-                Length delta_y = (node.t - node.b) - rect.h;
-                if (delta_x < 0 || delta_y < 0) {
-                    throw std::logic_error(
-                            FUNC_SIGNATURE + ": "
-                            "item larger than its node; "
-                            "item_type_id: " + std::to_string(item_type_id) + ".");
-                }
-                // First along the axis the node is delimited along, then
-                // along the other one (see 'shrink_item_node').
-                bool first_along_x = delimited_along_x(solution_bin.first_cut_orientation, node.d);
-                Length first_delta = (first_along_x)? delta_x: delta_y;
-                Length second_delta = (first_along_x)? delta_y: delta_x;
-                SolutionNodeId item_node_id = node_id;
-                if (first_delta > 0) {
-                    item_node_id = shrink_item_node(
-                            nodes,
-                            item_node_id,
-                            first_along_x,
-                            first_delta,
-                            maximum_depth,
-                            solution_bin.first_cut_orientation);
-                }
-                if (second_delta > 0) {
-                    shrink_item_node(
-                            nodes,
-                            item_node_id,
-                            !first_along_x,
-                            second_delta,
-                            maximum_depth,
-                            solution_bin.first_cut_orientation);
-                }
-            }
+            restore_true_dimensions(nodes, solution_bin.first_cut_orientation);
 
             // Replay the cut tree (see 'add_subtree').
             solution_builder.add_bin(
@@ -1679,38 +2418,90 @@ Solution Reduction::unreduce_solution(
         CutOrientation first_cut_orientation = (parameters.first_stage_orientation == CutOrientation::Any)?
             CutOrientation::Vertical:
             parameters.first_stage_orientation;
-        auto add_dedicated_bin = [&](
+        // Dimensions of an item in its dedicated bin: the true ones, or,
+        // for an item enlarged by the companion absorption, the enlarged
+        // ones, its node being split into the item and its companion strip
+        // (see 'split_enlarged_item_node').
+        auto dedicated_rect = [&](ItemTypeId item_type_id)
+        {
+            return (companion_strips_[item_type_id].empty())?
+                true_rect(item_type_id):
+                reduced_rects_[item_type_id];
+        };
+        auto add_dedicated_bin_copies = [&](
                 BinPos copies,
                 const std::vector<ItemTypeId>& item_type_ids,
                 int axis)
         {
             bool along_x = (axis == 0);
-            solution_builder.add_bin(0, copies, first_cut_orientation);
-            // Length of the bin along the other axis, and of the items.
+            std::vector<SolutionNode> nodes;
+            SolutionNode root;
+            root.f = -1;
+            root.d = 0;
+            root.l = 0;
+            root.r = bin_type.rect.w;
+            root.b = 0;
+            root.t = bin_type.rect.h;
+            root.item_type_id = 0;
+            nodes.push_back(root);
+            // Length of the bin along both axes, and of the items along
+            // the other axis.
+            Length bin_length = (along_x)? bin_type.rect.w: bin_type.rect.h;
             Length bin_other = (along_x)? bin_type.rect.h: bin_type.rect.w;
             Length items_other = 0;
             for (ItemTypeId item_type_id: item_type_ids) {
-                Rectangle rect = true_rect(item_type_id);
+                Rectangle rect = dedicated_rect(item_type_id);
                 items_other = (std::max)(items_other, (along_x)? rect.h: rect.w);
             }
             // First-stage nodes along the axis, or a single first-stage
             // node holding second-stage nodes along it.
             bool first_stage = (delimited_along_x(first_cut_orientation, 1) == along_x);
-            Depth depth = (first_stage)? 1: 2;
-            Length node_other = (first_stage)? bin_other: items_other;
-            if (!first_stage)
-                solution_builder.add_node(1, items_other);
+            SolutionNodeId parent_id = 0;
+            Length node_other = bin_other;
+            if (!first_stage) {
+                parent_id = (along_x)?
+                    add_child(nodes, 0, 1, 0, bin_length, 0, items_other, -2):
+                    add_child(nodes, 0, 1, 0, items_other, 0, bin_length, -2);
+                node_other = items_other;
+            }
+            Depth depth = nodes[parent_id].d + 1;
             Length start = 0;
             for (ItemTypeId item_type_id: item_type_ids) {
-                Rectangle rect = true_rect(item_type_id);
+                Rectangle rect = dedicated_rect(item_type_id);
                 Length length = (along_x)? rect.w: rect.h;
                 Length other = (along_x)? rect.h: rect.w;
-                solution_builder.add_node(depth, start + length);
-                if (other < node_other)
-                    solution_builder.add_node(depth + 1, other);
-                solution_builder.set_last_node_item(item_type_id);
+                SolutionNodeId item_node_id = (along_x)?
+                    add_child(nodes, parent_id, depth, start, start + length, 0, node_other, item_type_id):
+                    add_child(nodes, parent_id, depth, 0, node_other, start, start + length, item_type_id);
+                if (other < node_other) {
+                    nodes[item_node_id].item_type_id = -2;
+                    item_node_id = (along_x)?
+                        add_child(nodes, item_node_id, depth + 1, start, start + length, 0, other, item_type_id):
+                        add_child(nodes, item_node_id, depth + 1, 0, other, start, start + length, item_type_id);
+                }
                 start += length + cut_thickness;
             }
+            restore_true_dimensions(nodes, first_cut_orientation);
+            solution_builder.add_bin(0, copies, first_cut_orientation);
+            add_subtree(solution_builder, nodes, 0, first_cut_orientation);
+        };
+        // The copies of an item enlarged by the companion absorption have
+        // their own companions: one bin per copy.
+        auto add_dedicated_bin = [&](
+                BinPos copies,
+                const std::vector<ItemTypeId>& item_type_ids,
+                int axis)
+        {
+            bool companions = false;
+            for (ItemTypeId item_type_id: item_type_ids)
+                if (!companion_strips_[item_type_id].empty())
+                    companions = true;
+            if (!companions) {
+                add_dedicated_bin_copies(copies, item_type_ids, axis);
+                return;
+            }
+            for (BinPos copy = 0; copy < copies; ++copy)
+                add_dedicated_bin_copies(1, item_type_ids, axis);
         };
         for (const FullBinItem& full_bin_item: full_bin_items_)
             add_dedicated_bin(full_bin_item.copies, {full_bin_item.item_type_id}, 0);
@@ -1719,6 +2510,22 @@ Solution Reduction::unreduce_solution(
                     pair.copies,
                     {pair.item_type_id_1, pair.item_type_id_2},
                     pair.axis);
+        }
+        // The dedicated bins of the both item types (see
+        // 'absorb_both_companions'): the cut trees of the checks.
+        for (const BothBin& both_bin: both_bins_) {
+            std::vector<SolutionNode> nodes = both_bin.nodes;
+            for (SolutionNode& node: nodes)
+                node.children.clear();
+            for (SolutionNodeId node_id = 0;
+                    node_id < (SolutionNodeId)nodes.size();
+                    ++node_id) {
+                if (nodes[node_id].f >= 0)
+                    nodes[nodes[node_id].f].children.push_back(node_id);
+            }
+            restore_true_dimensions(nodes, both_bin.first_cut_orientation);
+            solution_builder.add_bin(0, both_bin.copies, both_bin.first_cut_orientation);
+            add_subtree(solution_builder, nodes, 0, both_bin.first_cut_orientation);
         }
     }
 
