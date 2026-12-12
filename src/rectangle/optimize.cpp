@@ -91,7 +91,7 @@ void optimize_trivial_bound(
         // triggered (see 'Resource'), so add back the worst case - every
         // such resource triggering at once - to keep the bound valid.
         bound += negative_penalty_sum(instance);
-        algorithm_formatter.update_knapsack_bound(bound);
+        algorithm_formatter.update_knapsack_bound(bound, "trivial");
         return;
     }
 
@@ -116,7 +116,7 @@ void optimize_trivial_bound(
             bound += bins_used;
             remaining_item_area -= bins_used * bin_type.area();
         }
-        algorithm_formatter.update_bin_packing_bound(bound);
+        algorithm_formatter.update_bin_packing_bound(bound, "trivial");
         return;
     }
 
@@ -158,9 +158,9 @@ void optimize_trivial_bound(
     }
 
     if (instance.objective() == Objective::OpenDimensionX) {
-        algorithm_formatter.update_open_dimension_x_bound(bound);
+        algorithm_formatter.update_open_dimension_x_bound(bound, "trivial");
     } else {
-        algorithm_formatter.update_open_dimension_y_bound(bound);
+        algorithm_formatter.update_open_dimension_y_bound(bound, "trivial");
     }
 }
 
@@ -221,12 +221,14 @@ void optimize_onedimensional_bound(
     // The one-dimensional instance is a relaxation: if it is infeasible, so
     // is the instance.
     if (onedim_output.is_proven_infeasible)
-        algorithm_formatter.update_is_proven_infeasible();
+        algorithm_formatter.update_is_proven_infeasible(
+                prefix_label("1D", onedim_output.is_proven_infeasible_label));
 
     switch (instance.objective()) {
     case Objective::BinPacking: {
         algorithm_formatter.update_bin_packing_bound(
-                onedim_output.bin_packing_bound);
+                onedim_output.bin_packing_bound,
+                prefix_label("1D", onedim_output.bin_packing_bound_label));
         break;
     } case Objective::Knapsack: {
         // The 1D relaxation this bound comes from doesn't carry over
@@ -235,11 +237,13 @@ void optimize_onedimensional_bound(
         // so add back the worst case - every such resource triggering at
         // once - to keep the bound valid.
         algorithm_formatter.update_knapsack_bound(
-                onedim_output.knapsack_bound + negative_penalty_sum(instance));
+                onedim_output.knapsack_bound + negative_penalty_sum(instance),
+                prefix_label("1D", onedim_output.knapsack_bound_label));
         break;
     } case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers: {
         algorithm_formatter.update_variable_sized_bin_packing_bound(
-                onedim_output.variable_sized_bin_packing_bound);
+                onedim_output.variable_sized_bin_packing_bound,
+                prefix_label("1D", onedim_output.variable_sized_bin_packing_bound_label));
         break;
     } case Objective::BinPackingWithLeftovers: case Objective::Feasibility: {
         // No bound for these objectives; only the infeasibility above.
@@ -266,7 +270,7 @@ void optimize_dual_feasible_functions(
         = [&algorithm_formatter](
                 const rectangle::Output& dff_output)
         {
-            algorithm_formatter.update_bounds(dff_output);
+            algorithm_formatter.update_bounds(dff_output, "DFF");
         };
     dual_feasible_functions(instance, dff_parameters);
 }
@@ -289,7 +293,7 @@ void optimize_conservative_scales(
         = [&algorithm_formatter](
                 const rectangle::Output& cs_output)
         {
-            algorithm_formatter.update_bounds(cs_output);
+            algorithm_formatter.update_bounds(cs_output, "CS");
         };
     conservative_scales(instance, cs_parameters);
 }
@@ -312,7 +316,7 @@ void optimize_bar_relaxation(
         = [&algorithm_formatter](
                 const rectangle::Output& br_output)
         {
-            algorithm_formatter.update_bounds(br_output);
+            algorithm_formatter.update_bounds(br_output, "BR");
         };
     bar_relaxation(instance, br_parameters);
 }
@@ -336,7 +340,7 @@ void optimize_tree_search(
             const rectangle::Output& ts_output)
     {
         algorithm_formatter.update_solution(ts_output.solution_pool.best(), "TS " + ts_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(ts_output);
+        algorithm_formatter.update_bounds(ts_output, "TS");
     };
     tree_search(instance, ts_parameters);
 }
@@ -598,7 +602,7 @@ void optimize_column_generation(
             const rectangle::Output& ps_output)
     {
         algorithm_formatter.update_solution(ps_output.solution_pool.best(), "CG " + ps_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(ps_output);
+        algorithm_formatter.update_bounds(ps_output, "CG");
     };
     column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangle::Output>(
             instance, pricing_function, cg_parameters, lower_bound);
@@ -619,7 +623,7 @@ void optimize_tree_search_maximal_spaces(
             const rectangle::Output& ts_output)
     {
         algorithm_formatter.update_solution(ts_output.solution_pool.best(), "TSMS " + ts_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(ts_output);
+        algorithm_formatter.update_bounds(ts_output, "TSMS");
     };
     tree_search_maximal_spaces(instance, ts_ms_parameters);
 }
@@ -651,7 +655,7 @@ void optimize_benders_decomposition(
         std::stringstream ss;
         ss << "BD " << psbd_output.number_of_iterations;
         algorithm_formatter.update_solution(psbd_output.solution_pool.best(), ss.str());
-        algorithm_formatter.update_bounds(psbd_output);
+        algorithm_formatter.update_bounds(psbd_output, "BD");
     };
     benders_decomposition(instance, bd_parameters);
 }
@@ -695,7 +699,7 @@ void optimize_tree_search_packing_classes(
             const rectangle::Output& ps_output)
     {
         algorithm_formatter.update_solution(ps_output.solution_pool.best(), "TSPC");
-        algorithm_formatter.update_bounds(ps_output);
+        algorithm_formatter.update_bounds(ps_output, "TSPC");
     };
     tree_search_packing_classes(instance, tspc_parameters);
 }
@@ -834,7 +838,7 @@ void optimize_item_types_fit(
         if (instance.item_type(item_type_id).copies == 0)
             continue;
         if (!instance.fits_some_bin(item_type_id)) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("item fit");
             return;
         }
     }
@@ -883,7 +887,7 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
             // items were still left over - see 'Reduction::instance()''s
             // doc): 'reduction.instance()' is not meaningful to solve at
             // all, so skip straight to reporting the answer.
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("reduction");
             algorithm_formatter.end();
             return output;
         }
@@ -905,13 +909,17 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
             {
                 algorithm_formatter.update_solution(
                         reduction.unreduce_solution(reduced_output.solution_pool.best()),
-                        reduced_output.solution_pool.best_label());
+                        reduction_label(reduced_output.solution_pool.best_label()));
                 rectangle::Output translated_output(reduced_output);
                 BinPos number_of_dedicated_bins = reduction.number_of_dedicated_bins();
                 if (number_of_dedicated_bins > 0) {
                     translated_output.bin_packing_bound += number_of_dedicated_bins;
+                    translated_output.bin_packing_bound_label
+                        = reduction_label(translated_output.bin_packing_bound_label);
                     translated_output.variable_sized_bin_packing_bound
                         += number_of_dedicated_bins * instance.bin_type(0).cost;
+                    translated_output.variable_sized_bin_packing_bound_label
+                        = reduction_label(translated_output.variable_sized_bin_packing_bound_label);
                 }
                 algorithm_formatter.update_bounds(translated_output);
             };

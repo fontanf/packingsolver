@@ -917,14 +917,14 @@ void solve_milp_raster_bound_for_cell_size(
     }
 
     if (infeasible) {
-        algorithm_formatter.update_is_proven_infeasible();
+        algorithm_formatter.update_is_proven_infeasible("");
         return;
     }
     if (needs_to_end())
         return;
     if (model.variables_lower_bounds.empty()) {
         if (instance.objective() == Objective::Knapsack)
-            algorithm_formatter.update_knapsack_bound(profit_offset);
+            algorithm_formatter.update_knapsack_bound(profit_offset, "");
         return;
     }
     if (parameters.solver == mathoptsolverscmake::SolverName::Highs) {
@@ -963,7 +963,8 @@ void solve_milp_raster_bound_for_cell_size(
                             && instance.objective() == Objective::Knapsack
                             && std::isfinite(highs_output->mip_dual_bound)) {
                         algorithm_formatter.update_knapsack_bound(
-                                highs_output->mip_dual_bound + profit_offset);
+                                highs_output->mip_dual_bound + profit_offset,
+                                "");
                     }
 
                     // Check end.
@@ -977,11 +978,11 @@ void solve_milp_raster_bound_for_cell_size(
         mathoptsolverscmake::solve(highs);
         if (highs.getModelStatus() == HighsModelStatus::kInfeasible
                 || highs.getModelStatus() == HighsModelStatus::kUnboundedOrInfeasible) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("");
         } else if (instance.objective() == Objective::Knapsack) {
             double bound = mathoptsolverscmake::get_bound(highs);
             if (std::isfinite(bound))
-                algorithm_formatter.update_knapsack_bound(bound + profit_offset);
+                algorithm_formatter.update_knapsack_bound(bound + profit_offset, "");
         }
 #else
         throw std::invalid_argument(FUNC_SIGNATURE);

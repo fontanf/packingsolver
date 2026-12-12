@@ -534,17 +534,17 @@ DualFeasibleFunctionsOutput packingsolver::box::dual_feasible_functions(
     }
 
     if (instance.objective() == Objective::BinPacking) {
-        algorithm_formatter.update_bin_packing_bound(bound);
+        algorithm_formatter.update_bin_packing_bound(bound, "");
     } else if (instance.objective() == Objective::Feasibility) {
         if (bound > instance.number_of_bins())
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("");
     } else if (instance.objective() == Objective::Knapsack) {
         // This bound ignores resources entirely. A 'penalize' resource with
         // a negative penalty *increases* the reported profit when
         // triggered (see 'Resource'), so add back the worst case - every
         // such resource triggering at once - to keep the bound valid.
         knapsack_bound += negative_penalty_sum(instance);
-        algorithm_formatter.update_knapsack_bound(knapsack_bound);
+        algorithm_formatter.update_knapsack_bound(knapsack_bound, "");
     }
 
     algorithm_formatter.end();

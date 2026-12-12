@@ -29,7 +29,7 @@ void optimize_trivial_bound(
     TrivialBoundsParameters trivial_bounds_parameters;
     trivial_bounds_parameters.verbosity_level = 0;
     TrivialBoundsOutput trivial_bounds_output = trivial_bounds(instance, trivial_bounds_parameters);
-    algorithm_formatter.update_bounds(trivial_bounds_output);
+    algorithm_formatter.update_bounds(trivial_bounds_output, "trivial");
 }
 
 void optimize_onedimensional_bound(
@@ -89,12 +89,14 @@ void optimize_onedimensional_bound(
     // The one-dimensional instance is a relaxation: if it is infeasible, so
     // is the instance.
     if (onedim_output.is_proven_infeasible)
-        algorithm_formatter.update_is_proven_infeasible();
+        algorithm_formatter.update_is_proven_infeasible(
+                prefix_label("1D", onedim_output.is_proven_infeasible_label));
 
     switch (instance.objective()) {
     case Objective::BinPacking: {
         algorithm_formatter.update_bin_packing_bound(
-                onedim_output.bin_packing_bound);
+                onedim_output.bin_packing_bound,
+                prefix_label("1D", onedim_output.bin_packing_bound_label));
         break;
     } case Objective::Knapsack: {
         // The 1D relaxation this bound comes from doesn't carry over
@@ -103,11 +105,13 @@ void optimize_onedimensional_bound(
         // so add back the worst case - every such resource triggering at
         // once - to keep the bound valid.
         algorithm_formatter.update_knapsack_bound(
-                onedim_output.knapsack_bound + negative_penalty_sum(instance));
+                onedim_output.knapsack_bound + negative_penalty_sum(instance),
+                prefix_label("1D", onedim_output.knapsack_bound_label));
         break;
     } case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers: {
         algorithm_formatter.update_variable_sized_bin_packing_bound(
-                onedim_output.variable_sized_bin_packing_bound);
+                onedim_output.variable_sized_bin_packing_bound,
+                prefix_label("1D", onedim_output.variable_sized_bin_packing_bound_label));
         break;
     } case Objective::BinPackingWithLeftovers: case Objective::Feasibility: {
         // No bound for these objectives; only the infeasibility above.
@@ -134,7 +138,7 @@ void optimize_dual_feasible_functions(
         = [&algorithm_formatter](
                 const box::Output& dff_output)
         {
-            algorithm_formatter.update_bounds(dff_output);
+            algorithm_formatter.update_bounds(dff_output, "DFF");
         };
     dual_feasible_functions(instance, dff_parameters);
 }
@@ -157,7 +161,7 @@ void optimize_tree_search(
             const box::Output& ts_output)
     {
         algorithm_formatter.update_solution(ts_output.solution_pool.best(), "TS " + ts_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(ts_output);
+        algorithm_formatter.update_bounds(ts_output, "TS");
     };
     tree_search(instance, ts_parameters);
 }
@@ -438,7 +442,7 @@ void optimize_column_generation(
             const box::Output& ps_output)
     {
         algorithm_formatter.update_solution(ps_output.solution_pool.best(), "CG " + ps_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(ps_output);
+        algorithm_formatter.update_bounds(ps_output, "CG");
     };
     column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, box::Output>(instance, pricing_function, cg_parameters);
 }
@@ -461,7 +465,7 @@ void optimize_item_types_fit(
         if (instance.item_type(item_type_id).copies == 0)
             continue;
         if (!instance.fits_some_bin(item_type_id)) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("item fit");
             return;
         }
     }
@@ -616,7 +620,7 @@ packingsolver::box::Output packingsolver::box::optimize(
             // The dedicated bins (see 'Reduction::reduce_full_bin_items'/
             // 'reduce_perfect_pairs') take every copy of the bin type while
             // items remain: 'reduction.instance()' is not meaningful.
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("reduction");
             algorithm_formatter.end();
             return output;
         }
@@ -633,9 +637,11 @@ packingsolver::box::Output packingsolver::box::optimize(
             {
                 algorithm_formatter.update_solution(
                         reduction.unreduce_solution(reduced_output.solution_pool.best()),
-                        reduced_output.solution_pool.best_label());
+                        reduction_label(reduced_output.solution_pool.best_label()));
                 box::Output translated_output(reduced_output);
                 translated_output.bin_packing_bound += reduction.number_of_dedicated_bins();
+                translated_output.bin_packing_bound_label
+                    = reduction_label(translated_output.bin_packing_bound_label);
                 algorithm_formatter.update_bounds(translated_output);
             };
 

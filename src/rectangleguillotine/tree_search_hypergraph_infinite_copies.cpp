@@ -528,7 +528,7 @@ packingsolver::rectangleguillotine::tree_search_hypergraph_infinite_copies(
     Length eff_width = bin_type.rect.w - bin_type.left_trim - bin_type.right_trim;
     Length eff_height = bin_type.rect.h - bin_type.bottom_trim - bin_type.top_trim;
     if (instance.objective() == Objective::Knapsack)
-        algorithm_formatter.update_knapsack_bound(dp.value(eff_width, eff_height));
+        algorithm_formatter.update_knapsack_bound(dp.value(eff_width, eff_height), "DP");
 
     // The solution of the bound. If it satisfies the copies of the item
     // types (and the other constraints of the instance: defects, stacks,

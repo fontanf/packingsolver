@@ -72,7 +72,7 @@ TrivialBoundsOutput packingsolver::box::trivial_bounds(
         // triggered (see 'Resource'), so add back the worst case - every
         // such resource triggering at once - to keep the bound valid.
         bound += negative_penalty_sum(instance);
-        algorithm_formatter.update_knapsack_bound(bound);
+        algorithm_formatter.update_knapsack_bound(bound, "");
 
     } else if (instance.objective() == Objective::BinPacking) {
         // Volume-based bound: fill bin types in the order they are
@@ -96,7 +96,7 @@ TrivialBoundsOutput packingsolver::box::trivial_bounds(
             bound += bins_used;
             remaining_item_volume -= bins_used * bin_type.volume();
         }
-        algorithm_formatter.update_bin_packing_bound(bound);
+        algorithm_formatter.update_bin_packing_bound(bound, "");
 
     } else if (instance.objective() == Objective::OpenDimensionX
             || instance.objective() == Objective::OpenDimensionY
@@ -137,11 +137,11 @@ TrivialBoundsOutput packingsolver::box::trivial_bounds(
         }
 
         if (instance.objective() == Objective::OpenDimensionX) {
-            algorithm_formatter.update_open_dimension_x_bound(bound);
+            algorithm_formatter.update_open_dimension_x_bound(bound, "");
         } else if (instance.objective() == Objective::OpenDimensionY) {
-            algorithm_formatter.update_open_dimension_y_bound(bound);
+            algorithm_formatter.update_open_dimension_y_bound(bound, "");
         } else {
-            algorithm_formatter.update_open_dimension_z_bound(bound);
+            algorithm_formatter.update_open_dimension_z_bound(bound, "");
         }
     }
 

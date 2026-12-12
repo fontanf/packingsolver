@@ -24,11 +24,20 @@ struct Output: packingsolver::Output<Instance, Solution>
     /** Knapsack bound. */
     Profit knapsack_bound = std::numeric_limits<Profit>::infinity();
 
+    /** Label of the algorithm which found 'knapsack_bound'. */
+    std::string knapsack_bound_label;
+
     /** Bin packing bound. */
     BinPos bin_packing_bound = 0;
 
+    /** Label of the algorithm which found 'bin_packing_bound'. */
+    std::string bin_packing_bound_label;
+
     /** Variable-sized bin packing bound. */
     Profit variable_sized_bin_packing_bound = 0;
+
+    /** Label of the algorithm which found 'variable_sized_bin_packing_bound'. */
+    std::string variable_sized_bin_packing_bound_label;
 
     /**
      * Bound on the cutting cost, for the 'VariableSizedBinPackingCuttingCost'
@@ -36,8 +45,14 @@ struct Output: packingsolver::Output<Instance, Solution>
      */
     Profit cutting_cost_bound = 0;
 
+    /** Label of the algorithm which found 'cutting_cost_bound'. */
+    std::string cutting_cost_bound_label;
+
     /** True if the instance has been proven infeasible. */
     bool is_proven_infeasible = false;
+
+    /** Label of the algorithm which proved the infeasibility. */
+    std::string is_proven_infeasible_label;
 
     /**
      * Return 'true' iff the search is done: the current bound proves the best
@@ -81,9 +96,13 @@ struct Output: packingsolver::Output<Instance, Solution>
     {
         nlohmann::json json = packingsolver::Output<Instance, Solution>::to_json();
         json["KnapsackBound"] = knapsack_bound;
+        json["KnapsackBoundLabel"] = knapsack_bound_label;
         json["BinPackingBound"] = bin_packing_bound;
+        json["BinPackingBoundLabel"] = bin_packing_bound_label;
         json["VariableSizedBinPackingBound"] = variable_sized_bin_packing_bound;
+        json["VariableSizedBinPackingBoundLabel"] = variable_sized_bin_packing_bound_label;
         json["IsProvenInfeasible"] = is_proven_infeasible;
+        json["IsProvenInfeasibleLabel"] = is_proven_infeasible_label;
         return json;
     }
 

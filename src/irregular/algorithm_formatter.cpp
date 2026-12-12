@@ -274,7 +274,8 @@ void AlgorithmFormatter::update_solution_leftovers(
     mutex_.unlock();
 }
 
-void AlgorithmFormatter::update_is_proven_infeasible()
+void AlgorithmFormatter::update_is_proven_infeasible(
+        const std::string& s)
 {
     std::vector<std::pair<ItemTypeId, ItemPos>> infeasible_subset;
     for (ItemTypeId item_type_id = 0;
@@ -284,11 +285,12 @@ void AlgorithmFormatter::update_is_proven_infeasible()
         if (copies > 0)
             infeasible_subset.push_back({item_type_id, copies});
     }
-    update_is_proven_infeasible(infeasible_subset);
+    update_is_proven_infeasible(infeasible_subset, s);
 }
 
 void AlgorithmFormatter::update_is_proven_infeasible(
-        const std::vector<std::pair<ItemTypeId, ItemPos>>& infeasible_subset)
+        const std::vector<std::pair<ItemTypeId, ItemPos>>& infeasible_subset,
+        const std::string& s)
 {
     ItemPos number_of_items = 0;
     for (const std::pair<ItemTypeId, ItemPos>& p: infeasible_subset)
@@ -298,6 +300,7 @@ void AlgorithmFormatter::update_is_proven_infeasible(
             || number_of_items < output_.infeasible_subset_number_of_items()) {
         output_.is_proven_infeasible = true;
         output_.infeasible_subset = infeasible_subset;
+        output_.is_proven_infeasible_label = s;
         if (parameters_.write_json_output)
             output_.json["IntermediaryOutputs"].push_back(output_.to_json());
         parameters_.new_solution_callback(output_);
@@ -307,11 +310,13 @@ void AlgorithmFormatter::update_is_proven_infeasible(
 }
 
 void AlgorithmFormatter::update_knapsack_bound(
-        Profit profit)
+        Profit profit,
+        const std::string& s)
 {
     mutex_.lock();
     if (profit < output_.knapsack_bound) {
         output_.knapsack_bound = profit;
+        output_.knapsack_bound_label = s;
         if (parameters_.write_json_output)
             output_.json["IntermediaryOutputs"].push_back(output_.to_json());
         parameters_.new_solution_callback(output_);
@@ -323,17 +328,22 @@ void AlgorithmFormatter::update_knapsack_bound(
 }
 
 void AlgorithmFormatter::update_bin_packing_bound(
-        BinPos number_of_bins)
+        BinPos number_of_bins,
+        const std::string& s)
 {
     mutex_.lock();
     if (number_of_bins > output_.bin_packing_bound) {
         output_.bin_packing_bound = number_of_bins;
+        output_.bin_packing_bound_label = s;
         // A proven bound above the number of bins actually available means
         // no feasible solution exists. Set before the JSON push/callback/
         // 'is_proven_optimal' check below so they see the complete,
         // up-to-date state in a single update instead of a separate one.
-        if (output_.bin_packing_bound > instance_.number_of_bins())
+        if (output_.bin_packing_bound > instance_.number_of_bins()) {
+            if (!output_.is_proven_infeasible)
+                output_.is_proven_infeasible_label = s;
             output_.is_proven_infeasible = true;
+        }
         if (parameters_.write_json_output)
             output_.json["IntermediaryOutputs"].push_back(output_.to_json());
         parameters_.new_solution_callback(output_);
@@ -345,11 +355,13 @@ void AlgorithmFormatter::update_bin_packing_bound(
 }
 
 void AlgorithmFormatter::update_cutting_cost_bound(
-        Profit cutting_cost)
+        Profit cutting_cost,
+        const std::string& s)
 {
     mutex_.lock();
     if (cutting_cost > output_.cutting_cost_bound) {
         output_.cutting_cost_bound = cutting_cost;
+        output_.cutting_cost_bound_label = s;
         if (parameters_.write_json_output)
             output_.json["IntermediaryOutputs"].push_back(output_.to_json());
         parameters_.new_solution_callback(output_);
@@ -361,11 +373,13 @@ void AlgorithmFormatter::update_cutting_cost_bound(
 }
 
 void AlgorithmFormatter::update_variable_sized_bin_packing_bound(
-        Profit cost)
+        Profit cost,
+        const std::string& s)
 {
     mutex_.lock();
     if (cost > output_.variable_sized_bin_packing_bound) {
         output_.variable_sized_bin_packing_bound = cost;
+        output_.variable_sized_bin_packing_bound_label = s;
         if (parameters_.write_json_output)
             output_.json["IntermediaryOutputs"].push_back(output_.to_json());
         parameters_.new_solution_callback(output_);
@@ -377,11 +391,13 @@ void AlgorithmFormatter::update_variable_sized_bin_packing_bound(
 }
 
 void AlgorithmFormatter::update_open_dimension_x_bound(
-        LengthDbl x)
+        LengthDbl x,
+        const std::string& s)
 {
     mutex_.lock();
     if (x > output_.open_dimension_x_bound) {
         output_.open_dimension_x_bound = x;
+        output_.open_dimension_x_bound_label = s;
         if (parameters_.write_json_output)
             output_.json["IntermediaryOutputs"].push_back(output_.to_json());
         parameters_.new_solution_callback(output_);
@@ -393,11 +409,13 @@ void AlgorithmFormatter::update_open_dimension_x_bound(
 }
 
 void AlgorithmFormatter::update_open_dimension_y_bound(
-        LengthDbl y)
+        LengthDbl y,
+        const std::string& s)
 {
     mutex_.lock();
     if (y > output_.open_dimension_y_bound) {
         output_.open_dimension_y_bound = y;
+        output_.open_dimension_y_bound_label = s;
         if (parameters_.write_json_output)
             output_.json["IntermediaryOutputs"].push_back(output_.to_json());
         parameters_.new_solution_callback(output_);
@@ -409,30 +427,41 @@ void AlgorithmFormatter::update_open_dimension_y_bound(
 }
 
 void AlgorithmFormatter::update_bounds(
-        const Output& output)
+        const Output& output,
+        const std::string& s)
 {
     if (output.is_proven_infeasible) {
         if (output.infeasible_subset.empty()) {
-            update_is_proven_infeasible();
+            update_is_proven_infeasible(prefix_label(s, output.is_proven_infeasible_label));
         } else {
-            update_is_proven_infeasible(output.infeasible_subset);
+            update_is_proven_infeasible(
+                    output.infeasible_subset,
+                    prefix_label(s, output.is_proven_infeasible_label));
         }
     }
     switch (instance_.objective()) {
     case Objective::Knapsack:
-        update_knapsack_bound(output.knapsack_bound);
+        update_knapsack_bound(output.knapsack_bound, prefix_label(s, output.knapsack_bound_label));
         break;
     case Objective::BinPacking:
-        update_bin_packing_bound(output.bin_packing_bound);
+        update_bin_packing_bound(
+                output.bin_packing_bound,
+                prefix_label(s, output.bin_packing_bound_label));
         break;
     case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers:
-        update_variable_sized_bin_packing_bound(output.variable_sized_bin_packing_bound);
+        update_variable_sized_bin_packing_bound(
+                output.variable_sized_bin_packing_bound,
+                prefix_label(s, output.variable_sized_bin_packing_bound_label));
         break;
     case Objective::OpenDimensionX:
-        update_open_dimension_x_bound(output.open_dimension_x_bound);
+        update_open_dimension_x_bound(
+                output.open_dimension_x_bound,
+                prefix_label(s, output.open_dimension_x_bound_label));
         break;
     case Objective::OpenDimensionY:
-        update_open_dimension_y_bound(output.open_dimension_y_bound);
+        update_open_dimension_y_bound(
+                output.open_dimension_y_bound,
+                prefix_label(s, output.open_dimension_y_bound_label));
         break;
     default:
         break;

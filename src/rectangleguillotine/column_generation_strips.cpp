@@ -2282,9 +2282,11 @@ void column_generation_strips_vertical(
         // large to fit, for instance. OpenDimensionX has no such notion (an
         // open-ended bin can always fit every item), so this is checked only
         // for Knapsack, the sole objective handled below where it applies.
+        std::stringstream ss;
+        ss << "V n " << cgslds_output.number_of_nodes;
         if (instance.objective() == Objective::Knapsack
                 && cgslds_output.bound == -std::numeric_limits<double>::infinity()) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible(ss.str());
             return;
         }
         // 'cgslds_output.bound' is scaled differently depending on the
@@ -2304,12 +2306,14 @@ void column_generation_strips_vertical(
             // worst case - every such resource triggering at once - to
             // keep the bound valid.
             algorithm_formatter.update_knapsack_bound(
-                    cgslds_output.bound * multiplier_profit + negative_penalty_sum(instance));
+                    cgslds_output.bound * multiplier_profit + negative_penalty_sum(instance),
+                    ss.str());
         } else if (instance.objective() == Objective::OpenDimensionX) {
             const BinType& bin_type = instance.bin_type(0);
             double multiplier_length = largest_power_of_two_lesser_or_equal(bin_type.rect.w);
             algorithm_formatter.update_open_dimension_x_bound(
-                    (Length)(cgslds_output.bound * multiplier_length));
+                    (Length)(cgslds_output.bound * multiplier_length),
+                    ss.str());
         }
     };
     cgslds_parameters.column_generation_parameters.solver_name
@@ -2338,9 +2342,14 @@ void column_generation_strips_horizontal(
         {
             const ColumnGenerationStripsOutput& flipped_output
                 = static_cast<const ColumnGenerationStripsOutput&>(ps_output);
-            std::string label = flipped_output.solution_pool.best_label();
-            if (!label.empty() && label[0] == 'V')
-                label[0] = 'H';
+            // The labels of the vertical strips start with 'V'.
+            auto unflip_label = [](std::string label)
+            {
+                if (!label.empty() && label[0] == 'V')
+                    label[0] = 'H';
+                return label;
+            };
+            std::string label = unflip_label(flipped_output.solution_pool.best_label());
             Solution solution = instance_flippper.unflip_solution(
                     flipped_output.solution_pool.best());
             check_feasibility(solution, FUNC_SIGNATURE);
@@ -2350,16 +2359,20 @@ void column_generation_strips_horizontal(
             // 'flipped_output''s bound must be routed back according to the
             // true (unflipped) 'instance' objective, not the flipped one.
             if (flipped_output.is_proven_infeasible) {
-                algorithm_formatter.update_is_proven_infeasible();
+                algorithm_formatter.update_is_proven_infeasible(
+                        unflip_label(flipped_output.is_proven_infeasible_label));
             } else if (instance.objective() == Objective::Knapsack) {
                 algorithm_formatter.update_knapsack_bound(
-                        flipped_output.knapsack_bound);
+                        flipped_output.knapsack_bound,
+                        unflip_label(flipped_output.knapsack_bound_label));
             } else if (instance.objective() == Objective::OpenDimensionX) {
                 algorithm_formatter.update_open_dimension_x_bound(
-                        flipped_output.open_dimension_x_bound);
+                        flipped_output.open_dimension_x_bound,
+                        unflip_label(flipped_output.open_dimension_x_bound_label));
             } else if (instance.objective() == Objective::OpenDimensionY) {
                 algorithm_formatter.update_open_dimension_y_bound(
-                        flipped_output.open_dimension_x_bound);
+                        flipped_output.open_dimension_x_bound,
+                        unflip_label(flipped_output.open_dimension_x_bound_label));
             }
         };
     column_generation_strips(

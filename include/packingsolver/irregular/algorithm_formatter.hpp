@@ -61,7 +61,8 @@ public:
      * Mark the instance as proven infeasible; the infeasible subset is all
      * the items.
      */
-    void update_is_proven_infeasible();
+    void update_is_proven_infeasible(
+            const std::string& s);
 
     /**
      * Mark the instance as proven infeasible because the items of
@@ -69,15 +70,18 @@ public:
      * type) don't fit; the infeasible subset is updated if it is smaller.
      */
     void update_is_proven_infeasible(
-            const std::vector<std::pair<ItemTypeId, ItemPos>>& infeasible_subset);
+            const std::vector<std::pair<ItemTypeId, ItemPos>>& infeasible_subset,
+            const std::string& s);
 
     /** Update the knapsack bound. */
     void update_knapsack_bound(
-            Profit profit);
+            Profit profit,
+            const std::string& s);
 
     /** Update the bin packing bound. */
     void update_bin_packing_bound(
-            BinPos number_of_bins);
+            BinPos number_of_bins,
+            const std::string& s);
 
     /**
      * Update the bound on the cutting cost, for the
@@ -85,23 +89,31 @@ public:
      * this problem type).
      */
     void update_cutting_cost_bound(
-            Profit cutting_cost);
+            Profit cutting_cost,
+            const std::string& s);
 
     /** Update the variable-sized bin packing bound. */
     void update_variable_sized_bin_packing_bound(
-            Profit cost);
+            Profit cost,
+            const std::string& s);
 
     /** Update the open dimension X bound. */
     void update_open_dimension_x_bound(
-            LengthDbl x);
+            LengthDbl x,
+            const std::string& s);
 
     /** Update the open dimension Y bound. */
     void update_open_dimension_y_bound(
-            LengthDbl y);
+            LengthDbl y,
+            const std::string& s);
 
-    /** Update all applicable bounds from another output. */
+    /**
+     * Update all applicable bounds from another output, prefixing the
+     * labels of its bounds with 's' (see 'prefix_label').
+     */
     void update_bounds(
-            const Output& output);
+            const Output& output,
+            const std::string& s = "");
 
     /** Method to call at the end of the algorithm. */
     void end();

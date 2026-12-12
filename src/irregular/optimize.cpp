@@ -127,7 +127,7 @@ void optimize_trivial_bound(
         // triggered (see 'Resource'), so add back the worst case - every
         // such resource triggering at once - to keep the bound valid.
         bound += negative_penalty_sum(instance);
-        algorithm_formatter.update_knapsack_bound(bound);
+        algorithm_formatter.update_knapsack_bound(bound, "trivial");
         return;
     }
 
@@ -151,7 +151,7 @@ void optimize_trivial_bound(
             bound += bins_used;
             remaining_item_area -= bins_used * bin_type.area_orig;
         }
-        algorithm_formatter.update_bin_packing_bound(bound);
+        algorithm_formatter.update_bin_packing_bound(bound, "trivial");
         return;
     }
 
@@ -172,9 +172,9 @@ void optimize_trivial_bound(
     LengthDbl bound = instance.item_area() / fixed_dimension;
 
     if (instance.objective() == Objective::OpenDimensionX) {
-        algorithm_formatter.update_open_dimension_x_bound(bound);
+        algorithm_formatter.update_open_dimension_x_bound(bound, "trivial");
     } else {
-        algorithm_formatter.update_open_dimension_y_bound(bound);
+        algorithm_formatter.update_open_dimension_y_bound(bound, "trivial");
     }
 }
 
@@ -235,7 +235,8 @@ void optimize_onedimensional_bound(
     // is the instance. With a single bin, the largest items whose areas
     // exceed the one of the bin are an infeasible subset.
     if (onedim_output.is_proven_infeasible) {
-        algorithm_formatter.update_is_proven_infeasible();
+        algorithm_formatter.update_is_proven_infeasible(
+                prefix_label("1D", onedim_output.is_proven_infeasible_label));
         if (instance.number_of_bins() == 1) {
             BinTypeId bin_type_id = 0;
             while (instance.bin_type(bin_type_id).copies == 0)
@@ -270,7 +271,9 @@ void optimize_onedimensional_bound(
                 length += copies * item_length;
                 if (length > bin_length) {
                     std::sort(infeasible_subset.begin(), infeasible_subset.end());
-                    algorithm_formatter.update_is_proven_infeasible(infeasible_subset);
+                    algorithm_formatter.update_is_proven_infeasible(
+                            infeasible_subset,
+                            prefix_label("1D", onedim_output.is_proven_infeasible_label));
                     break;
                 }
             }
@@ -281,7 +284,8 @@ void optimize_onedimensional_bound(
     switch (instance.objective()) {
     case Objective::BinPacking: {
         algorithm_formatter.update_bin_packing_bound(
-                onedim_output.bin_packing_bound);
+                onedim_output.bin_packing_bound,
+                prefix_label("1D", onedim_output.bin_packing_bound_label));
         break;
     } case Objective::Knapsack: {
         // The 1D relaxation this bound comes from doesn't carry over
@@ -290,11 +294,13 @@ void optimize_onedimensional_bound(
         // so add back the worst case - every such resource triggering at
         // once - to keep the bound valid.
         algorithm_formatter.update_knapsack_bound(
-                onedim_output.knapsack_bound + negative_penalty_sum(instance));
+                onedim_output.knapsack_bound + negative_penalty_sum(instance),
+                prefix_label("1D", onedim_output.knapsack_bound_label));
         break;
     } case Objective::VariableSizedBinPacking: case Objective::VariableSizedBinPackingWithLeftovers: {
         algorithm_formatter.update_variable_sized_bin_packing_bound(
-                onedim_output.variable_sized_bin_packing_bound);
+                onedim_output.variable_sized_bin_packing_bound,
+                prefix_label("1D", onedim_output.variable_sized_bin_packing_bound_label));
         break;
     } case Objective::BinPackingWithLeftovers: case Objective::Feasibility: {
         // No bound for these objectives; only the infeasibility above.
@@ -869,7 +875,7 @@ void optimize_column_generation(
             const irregular::Output& ps_output)
     {
         algorithm_formatter.update_solution(ps_output.solution_pool.best(), "CG " + ps_output.solution_pool.best_label());
-        algorithm_formatter.update_bounds(ps_output);
+        algorithm_formatter.update_bounds(ps_output, "CG");
     };
     column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, irregular::Output>(instance, pricing_function, cg_parameters);
 }
@@ -939,7 +945,7 @@ void optimize_milp_raster(
         algorithm_formatter.update_solution(
                 output.solution_pool.best(),
                 "MILP raster");
-        algorithm_formatter.update_bounds(output);
+        algorithm_formatter.update_bounds(output, "MILP raster");
     };
     milp_raster(instance, milp_raster_parameters);
 }
@@ -977,7 +983,7 @@ void optimize_benders_decomposition(
         std::stringstream ss;
         ss << "BD " << bd_output.number_of_iterations;
         algorithm_formatter.update_solution(bd_output.solution_pool.best(), ss.str());
-        algorithm_formatter.update_bounds(bd_output);
+        algorithm_formatter.update_bounds(bd_output, "BD");
     };
     benders_decomposition(instance, bd_parameters);
 }
@@ -999,7 +1005,7 @@ void optimize_tree_search_relative_positions(
         algorithm_formatter.update_solution(
                 output.solution_pool.best(),
                 "TSRP");
-        algorithm_formatter.update_bounds(output);
+        algorithm_formatter.update_bounds(output, "TSRP");
     };
     tree_search_relative_positions(instance, tsrp_parameters);
 }
@@ -1018,7 +1024,7 @@ void optimize_global_nonlinear_programming(
         algorithm_formatter.update_solution(
                 output.solution_pool.best(),
                 "GNLP");
-        algorithm_formatter.update_bounds(output);
+        algorithm_formatter.update_bounds(output, "GNLP");
     };
     global_nonlinear_programming(instance, gnlp_parameters);
 }
@@ -1140,7 +1146,7 @@ void optimize_item_types_fit(
         if (instance.item_type(item_type_id).copies == 0)
             continue;
         if (!instance.fits_some_bin(item_type_id)) {
-            algorithm_formatter.update_is_proven_infeasible({{item_type_id, 1}});
+            algorithm_formatter.update_is_proven_infeasible({{item_type_id, 1}}, "item fit");
             return;
         }
     }
@@ -1183,14 +1189,15 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
             {
                 algorithm_formatter.update_solution(
                         reduction.unreduce_solution(reduced_output.solution_pool.best()),
-                        reduced_output.solution_pool.best_label());
+                        reduction_label(reduced_output.solution_pool.best_label()));
                 // The infeasible subset is unreduced first; then,
                 // 'update_bounds' keeps it, since the one of the reduced
                 // output has the same number of items.
                 if (reduced_output.is_proven_infeasible) {
                     algorithm_formatter.update_is_proven_infeasible(
                             reduction.unreduce_infeasible_subset(
-                                reduced_output.infeasible_subset));
+                                reduced_output.infeasible_subset),
+                            reduced_output.is_proven_infeasible_label);
                 }
                 algorithm_formatter.update_bounds(reduced_output);
             };

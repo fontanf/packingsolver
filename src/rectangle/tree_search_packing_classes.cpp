@@ -697,7 +697,7 @@ TreeSearchPackingClassesOutput packingsolver::rectangle::tree_search_packing_cla
         // bin, or isn't eligible for it, makes the instance infeasible.
         if (!instance.item_type_fits_bin_type(unit.item_type_id, 0)
                 || (!unit.not_rotated_allowed && !unit.rotated_allowed)) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("");
             algorithm_formatter.end();
             return output;
         }
@@ -707,7 +707,7 @@ TreeSearchPackingClassesOutput packingsolver::rectangle::tree_search_packing_cla
             root.rotations[unit_pos] = 1;
     }
     if (total_area > data.bin_sizes[0] * data.bin_sizes[1]) {
-        algorithm_formatter.update_is_proven_infeasible();
+        algorithm_formatter.update_is_proven_infeasible("");
         algorithm_formatter.end();
         return output;
     }
@@ -738,7 +738,7 @@ TreeSearchPackingClassesOutput packingsolver::rectangle::tree_search_packing_cla
     }
 
     if (!found) {
-        algorithm_formatter.update_is_proven_infeasible();
+        algorithm_formatter.update_is_proven_infeasible("");
         algorithm_formatter.end();
         return output;
     }

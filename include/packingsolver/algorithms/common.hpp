@@ -637,6 +637,31 @@ void write_bound(
 }
 
 /**
+ * Prefix the label of a bound found by a sub-algorithm with 'prefix', which
+ * identifies the sub-algorithm, e.g. "TS" + "q 32" gives "TS q 32".
+ */
+inline std::string prefix_label(
+        const std::string& prefix,
+        const std::string& label)
+{
+    if (prefix.empty())
+        return label;
+    if (label.empty())
+        return prefix;
+    return prefix + " " + label;
+}
+
+/**
+ * Label of a solution or a bound of an instance reduced by a reduction: the
+ * one found on the reduced instance, or "reduction" if none was found, e.g.
+ * when the reduction solves the whole instance.
+ */
+inline std::string reduction_label(const std::string& label)
+{
+    return (label.empty())? "reduction": label;
+}
+
+/**
  * Output stucture for packing optimization algorithms.
  */
 template <typename Instance, typename Solution>
@@ -657,6 +682,7 @@ struct Output: optimizationtools::Output
     {
         return nlohmann::json {
             {"Solution", solution_pool.best().to_json()},
+            {"SolutionLabel", solution_pool.best_label()},
             {"Time", time}
         };
     }

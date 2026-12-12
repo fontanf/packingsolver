@@ -143,7 +143,8 @@ void dynamic_programming_impl(
             // relaxation without resources (see below).
             algorithm_formatter.update_knapsack_bound(
                     sss_output.solution.weight()
-                    + negative_penalty_sum(instance));
+                    + negative_penalty_sum(instance),
+                    "subset sum");
             return;
         }
     }
@@ -199,7 +200,8 @@ void dynamic_programming_impl(
             }
         }
         algorithm_formatter.update_knapsack_bound(
-                relaxation_profit + negative_penalty_sum(instance));
+                relaxation_profit + negative_penalty_sum(instance),
+                "primal-dual");
     }
 }
 

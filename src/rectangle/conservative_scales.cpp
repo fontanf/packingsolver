@@ -279,10 +279,10 @@ ConservativeScalesOutput packingsolver::rectangle::conservative_scales(
             heights.front(),
             bin_area);
     if (instance.objective() == Objective::BinPacking) {
-        algorithm_formatter.update_bin_packing_bound(bound);
+        algorithm_formatter.update_bin_packing_bound(bound, "");
     } else if (instance.objective() == Objective::Feasibility) {
         if (bound > instance.number_of_bins())
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible("");
     }
 
     for (Counter iteration = 1;
@@ -303,10 +303,10 @@ ConservativeScalesOutput packingsolver::rectangle::conservative_scales(
                     old_heights,
                     bin_area);
             if (instance.objective() == Objective::BinPacking) {
-                algorithm_formatter.update_bin_packing_bound(bound);
+                algorithm_formatter.update_bin_packing_bound(bound, "");
             } else if (instance.objective() == Objective::Feasibility) {
                 if (bound > instance.number_of_bins())
-                    algorithm_formatter.update_is_proven_infeasible();
+                    algorithm_formatter.update_is_proven_infeasible("");
             }
         }
         widths.push_back(std::move(new_widths));
@@ -321,10 +321,10 @@ ConservativeScalesOutput packingsolver::rectangle::conservative_scales(
                     old_widths,
                     bin_area);
             if (instance.objective() == Objective::BinPacking) {
-                algorithm_formatter.update_bin_packing_bound(bound);
+                algorithm_formatter.update_bin_packing_bound(bound, "");
             } else if (instance.objective() == Objective::Feasibility) {
                 if (bound > instance.number_of_bins())
-                    algorithm_formatter.update_is_proven_infeasible();
+                    algorithm_formatter.update_is_proven_infeasible("");
             }
         }
         heights.push_back(std::move(new_heights));

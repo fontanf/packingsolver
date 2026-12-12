@@ -611,7 +611,7 @@ GlobalNonlinearProgrammingOutput packingsolver::irregular::global_nonlinear_prog
             std::vector<std::pair<ItemTypeId, ItemPos>> infeasible_subset(
                     copies.begin(),
                     copies.end());
-            algorithm_formatter.update_is_proven_infeasible(infeasible_subset);
+            algorithm_formatter.update_is_proven_infeasible(infeasible_subset, "");
             break;
         }
         if ((ItemPos)subset.size() == number_of_items) {

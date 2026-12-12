@@ -1774,7 +1774,9 @@ Output column_generation(
                 // strictly more restrictive), regardless of whether earlier,
                 // smaller candidates were themselves conclusively tested -
                 // so the lower bound can always be tightened here.
-                algorithm_formatter.update_bin_packing_bound(number_of_bins + 1);
+                std::stringstream ss;
+                ss << "SF " << (number_of_bins - sequential_feasibility_lower_bound);
+                algorithm_formatter.update_bin_packing_bound(number_of_bins + 1, ss.str());
             }
             // Otherwise inconclusive (e.g. cut short by the timer) for this
             // bin count: keep trying larger candidates anyway - a feasible
@@ -1837,11 +1839,13 @@ Output column_generation(
         // computing any objective-specific bound below - in particular
         // before 'BinPacking''s own, since converting +inf to its integer
         // 'BinPos' bound would be undefined behavior.
+        std::stringstream ss;
+        ss << "n " << cgslds_output.number_of_nodes;
         bool bound_proves_infeasible = (instance.objective() == Objective::Knapsack)?
             (cgslds_output.bound == -std::numeric_limits<double>::infinity()):
             (cgslds_output.bound == std::numeric_limits<double>::infinity());
         if (bound_proves_infeasible) {
-            algorithm_formatter.update_is_proven_infeasible();
+            algorithm_formatter.update_is_proven_infeasible(ss.str());
         } else if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
             // The bound on the cost of the bins gives a bound on the cutting
             // cost.
@@ -1849,7 +1853,8 @@ Output column_generation(
             algorithm_formatter.update_cutting_cost_bound(
                     variable_sized_bin_packing_cutting_cost_bound(
                         instance,
-                        cgslds_output.bound * multiplier_cost));
+                        cgslds_output.bound * multiplier_cost),
+                    ss.str());
         } else if (instance.objective() == Objective::VariableSizedBinPackingWithLeftovers) {
             // The columns are valued by their net cost (see
             // 'ColumnGenerationPricingSolver::solve_pricing'): the bound is
@@ -1858,15 +1863,18 @@ Output column_generation(
         } else if (is_variable_sized_bin_packing(instance.objective())) {
             double multiplier_cost = largest_power_of_two_lesser_or_equal(instance.largest_bin_cost());
             algorithm_formatter.update_variable_sized_bin_packing_bound(
-                    cgslds_output.bound * multiplier_cost);
+                    cgslds_output.bound * multiplier_cost,
+                    ss.str());
         } else if (instance.objective() == Objective::Knapsack) {
             double multiplier_profit = largest_power_of_two_lesser_or_equal(instance.largest_item_profit());
             algorithm_formatter.update_knapsack_bound(
-                    cgslds_output.bound * multiplier_profit);
+                    cgslds_output.bound * multiplier_profit,
+                    ss.str());
         } else if (instance.objective() == Objective::BinPacking) {
             double multiplier_cost = largest_power_of_two_lesser_or_equal(instance.largest_bin_cost());
             algorithm_formatter.update_bin_packing_bound(std::ceil(
-                    cgslds_output.bound * multiplier_cost / instance.bin_type(0).cost - 0.001));
+                    cgslds_output.bound * multiplier_cost / instance.bin_type(0).cost - 0.001),
+                    ss.str());
         }
     };
     cgslds_parameters.column_generation_parameters.solver_name

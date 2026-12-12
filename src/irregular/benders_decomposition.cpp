@@ -1053,14 +1053,20 @@ BendersDecompositionOutput packingsolver::irregular::benders_decomposition(
         // Update the bound.
         if (all_cuts_proven) {
             if (master_output.is_proven_infeasible) {
-                algorithm_formatter.update_is_proven_infeasible();
+                algorithm_formatter.update_is_proven_infeasible(
+                        prefix_label("master", master_output.is_proven_infeasible_label));
             } else if (instance.objective() == Objective::Knapsack) {
-                algorithm_formatter.update_knapsack_bound(master_output.knapsack_bound);
+                algorithm_formatter.update_knapsack_bound(
+                        master_output.knapsack_bound,
+                        prefix_label("master", master_output.knapsack_bound_label));
             } else if (instance.objective() == Objective::BinPacking) {
-                algorithm_formatter.update_bin_packing_bound(master_output.bin_packing_bound);
+                algorithm_formatter.update_bin_packing_bound(
+                        master_output.bin_packing_bound,
+                        prefix_label("master", master_output.bin_packing_bound_label));
             } else if (is_variable_sized_bin_packing(instance.objective())) {
                 algorithm_formatter.update_variable_sized_bin_packing_bound(
-                        master_output.variable_sized_bin_packing_bound);
+                        master_output.variable_sized_bin_packing_bound,
+                        prefix_label("master", master_output.variable_sized_bin_packing_bound_label));
             }
         }
         if (master_output.is_proven_infeasible)
