@@ -759,6 +759,18 @@ void optimize_column_generation(
                 kp_parameters.use_tree_search_hypergraph = true;
                 kp_parameters.tree_search_hypergraph_start_at_knapsack_goal = true;
             }
+            // The Benders decomposition also runs in the 'PricingType::Dual'
+            // calls: with the cuts on the items crossing a middle line of the
+            // bin, its master problem quickly proves that there is no column
+            // on instances where the tree search hypergraph takes long, e.g.
+            // when the items higher than half the bin can't share a column
+            // with the other items.
+            if (pricing_type == PricingType::Dual
+                    && benders_decomposition_supported(kp_instance)) {
+                if (parameters.optimization_mode == OptimizationMode::Exact)
+                    kp_parameters.optimization_mode = OptimizationMode::Exact;
+                kp_parameters.use_benders_decomposition = true;
+            }
             return optimize(kp_instance, kp_parameters);
         };
 
