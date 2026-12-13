@@ -1,0 +1,502 @@
+{
+    "objective": "knapsack",
+    "number_of_stages": "unlimited",
+    "cut_type": "non-exact",
+    "bin_types": [
+        {
+            "width": 100,
+            "height": 100
+        }
+    ],
+    "item_types": [
+        {
+            "width": 46,
+            "height": 100,
+            "oriented": true,
+            "profit": 46
+        },
+        {
+            "width": 8,
+            "height": 78,
+            "oriented": true,
+            "profit": 8
+        },
+        {
+            "width": 41,
+            "height": 100,
+            "oriented": true,
+            "profit": 41,
+            "copies": 2
+        },
+        {
+            "width": 25,
+            "height": 80,
+            "oriented": true,
+            "profit": 25
+        },
+        {
+            "width": 3,
+            "height": 89,
+            "oriented": true,
+            "profit": 3
+        },
+        {
+            "width": 44,
+            "height": 83,
+            "oriented": true,
+            "profit": 44
+        },
+        {
+            "width": 42,
+            "height": 79,
+            "oriented": true,
+            "profit": 42
+        },
+        {
+            "width": 9,
+            "height": 71,
+            "oriented": true,
+            "profit": 9
+        },
+        {
+            "width": 90,
+            "height": 66,
+            "oriented": true,
+            "profit": 90
+        },
+        {
+            "width": 4,
+            "height": 66,
+            "oriented": true,
+            "profit": 4
+        },
+        {
+            "width": 18,
+            "height": 68,
+            "oriented": true,
+            "profit": 18
+        },
+        {
+            "width": 26,
+            "height": 100,
+            "oriented": true,
+            "profit": 26
+        },
+        {
+            "width": 48,
+            "height": 79,
+            "oriented": true,
+            "profit": 48
+        },
+        {
+            "width": 27,
+            "height": 100,
+            "oriented": true,
+            "profit": 27
+        },
+        {
+            "width": 32,
+            "height": 74,
+            "oriented": true,
+            "profit": 32
+        },
+        {
+            "width": 6,
+            "height": 100,
+            "oriented": true,
+            "profit": 6
+        },
+        {
+            "width": 18,
+            "height": 89,
+            "oriented": true,
+            "profit": 18
+        },
+        {
+            "width": 12,
+            "height": 100,
+            "oriented": true,
+            "profit": 12
+        },
+        {
+            "width": 7,
+            "height": 89,
+            "oriented": true,
+            "profit": 7
+        },
+        {
+            "width": 100,
+            "height": 60,
+            "oriented": true,
+            "profit": 100
+        },
+        {
+            "width": 9,
+            "height": 76,
+            "oriented": true,
+            "profit": 9
+        },
+        {
+            "width": 49,
+            "height": 87,
+            "oriented": true,
+            "profit": 49
+        },
+        {
+            "width": 43,
+            "height": 100,
+            "oriented": true,
+            "profit": 43
+        },
+        {
+            "width": 67,
+            "height": 94,
+            "oriented": true,
+            "profit": 67
+        },
+        {
+            "width": 43,
+            "height": 72,
+            "oriented": true,
+            "profit": 43
+        },
+        {
+            "width": 14,
+            "height": 74,
+            "oriented": true,
+            "profit": 14
+        },
+        {
+            "width": 98,
+            "height": 48,
+            "oriented": true,
+            "profit": 81
+        },
+        {
+            "width": 4,
+            "height": 76,
+            "oriented": true,
+            "profit": 4
+        },
+        {
+            "width": 40,
+            "height": 71,
+            "oriented": true,
+            "profit": 40
+        },
+        {
+            "width": 20,
+            "height": 90,
+            "oriented": true,
+            "profit": 20
+        },
+        {
+            "width": 26,
+            "height": 89,
+            "oriented": true,
+            "profit": 26
+        },
+        {
+            "width": 27,
+            "height": 77,
+            "oriented": true,
+            "profit": 27
+        },
+        {
+            "width": 42,
+            "height": 89,
+            "oriented": true,
+            "profit": 42
+        },
+        {
+            "width": 13,
+            "height": 100,
+            "oriented": true,
+            "profit": 13,
+            "copies": 2
+        },
+        {
+            "width": 27,
+            "height": 90,
+            "oriented": true,
+            "profit": 27
+        },
+        {
+            "width": 32,
+            "height": 77,
+            "oriented": true,
+            "profit": 32,
+            "copies": 2
+        },
+        {
+            "width": 18,
+            "height": 82,
+            "oriented": true,
+            "profit": 18
+        },
+        {
+            "width": 6,
+            "height": 66,
+            "oriented": true,
+            "profit": 6
+        },
+        {
+            "width": 38,
+            "height": 77,
+            "oriented": true,
+            "profit": 38
+        },
+        {
+            "width": 33,
+            "height": 76,
+            "oriented": true,
+            "profit": 33
+        },
+        {
+            "width": 35,
+            "height": 73,
+            "oriented": true,
+            "profit": 35
+        },
+        {
+            "width": 13,
+            "height": 68,
+            "oriented": true,
+            "profit": 13
+        },
+        {
+            "width": 11,
+            "height": 71,
+            "oriented": true,
+            "profit": 11
+        },
+        {
+            "width": 46,
+            "height": 80,
+            "oriented": true,
+            "profit": 46
+        },
+        {
+            "width": 14,
+            "height": 72,
+            "oriented": true,
+            "profit": 14
+        },
+        {
+            "width": 21,
+            "height": 94,
+            "oriented": true,
+            "profit": 21
+        },
+        {
+            "width": 13,
+            "height": 100,
+            "oriented": true,
+            "profit": 13
+        },
+        {
+            "width": 41,
+            "height": 87,
+            "oriented": true,
+            "profit": 41
+        },
+        {
+            "width": 7,
+            "height": 81,
+            "oriented": true,
+            "profit": 7
+        },
+        {
+            "width": 6,
+            "height": 94,
+            "oriented": true,
+            "profit": 6
+        },
+        {
+            "width": 49,
+            "height": 70,
+            "oriented": true,
+            "profit": 49
+        },
+        {
+            "width": 5,
+            "height": 76,
+            "oriented": true,
+            "profit": 4
+        },
+        {
+            "width": 19,
+            "height": 83,
+            "oriented": true,
+            "profit": 19
+        },
+        {
+            "width": 9,
+            "height": 87,
+            "oriented": true,
+            "profit": 9
+        },
+        {
+            "width": 18,
+            "height": 100,
+            "oriented": true,
+            "profit": 18
+        },
+        {
+            "width": 45,
+            "height": 79,
+            "oriented": true,
+            "profit": 45
+        },
+        {
+            "width": 25,
+            "height": 93,
+            "oriented": true,
+            "profit": 25
+        },
+        {
+            "width": 49,
+            "height": 100,
+            "oriented": true,
+            "profit": 49
+        },
+        {
+            "width": 37,
+            "height": 93,
+            "oriented": true,
+            "profit": 37
+        },
+        {
+            "width": 42,
+            "height": 72,
+            "oriented": true,
+            "profit": 42
+        },
+        {
+            "width": 20,
+            "height": 76,
+            "oriented": true,
+            "profit": 20
+        },
+        {
+            "width": 30,
+            "height": 100,
+            "oriented": true,
+            "profit": 30
+        },
+        {
+            "width": 96,
+            "height": 83,
+            "oriented": true,
+            "profit": 96
+        },
+        {
+            "width": 40,
+            "height": 83,
+            "oriented": true,
+            "profit": 40
+        },
+        {
+            "width": 91,
+            "height": 90,
+            "oriented": true,
+            "profit": 91
+        },
+        {
+            "width": 12,
+            "height": 79,
+            "oriented": true,
+            "profit": 12
+        },
+        {
+            "width": 21,
+            "height": 69,
+            "oriented": true,
+            "profit": 21
+        },
+        {
+            "width": 12,
+            "height": 77,
+            "oriented": true,
+            "profit": 12
+        },
+        {
+            "width": 4,
+            "height": 100,
+            "oriented": true,
+            "profit": 4
+        },
+        {
+            "width": 39,
+            "height": 78,
+            "oriented": true,
+            "profit": 39
+        },
+        {
+            "width": 95,
+            "height": 70,
+            "oriented": true,
+            "profit": 96
+        },
+        {
+            "width": 28,
+            "height": 77,
+            "oriented": true,
+            "profit": 28
+        },
+        {
+            "width": 29,
+            "height": 83,
+            "oriented": true,
+            "profit": 29
+        },
+        {
+            "width": 19,
+            "height": 43,
+            "oriented": true,
+            "profit": 19
+        },
+        {
+            "width": 41,
+            "height": 90,
+            "oriented": true,
+            "profit": 41
+        },
+        {
+            "width": 86,
+            "height": 47,
+            "oriented": true,
+            "profit": 19
+        },
+        {
+            "width": 10,
+            "height": 87,
+            "oriented": true,
+            "profit": 10
+        },
+        {
+            "width": 48,
+            "height": 73,
+            "oriented": true,
+            "profit": 48
+        },
+        {
+            "width": 10,
+            "height": 93,
+            "oriented": true,
+            "profit": 10
+        },
+        {
+            "width": 93,
+            "height": 79,
+            "oriented": true,
+            "profit": 93
+        },
+        {
+            "width": 16,
+            "height": 100,
+            "oriented": true,
+            "profit": 16
+        }
+    ]
+}
