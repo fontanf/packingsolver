@@ -353,6 +353,7 @@ void optimize_tree_search_hypergraph_infinite_copies(
     TreeSearchHypergraphInfiniteCopiesParameters tsh_ic_parameters;
     tsh_ic_parameters.verbosity_level = 0;
     tsh_ic_parameters.timer = parameters.timer;
+    tsh_ic_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     if (parameters.optimization_mode != OptimizationMode::Anytime
             && parameters.optimization_mode != OptimizationMode::Exact) {
         tsh_ic_parameters.maximum_array_size
@@ -401,6 +402,7 @@ void optimize_tree_search_hypergraph(
     TreeSearchHypergraphParameters tsh_parameters;
     tsh_parameters.verbosity_level = 0;
     tsh_parameters.timer = parameters.timer;
+    tsh_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     tsh_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
     tsh_parameters.start_at_knapsack_goal = parameters.tree_search_hypergraph_start_at_knapsack_goal;
     if (parameters.optimization_mode != OptimizationMode::Anytime
