@@ -1023,6 +1023,16 @@ void InstanceBuilder::read(
         if (json_item_type.contains("eligibility_id"))
             set_item_type_eligibility(item_type_id, json_item_type["eligibility_id"]);
     }
+
+    // Read item type precedences. They reference item types, so they are
+    // read once all the item types are added.
+    if (j.contains("precedences")) {
+        for (const auto& json_precedence: j["precedences"]) {
+            add_item_type_precedence(
+                    json_precedence["dominated_item_type_id"],
+                    json_precedence["dominating_item_type_id"]);
+        }
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
