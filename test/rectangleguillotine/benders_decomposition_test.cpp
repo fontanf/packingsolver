@@ -270,6 +270,20 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path(""),
                 fs::path(""),
                 fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_unlimited_stages_tall_items_and_short_items" / "solution.csv",
+            }, {
+                // Knapsack, unlimited stages: the items at least 73 high have
+                // a profit equal to their width, and no item can be placed
+                // above or below them; the other items are at most 2 per
+                // column, and the items of any chain of overlapping columns
+                // have a profit at most the width they cover: the optimal
+                // profit is 100. The chain cuts prove it; with the no-good
+                // cuts alone, the master problem enumerates the subsets of
+                // the items at least 73 high.
+                fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_unlimited_stages_tall_items_and_stacked_short_items" / "instance.json",
+                fs::path(""),
+                fs::path(""),
+                fs::path(""),
+                fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_unlimited_stages_tall_items_and_stacked_short_items" / "solution.csv",
             }}));
 
 TEST(RectangleGuillotineBendersDecomposition, PenalizedResourceNotSupported)

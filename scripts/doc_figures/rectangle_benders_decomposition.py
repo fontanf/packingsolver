@@ -35,9 +35,10 @@ def figure_iteration():
         (-2.2, "can its solution beat the best one?", None, "no: stop"),
         (-4.4, "dual feasible function cut violated by a bin?", None, "yes: add the cuts"),
         (-6.6, "incompatible triplet in a bin?", None, "yes: add the cuts"),
-        (-8.8, "solve the feasibility subproblem of each bin", BLUE, None),
-        (-11.0, "does every bin fit?", None, "yes: stop"),
-        (-13.2, "add the no-good cuts of the infeasible bins", BLUE, None),
+        (-8.8, "chain cut violated by a bin?", None, "yes: add the cuts"),
+        (-11.0, "solve the feasibility subproblem of each bin", BLUE, None),
+        (-13.2, "does every bin fit?", None, "yes: stop"),
+        (-15.4, "add the no-good cuts of the infeasible bins", BLUE, None),
     ]
     for k, (y, label, style, side) in enumerate(steps):
         if style is None:

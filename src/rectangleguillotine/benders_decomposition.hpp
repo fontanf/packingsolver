@@ -33,6 +33,14 @@ struct BendersDecompositionOutput: Output
     Counter number_of_triplet_terminations = 0;
 
     /**
+     * Number of iterations that stopped early because some bin of the
+     * master's candidate violated a chain cut (see Pass 1c in
+     * 'benders_decomposition'), skipping the feasibility subproblem that
+     * iteration.
+     */
+    Counter number_of_chain_terminations = 0;
+
+    /**
      * Number of iterations where the feasibility subproblem found at
      * least one infeasible bin (see Pass 2 in 'benders_decomposition'),
      * adding one or more no-good cuts instead of converging that
@@ -49,6 +57,9 @@ struct BendersDecompositionOutput: Output
     /** Total time spent searching for incompatible triplets. */
     double triplets_time = 0.0;
 
+    /** Total time spent searching for violated chain cuts. */
+    double chains_time = 0.0;
+
     /** Total time spent solving feasibility subproblems. */
     double subproblem_time = 0.0;
 
@@ -64,10 +75,12 @@ struct BendersDecompositionOutput: Output
         json["NumberOfIterations"] = number_of_iterations;
         json["NumberOfDualFeasibleFunctionTerminations"] = number_of_dual_feasible_function_terminations;
         json["NumberOfTripletTerminations"] = number_of_triplet_terminations;
+        json["NumberOfChainTerminations"] = number_of_chain_terminations;
         json["NumberOfSubproblemTerminations"] = number_of_subproblem_terminations;
         json["MasterTime"] = master_time;
         json["DualFeasibleFunctionsTime"] = dual_feasible_functions_time;
         json["TripletsTime"] = triplets_time;
+        json["ChainsTime"] = chains_time;
         json["SubproblemTime"] = subproblem_time;
         json["MinimalInfeasibleSubsetsTime"] = minimal_infeasible_subsets_time;
         json["LiftingTime"] = lifting_time;
@@ -89,10 +102,12 @@ struct BendersDecompositionOutput: Output
             << std::setw(width) << std::left << "Number of iterations: " << number_of_iterations << std::endl
             << std::setw(width) << std::left << "Number of dual feasible function terminations: " << number_of_dual_feasible_function_terminations << std::endl
             << std::setw(width) << std::left << "Number of triplet terminations: " << number_of_triplet_terminations << std::endl
+            << std::setw(width) << std::left << "Number of chain terminations: " << number_of_chain_terminations << std::endl
             << std::setw(width) << std::left << "Number of subproblem terminations: " << number_of_subproblem_terminations << std::endl
             << std::setw(width) << std::left << "Master time (s): " << master_time << std::endl
             << std::setw(width) << std::left << "Dual feasible functions time (s): " << dual_feasible_functions_time << std::endl
             << std::setw(width) << std::left << "Triplets time (s): " << triplets_time << std::endl
+            << std::setw(width) << std::left << "Chains time (s): " << chains_time << std::endl
             << std::setw(width) << std::left << "Subproblem time (s): " << subproblem_time << std::endl
             << std::setw(width) << std::left << "Minimal infeasible subsets time (s): " << minimal_infeasible_subsets_time << std::endl
             << std::setw(width) << std::left << "Lifting time (s): " << lifting_time << std::endl
@@ -149,6 +164,13 @@ struct BendersDecompositionParameters: packingsolver::Parameters<Instance, Solut
      * additional cuts can cost per Benders iteration.
      */
     Counter maximum_number_of_no_good_cuts_per_bin = 8;
+
+    /**
+     * Maximum number of items of the sets S of the chain cuts (see
+     * 'find_violated_chain_cuts' in 'benders_decomposition.cpp'); bounds the
+     * cost of computing their covered length.
+     */
+    ItemPos maximum_number_of_items_in_chain_cuts = 5;
 };
 
 /**
