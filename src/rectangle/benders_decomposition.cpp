@@ -349,7 +349,106 @@ struct StaticBinTypeResources
      * type fits alone).
      */
     std::vector<ResourceCut> incompatible_pair_cuts;
+
+    /** Cuts on the items crossing a middle line of the bin. */
+    std::vector<ResourceCut> middle_line_cuts;
 };
+
+/**
+ * Cuts on the items crossing a middle line of the bin.
+ *
+ * The oriented items higher than half the height of the bin all cross its
+ * horizontal middle line: they are side by side, so their total width is at
+ * most the width of the bin. An oriented item which can't be placed above
+ * or below any item of a subset of them (the sum of their heights is
+ * greater than the height of the bin) doesn't share any column with them
+ * either: the total width of the subset plus its own width is at most the
+ * width of the bin. Only one of its copies is counted, since several copies
+ * may be stacked. The same holds with the items wider than half the width of
+ * the bin and its vertical middle line.
+ *
+ * The items which can be rotated are not counted, which keeps the cuts
+ * valid.
+ */
+std::vector<ResourceCut> compute_middle_line_cuts(
+        const Instance& instance,
+        BinTypeId bin_type_id)
+{
+    std::vector<ResourceCut> cuts;
+    const BinType& bin_type = instance.bin_type(bin_type_id);
+    for (bool horizontal_line: {true, false}) {
+        // Length of the bin across the middle line, and along it.
+        Length bin_length_across = (horizontal_line)? bin_type.rect.y: bin_type.rect.x;
+        Length bin_length_along = (horizontal_line)? bin_type.rect.x: bin_type.rect.y;
+        auto length_across = [horizontal_line](const ItemType& item_type)
+        {
+            return (horizontal_line)? item_type.rect.y: item_type.rect.x;
+        };
+        auto length_along = [horizontal_line](const ItemType& item_type)
+        {
+            return (horizontal_line)? item_type.rect.x: item_type.rect.y;
+        };
+
+        // Item types crossing the middle line.
+        std::vector<ItemTypeId> crossing_item_type_ids;
+        std::vector<ItemTypeId> other_item_type_ids;
+        for (ItemTypeId item_type_id = 0;
+                item_type_id < instance.number_of_item_types();
+                ++item_type_id) {
+            const ItemType& item_type = instance.item_type(item_type_id);
+            if (!item_type.oriented
+                    || !instance.item_type_fits_bin_type(item_type_id, bin_type_id)) {
+                continue;
+            }
+            if (2 * length_across(item_type) > bin_length_across) {
+                crossing_item_type_ids.push_back(item_type_id);
+            } else {
+                other_item_type_ids.push_back(item_type_id);
+            }
+        }
+        if (crossing_item_type_ids.empty())
+            continue;
+
+        // The item types crossing the middle line.
+        ResourceCut cut;
+        cut.capacity = bin_length_along;
+        Length total_length = 0;
+        for (ItemTypeId item_type_id: crossing_item_type_ids) {
+            const ItemType& item_type = instance.item_type(item_type_id);
+            cut.consumption.push_back({item_type_id, {(double)length_along(item_type)}});
+            total_length += length_along(item_type) * item_type.copies;
+        }
+        if (total_length > bin_length_along)
+            cuts.push_back(cut);
+
+        // For each other item type, with the item types crossing the middle
+        // line it can't be placed above or below.
+        for (ItemTypeId item_type_id: other_item_type_ids) {
+            const ItemType& item_type = instance.item_type(item_type_id);
+            ResourceCut item_type_cut;
+            item_type_cut.capacity = bin_length_along;
+            Length item_type_total_length = length_along(item_type);
+            for (ItemTypeId crossing_item_type_id: crossing_item_type_ids) {
+                const ItemType& crossing_item_type = instance.item_type(crossing_item_type_id);
+                if (length_across(crossing_item_type) + length_across(item_type) <= bin_length_across)
+                    continue;
+                item_type_cut.consumption.push_back({
+                        crossing_item_type_id,
+                        {(double)length_along(crossing_item_type)}});
+                item_type_total_length += length_along(crossing_item_type) * crossing_item_type.copies;
+            }
+            if (item_type_cut.consumption.empty())
+                continue;
+            if (item_type_total_length <= bin_length_along)
+                continue;
+            item_type_cut.consumption.push_back({
+                    item_type_id,
+                    {(double)length_along(item_type), 0.0}});
+            cuts.push_back(item_type_cut);
+        }
+    }
+    return cuts;
+}
 
 std::vector<StaticBinTypeResources> compute_static_bin_type_resources(
         const Instance& instance)
@@ -386,6 +485,7 @@ std::vector<StaticBinTypeResources> compute_static_bin_type_resources(
                 bin_type_resources.incompatible_pair_cuts.push_back(cut);
             }
         }
+        bin_type_resources.middle_line_cuts = compute_middle_line_cuts(instance, bin_type_id);
     }
     return resources;
 }
@@ -511,6 +611,9 @@ onedimensional::Instance build_master_instance(
 
         const StaticBinTypeResources& bin_type_resources = static_resources[bin_type_id];
         for (const ResourceCut& cut: bin_type_resources.incompatible_pair_cuts) {
+            add_cut_as_resource(master_instance_builder, master_bin_type_id, cut);
+        }
+        for (const ResourceCut& cut: bin_type_resources.middle_line_cuts) {
             add_cut_as_resource(master_instance_builder, master_bin_type_id, cut);
         }
         for (const ResourceCut& cut: dff_cuts_by_bin_type[bin_type_id]) {

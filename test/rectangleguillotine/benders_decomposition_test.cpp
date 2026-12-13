@@ -258,6 +258,18 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path(""),
                 fs::path(""),
                 fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_unlimited_stages_single_bin" / "solution.csv",
+            }, {
+                // Knapsack, unlimited stages: the items higher than 50 are
+                // at least 60 high, and the other items at least 43 high, so
+                // no item can be placed above or below an item higher than
+                // 50: the cuts on the items crossing the middle line of the
+                // bin prove that the optimal profit is 100 at the first
+                // iteration.
+                fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_unlimited_stages_tall_items_and_short_items" / "instance.json",
+                fs::path(""),
+                fs::path(""),
+                fs::path(""),
+                fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_unlimited_stages_tall_items_and_short_items" / "solution.csv",
             }}));
 
 TEST(RectangleGuillotineBendersDecomposition, PenalizedResourceNotSupported)
