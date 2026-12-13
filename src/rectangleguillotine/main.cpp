@@ -23,6 +23,8 @@ void read_args(
     if (vm.count("log"))
         parameters.log_path = vm["log"].as<std::string>();
     parameters.log_to_stderr = vm.count("log-to-stderr");
+    if (vm.count("column-generation-messages"))
+        parameters.column_generation_messages_path = vm["column-generation-messages"].as<std::string>();
     if (vm.count("dual-pricing-instances-prefix"))
         parameters.dual_pricing_instances_prefix = vm["dual-pricing-instances-prefix"].as<std::string>();
     if (vm.count("json-search-tree"))
@@ -105,6 +107,7 @@ int main(int argc, char *argv[])
             ("output,o", po::value<std::string>(), "Output path")
             ("certificate,c", po::value<std::string>(), "Certificate path")
             ("log,l", po::value<std::string>(), "Log path")
+            ("column-generation-messages,", po::value<std::string>(), "Path of the file to write the messages of the column generation to")
             ("dual-pricing-instances-prefix,", po::value<std::string>(), "Prefix of the files to export the instances of the dual pricing calls of the column generation to")
             ("time-limit,t", po::value<double>(), "Time limit in seconds")
             ("seed,s", po::value<Seed>(), "Seed (not used)")
