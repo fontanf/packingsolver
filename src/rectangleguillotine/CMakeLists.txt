@@ -20,6 +20,7 @@ target_sources(PackingSolver_rectangleguillotine PRIVATE
     tree_search_hypergraph_infinite_copies.cpp
     tree_search_hypergraph.cpp
     milp_three_spaces.cpp
+    milp_two_staged.cpp
     benders_decomposition.cpp)
 target_include_directories(PackingSolver_rectangleguillotine PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

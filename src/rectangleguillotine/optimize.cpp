@@ -9,6 +9,7 @@
 #include "rectangleguillotine/tree_search_hypergraph_infinite_copies.hpp"
 #include "rectangleguillotine/tree_search_hypergraph.hpp"
 #include "rectangleguillotine/milp_three_spaces.hpp"
+#include "rectangleguillotine/milp_two_staged.hpp"
 #include "rectangleguillotine/benders_decomposition.hpp"
 #include "rectangle/dual_feasible_functions.hpp"
 #include "packingsolver/rectangle/instance_builder.hpp"
@@ -448,6 +449,27 @@ void optimize_milp_three_spaces(
                 ps_output.solution_pool.best_label());
     };
     milp_three_spaces(instance, milp_parameters);
+}
+
+void optimize_milp_two_staged(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    MilpTwoStagedParameters milp_parameters;
+    milp_parameters.verbosity_level = 0;
+    milp_parameters.timer = parameters.timer;
+    milp_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    milp_parameters.optimization_mode = parameters.optimization_mode;
+    milp_parameters.new_solution_callback = [&algorithm_formatter](
+            const rectangleguillotine::Output& ps_output)
+    {
+        algorithm_formatter.update_solution(
+                ps_output.solution_pool.best(),
+                ps_output.solution_pool.best_label());
+    };
+    rectangleguillotine::Output milp_output = milp_two_staged(instance, milp_parameters);
+    algorithm_formatter.update_bounds(milp_output);
 }
 
 void optimize_column_generation_strips(
@@ -1010,6 +1032,9 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     bool use_milp_three_spaces = parameters.use_milp_three_spaces;
     if (!milp_three_spaces_supported(instance))
         use_milp_three_spaces = false;
+    bool use_milp_two_staged = parameters.use_milp_two_staged;
+    if (!milp_two_staged_supported(instance))
+        use_milp_two_staged = false;
     if (instance.number_of_bins() <= 1) {
         // Disable algorithms which are not available for this objective.
         use_sequential_value_correction = false;
@@ -1023,7 +1048,8 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                 && !use_tree_search_hypergraph_infinite_copies
                 && !use_tree_search_hypergraph
                 && !use_benders_decomposition
-                && !use_milp_three_spaces) {
+                && !use_milp_three_spaces
+                && !use_milp_two_staged) {
             // Knapsack with "high" numbers of copies (e.g. the subproblems of
             // the sequential value correction and of the column generation
             // algorithms): the dynamic programming algorithm which ignores
@@ -1393,6 +1419,19 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         auto context = task_context();
         tasks.push_back([&exception_ptr, &instance, context]() {
             wrapper<decltype(&optimize_milp_three_spaces), optimize_milp_three_spaces>(
+                    exception_ptr,
+                    instance,
+                    *context.first,
+                    *context.second);
+        });
+    }
+    // MILP two-staged.
+    if (use_milp_two_staged) {
+        exception_ptr_list.push_front(std::exception_ptr());
+        std::exception_ptr& exception_ptr = exception_ptr_list.front();
+        auto context = task_context();
+        tasks.push_back([&exception_ptr, &instance, context]() {
+            wrapper<decltype(&optimize_milp_two_staged), optimize_milp_two_staged>(
                     exception_ptr,
                     instance,
                     *context.first,
