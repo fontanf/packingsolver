@@ -13,6 +13,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <functional>
+#include <limits>
 
 using namespace packingsolver;
 using namespace packingsolver::rectangle;
@@ -450,6 +452,299 @@ std::vector<ResourceCut> compute_middle_line_cuts(
     return cuts;
 }
 
+void place_items_on_line(
+        const std::vector<Length>& lengths_along,
+        const std::vector<Length>& lengths_across,
+        Length bin_length_across,
+        std::vector<Length>& starts,
+        std::vector<bool>& placed,
+        ItemPos number_of_placed_items,
+        Length& best_covered_length)
+{
+    ItemPos number_of_items = lengths_along.size();
+
+    // Covered length and depth check of the items already placed, on the
+    // elementary segments between their endpoints.
+    std::vector<Length> points;
+    for (ItemPos item_pos = 0; item_pos < number_of_items; ++item_pos) {
+        if (!placed[item_pos])
+            continue;
+        points.push_back(starts[item_pos]);
+        points.push_back(starts[item_pos] + lengths_along[item_pos]);
+    }
+    std::sort(points.begin(), points.end());
+    Length covered_length = 0;
+    for (std::size_t point_pos = 0; point_pos + 1 < points.size(); ++point_pos) {
+        Length segment_start = points[point_pos];
+        Length segment_end = points[point_pos + 1];
+        if (segment_start == segment_end)
+            continue;
+        Length length_across = 0;
+        bool covered = false;
+        for (ItemPos item_pos = 0; item_pos < number_of_items; ++item_pos) {
+            if (placed[item_pos]
+                    && starts[item_pos] <= segment_start
+                    && segment_end <= starts[item_pos] + lengths_along[item_pos]) {
+                length_across += lengths_across[item_pos];
+                covered = true;
+            }
+        }
+        if (length_across > bin_length_across)
+            return;
+        if (covered)
+            covered_length += segment_end - segment_start;
+    }
+    // The covered length only increases when items are added.
+    if (covered_length >= best_covered_length)
+        return;
+    if (number_of_placed_items == number_of_items) {
+        best_covered_length = covered_length;
+        return;
+    }
+    if (number_of_placed_items == 0) {
+        starts[0] = 0;
+        placed[0] = true;
+        place_items_on_line(
+                lengths_along,
+                lengths_across,
+                bin_length_across,
+                starts,
+                placed,
+                1,
+                best_covered_length);
+        placed[0] = false;
+        return;
+    }
+    // The covered length is minimized at an arrangement where the equalities
+    // between the endpoints of the items connect them all, through a
+    // spanning tree; placing the items in an order of this tree, each item
+    // is aligned on an endpoint of an item placed before it. Therefore, the
+    // next item is any item not placed yet (among the identical ones, the
+    // first one), aligned on an endpoint of a placed item.
+    for (ItemPos item_pos = 0; item_pos < number_of_items; ++item_pos) {
+        if (placed[item_pos])
+            continue;
+        bool identical_item_not_placed = false;
+        for (ItemPos other_item_pos = 0; other_item_pos < item_pos; ++other_item_pos) {
+            if (!placed[other_item_pos]
+                    && lengths_along[other_item_pos] == lengths_along[item_pos]
+                    && lengths_across[other_item_pos] == lengths_across[item_pos]) {
+                identical_item_not_placed = true;
+            }
+        }
+        if (identical_item_not_placed)
+            continue;
+        placed[item_pos] = true;
+        for (ItemPos previous_item_pos = 0; previous_item_pos < number_of_items; ++previous_item_pos) {
+            if (previous_item_pos == item_pos || !placed[previous_item_pos])
+                continue;
+            Length previous_start = starts[previous_item_pos];
+            Length previous_end = starts[previous_item_pos] + lengths_along[previous_item_pos];
+            Length candidate_starts[4] = {
+                previous_start,
+                previous_end - lengths_along[item_pos],
+                previous_end,
+                previous_start - lengths_along[item_pos]};
+            for (Length candidate_start: candidate_starts) {
+                starts[item_pos] = candidate_start;
+                place_items_on_line(
+                        lengths_along,
+                        lengths_across,
+                        bin_length_across,
+                        starts,
+                        placed,
+                        number_of_placed_items + 1,
+                        best_covered_length);
+            }
+        }
+        placed[item_pos] = false;
+    }
+}
+
+/**
+ * Minimum length of a line covered by items, each one covering an interval
+ * of length 'lengths_along[item_pos]', such that at each point of the line,
+ * the sum of the 'lengths_across' of the items covering it is at most
+ * 'bin_length_across'.
+ *
+ * It is a relaxation of the length covered by the items along an axis of a
+ * bin: in a packing, each item covers an interval of the axis, and the items
+ * covering a point of the axis are stacked across it.
+ */
+Length minimum_covered_length(
+        const std::vector<Length>& lengths_along,
+        const std::vector<Length>& lengths_across,
+        Length bin_length_across)
+{
+    Length best_covered_length = std::numeric_limits<Length>::max();
+    std::vector<Length> starts(lengths_along.size(), 0);
+    std::vector<bool> placed(lengths_along.size(), false);
+    place_items_on_line(
+            lengths_along,
+            lengths_across,
+            bin_length_across,
+            starts,
+            placed,
+            0,
+            best_covered_length);
+    return best_covered_length;
+}
+
+/**
+ * Chain cuts violated by a selection of items.
+ *
+ * Generalization of the middle line cuts (see 'compute_middle_line_cuts') to
+ * a set S of items not crossing the middle line instead of a single one: the
+ * items of S can be stacked, so their intervals along the middle line
+ * overlap, but they cover at least 'minimum_covered_length(S)'. Let K be the
+ * items crossing the middle line which can't be placed above or below any
+ * item of S: they don't share any column with the items of S, nor with each
+ * other. Therefore, 'length(K) + minimum_covered_length(S) <= W', which is
+ * written as
+ * 'sum_{i in K} w_i z_i + sum_{j in S} w_j min(z_j, c_j) <= W + overlap(S)'
+ * with 'overlap(S) = sum_{j in S} w_j - minimum_covered_length(S)' and
+ * 'c_j' the number of copies of item type 'j' in S. If only a subset of S is
+ * selected, the cut remains valid since removing an item from S decreases
+ * its covered length by at most the length of this item.
+ *
+ * For each axis, the minimal sets S of at most 'maximum_number_of_items'
+ * selected items whose cut is violated by the selection are returned. As for
+ * the middle line cuts, the items which can be rotated are not counted.
+ */
+std::vector<ResourceCut> find_violated_chain_cuts(
+        const Instance& instance,
+        BinTypeId bin_type_id,
+        const std::vector<std::pair<ItemTypeId, ItemPos>>& selected_items,
+        ItemPos maximum_number_of_items)
+{
+    std::vector<ResourceCut> cuts;
+    const BinType& bin_type = instance.bin_type(bin_type_id);
+    for (bool horizontal_line: {true, false}) {
+        Length bin_length_across = (horizontal_line)? bin_type.rect.y: bin_type.rect.x;
+        Length bin_length_along = (horizontal_line)? bin_type.rect.x: bin_type.rect.y;
+        auto length_across = [horizontal_line](const ItemType& item_type)
+        {
+            return (horizontal_line)? item_type.rect.y: item_type.rect.x;
+        };
+        auto length_along = [horizontal_line](const ItemType& item_type)
+        {
+            return (horizontal_line)? item_type.rect.x: item_type.rect.y;
+        };
+        auto counted = [&instance, bin_type_id](ItemTypeId item_type_id)
+        {
+            return instance.item_type(item_type_id).oriented
+                && instance.item_type_fits_bin_type(item_type_id, bin_type_id);
+        };
+
+        // Selected item types not crossing the middle line, and the selected
+        // number of copies of each item type.
+        std::vector<std::pair<ItemTypeId, ItemPos>> other_selected_items;
+        std::vector<ItemPos> selected_copies(instance.number_of_item_types(), 0);
+        for (const std::pair<ItemTypeId, ItemPos>& selected_item: selected_items) {
+            selected_copies[selected_item.first] = selected_item.second;
+            if (!counted(selected_item.first))
+                continue;
+            const ItemType& item_type = instance.item_type(selected_item.first);
+            if (2 * length_across(item_type) <= bin_length_across)
+                other_selected_items.push_back(selected_item);
+        }
+
+        // Enumerate the sets S as numbers of copies of the item types of
+        // 'other_selected_items', by increasing size, keeping the minimal
+        // violated ones.
+        std::vector<std::vector<ItemPos>> violated_sets;
+        std::vector<ItemPos> set_copies(other_selected_items.size(), 0);
+        for (ItemPos set_size = 2; set_size <= maximum_number_of_items; ++set_size) {
+            std::function<void(std::size_t, ItemPos)> enumerate_sets
+                = [&](std::size_t item_pos, ItemPos remaining_size)
+            {
+                if (remaining_size == 0) {
+                    // Skip the sets containing a violated set.
+                    for (const std::vector<ItemPos>& violated_set: violated_sets) {
+                        bool contains = true;
+                        for (std::size_t pos = 0; pos < violated_set.size(); ++pos)
+                            if (violated_set[pos] > set_copies[pos])
+                                contains = false;
+                        if (contains)
+                            return;
+                    }
+
+                    std::vector<Length> lengths_along;
+                    std::vector<Length> lengths_across;
+                    Length set_length = 0;
+                    for (std::size_t pos = 0; pos < other_selected_items.size(); ++pos) {
+                        const ItemType& item_type = instance.item_type(other_selected_items[pos].first);
+                        for (ItemPos copy = 0; copy < set_copies[pos]; ++copy) {
+                            lengths_along.push_back(length_along(item_type));
+                            lengths_across.push_back(length_across(item_type));
+                            set_length += length_along(item_type);
+                        }
+                    }
+
+                    // Item types crossing the middle line which can't be
+                    // placed above or below any item of S.
+                    Length shortest_length_across = *std::min_element(
+                            lengths_across.begin(),
+                            lengths_across.end());
+                    std::vector<ItemTypeId> conflicting_item_type_ids;
+                    Length selected_conflicting_length = 0;
+                    for (ItemTypeId item_type_id = 0;
+                            item_type_id < instance.number_of_item_types();
+                            ++item_type_id) {
+                        if (!counted(item_type_id))
+                            continue;
+                        const ItemType& item_type = instance.item_type(item_type_id);
+                        if (2 * length_across(item_type) <= bin_length_across)
+                            continue;
+                        if (length_across(item_type) + shortest_length_across <= bin_length_across)
+                            continue;
+                        conflicting_item_type_ids.push_back(item_type_id);
+                        selected_conflicting_length += length_along(item_type) * selected_copies[item_type_id];
+                    }
+
+                    // The covered length is at most the length of S.
+                    if (selected_conflicting_length + set_length <= bin_length_along)
+                        return;
+                    Length covered_length = minimum_covered_length(
+                            lengths_along,
+                            lengths_across,
+                            bin_length_across);
+                    if (selected_conflicting_length + covered_length <= bin_length_along)
+                        return;
+
+                    violated_sets.push_back(set_copies);
+                    ResourceCut cut;
+                    cut.capacity = (double)(bin_length_along + set_length - covered_length);
+                    for (ItemTypeId item_type_id: conflicting_item_type_ids) {
+                        const ItemType& item_type = instance.item_type(item_type_id);
+                        cut.consumption.push_back({item_type_id, {(double)length_along(item_type)}});
+                    }
+                    for (std::size_t pos = 0; pos < other_selected_items.size(); ++pos) {
+                        if (set_copies[pos] == 0)
+                            continue;
+                        const ItemType& item_type = instance.item_type(other_selected_items[pos].first);
+                        std::vector<double> schedule(set_copies[pos], (double)length_along(item_type));
+                        schedule.push_back(0.0);
+                        cut.consumption.push_back({other_selected_items[pos].first, schedule});
+                    }
+                    cuts.push_back(cut);
+                    return;
+                }
+                if (item_pos == other_selected_items.size())
+                    return;
+                ItemPos maximum_copies = (std::min)(remaining_size, other_selected_items[item_pos].second);
+                for (ItemPos copies = maximum_copies; copies >= 0; --copies) {
+                    set_copies[item_pos] = copies;
+                    enumerate_sets(item_pos + 1, remaining_size - copies);
+                }
+                set_copies[item_pos] = 0;
+            };
+            enumerate_sets(0, set_size);
+        }
+    }
+    return cuts;
+}
+
 std::vector<StaticBinTypeResources> compute_static_bin_type_resources(
         const Instance& instance)
 {
@@ -508,7 +803,12 @@ std::vector<StaticBinTypeResources> compute_static_bin_type_resources(
  * somewhere"): the underlying exchange argument (swap one dominated unit
  * for one dominating unit, which always fits in the same freed space, and
  * never decreases profit) needs to work wherever item_type_1 might
- * actually be placed, so item_type_2 must be placeable there too. Not
+ * actually be placed, so item_type_2 must be placeable there too. The
+ * exchange must also leave the consumption of every resource of the
+ * instance unchanged (penalized ones included, e.g. the cuts of a column
+ * generation passed as penalized resources, whose penalties would otherwise
+ * make the exchange decrease the profit): both item types have the same
+ * constant consumption in each resource (or none). Not
  * declared at all for non-Knapsack objectives: 'milp_assignment' makes any
  * declared pair an automatic no-op for those (their demand constraints
  * already force every item type's count, so there is never a "free" copy
@@ -521,6 +821,44 @@ std::vector<std::pair<ItemTypeId, ItemTypeId>> compute_item_type_precedences(
     std::vector<std::pair<ItemTypeId, ItemTypeId>> precedences;
     if (instance.objective() != Objective::Knapsack)
         return precedences;
+
+    // Consumption schedule of each item type in each resource of the
+    // instance (empty if it doesn't consume it).
+    std::vector<std::vector<std::vector<double>>> resource_consumptions(instance.number_of_item_types());
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance.number_of_bin_types();
+            ++bin_type_id) {
+        const BinType& bin_type = instance.bin_type(bin_type_id);
+        for (ResourceId resource_id = 0;
+                resource_id < bin_type.number_of_resources();
+                ++resource_id) {
+            for (ItemTypeId item_type_id = 0;
+                    item_type_id < instance.number_of_item_types();
+                    ++item_type_id) {
+                resource_consumptions[item_type_id].push_back({});
+            }
+            const Resource& resource = bin_type.resource(resource_id);
+            for (const std::pair<ItemTypeId, std::vector<double>>& entry: resource.item_consumptions)
+                resource_consumptions[entry.first].back() = entry.second;
+        }
+    }
+    auto same_constant_consumptions = [&resource_consumptions](
+            ItemTypeId item_type_id_1,
+            ItemTypeId item_type_id_2)
+    {
+        const std::vector<std::vector<double>>& consumptions_1 = resource_consumptions[item_type_id_1];
+        const std::vector<std::vector<double>>& consumptions_2 = resource_consumptions[item_type_id_2];
+        for (std::size_t resource_pos = 0; resource_pos < consumptions_1.size(); ++resource_pos) {
+            const std::vector<double>& schedule_1 = consumptions_1[resource_pos];
+            const std::vector<double>& schedule_2 = consumptions_2[resource_pos];
+            if (schedule_1.empty() && schedule_2.empty())
+                continue;
+            if (schedule_1.size() != 1 || schedule_2.size() != 1 || schedule_1[0] != schedule_2[0])
+                return false;
+        }
+        return true;
+    };
+
     for (ItemTypeId item_type_id_1 = 0;
             item_type_id_1 < instance.number_of_item_types();
             ++item_type_id_1) {
@@ -534,6 +872,8 @@ std::vector<std::pair<ItemTypeId, ItemTypeId>> compute_item_type_precedences(
             if (item_type_2.profit < item_type_1.profit)
                 continue;
             if (!item_type_fits_footprint_of(item_type_2, item_type_1))
+                continue;
+            if (!same_constant_consumptions(item_type_id_1, item_type_id_2))
                 continue;
             bool fully_tied = item_type_2.profit == item_type_1.profit
                     && item_type_fits_footprint_of(item_type_1, item_type_2);
@@ -584,6 +924,7 @@ onedimensional::Instance build_master_instance(
         const std::vector<std::pair<ItemTypeId, ItemTypeId>>& item_type_precedences,
         const std::vector<std::vector<ResourceCut>>& dff_cuts_by_bin_type,
         const std::vector<std::vector<ResourceCut>>& triplet_cuts_by_bin_type,
+        const std::vector<std::vector<ResourceCut>>& chain_cuts_by_bin_type,
         const std::vector<std::vector<ResourceCut>>& no_good_cuts_by_bin_type,
         BinPos bin_packing_goal,
         Profit knapsack_goal,
@@ -620,6 +961,9 @@ onedimensional::Instance build_master_instance(
             add_cut_as_resource(master_instance_builder, master_bin_type_id, cut);
         }
         for (const ResourceCut& cut: triplet_cuts_by_bin_type[bin_type_id]) {
+            add_cut_as_resource(master_instance_builder, master_bin_type_id, cut);
+        }
+        for (const ResourceCut& cut: chain_cuts_by_bin_type[bin_type_id]) {
             add_cut_as_resource(master_instance_builder, master_bin_type_id, cut);
         }
         for (const ResourceCut& cut: no_good_cuts_by_bin_type[bin_type_id]) {
@@ -797,6 +1141,7 @@ void check_cuts_against_best_solution(
         const Solution& solution,
         const std::vector<std::vector<ResourceCut>>& dff_cuts_by_bin_type,
         const std::vector<std::vector<ResourceCut>>& triplet_cuts_by_bin_type,
+        const std::vector<std::vector<ResourceCut>>& chain_cuts_by_bin_type,
         const std::vector<std::vector<ResourceCut>>& no_good_cuts_by_bin_type)
 {
     for (BinTypeId bin_type_id = 0;
@@ -813,6 +1158,13 @@ void check_cuts_against_best_solution(
             if (cut_violates_solution(instance, solution, bin_type_id, cut)) {
                 throw std::logic_error(
                         FUNC_SIGNATURE + ": a triplet-incompatibility cut excludes "
+                        "the current best solution.");
+            }
+        }
+        for (const ResourceCut& cut: chain_cuts_by_bin_type[bin_type_id]) {
+            if (cut_violates_solution(instance, solution, bin_type_id, cut)) {
+                throw std::logic_error(
+                        FUNC_SIGNATURE + ": a chain cut excludes "
                         "the current best solution.");
             }
         }
@@ -947,6 +1299,7 @@ BendersDecompositionOutput packingsolver::rectangle::benders_decomposition(
     // Cuts accumulated so far, bucketed per bin type.
     std::vector<std::vector<ResourceCut>> dff_cuts_by_bin_type(instance.number_of_bin_types());
     std::vector<std::vector<ResourceCut>> triplet_cuts_by_bin_type(instance.number_of_bin_types());
+    std::vector<std::vector<ResourceCut>> chain_cuts_by_bin_type(instance.number_of_bin_types());
     std::vector<std::vector<ResourceCut>> no_good_cuts_by_bin_type(instance.number_of_bin_types());
 
     // 'true' iff every cut added so far is backed by a proof of
@@ -992,6 +1345,7 @@ BendersDecompositionOutput packingsolver::rectangle::benders_decomposition(
                 item_type_precedences,
                 dff_cuts_by_bin_type,
                 triplet_cuts_by_bin_type,
+                chain_cuts_by_bin_type,
                 no_good_cuts_by_bin_type,
                 master_bin_packing_goal,
                 master_knapsack_goal,
@@ -1204,6 +1558,36 @@ BendersDecompositionOutput packingsolver::rectangle::benders_decomposition(
             continue;
         }
 
+        // Pass 1c: no bin had an incompatible triplet either; check every
+        // bin for a violated chain cut (see 'find_violated_chain_cuts').
+        // Like the cuts above, it is valid for any selection assigned to a
+        // bin of that type, so it is added as a permanent resource.
+        bool chain_violation_found = false;
+        auto chains_begin = std::chrono::steady_clock::now();
+        for (BinPos master_bin_pos = 0;
+                master_bin_pos < master_solution.number_of_different_bins();
+                ++master_bin_pos) {
+            const onedimensional::SolutionBin& master_bin = master_solution.bin(master_bin_pos);
+            std::vector<std::pair<ItemTypeId, ItemPos>> selected_items = aggregate_bin_items(
+                    master_bin, instance.number_of_item_types());
+            std::vector<ResourceCut> chain_cuts = find_violated_chain_cuts(
+                    instance,
+                    master_bin.bin_type_id,
+                    selected_items,
+                    parameters.maximum_number_of_items_in_chain_cuts);
+            for (ResourceCut& chain_cut: chain_cuts) {
+                chain_violation_found = true;
+                chain_cuts_by_bin_type[master_bin.bin_type_id].push_back(std::move(chain_cut));
+            }
+        }
+        auto chains_end = std::chrono::steady_clock::now();
+        output.chains_time += std::chrono::duration_cast<std::chrono::duration<double>>(
+                chains_end - chains_begin).count();
+        if (chain_violation_found) {
+            output.number_of_chain_terminations++;
+            continue;
+        }
+
         // Check maximum number of subproblem solves. Checked here, not at
         // the top of the loop alongside
         // 'not_anytime_maximum_number_of_iterations', since only past this
@@ -1373,6 +1757,7 @@ BendersDecompositionOutput packingsolver::rectangle::benders_decomposition(
                     output.solution_pool.best(),
                     dff_cuts_by_bin_type,
                     triplet_cuts_by_bin_type,
+                    chain_cuts_by_bin_type,
                     no_good_cuts_by_bin_type);
         }
 
