@@ -20,6 +20,9 @@
 #include "packingsolver/onedimensional/optimize.hpp"
 #include "onedimensional/trivial_bound.hpp"
 
+#include <atomic>
+#include <memory>
+
 using namespace packingsolver;
 using namespace packingsolver::irregular;
 
@@ -830,9 +833,20 @@ void optimize_column_generation(
         AlgorithmFormatter& algorithm_formatter)
 {
     request_periodic_packings(instance, parameters, algorithm_formatter);
+    // Number of the next exported instance of a 'PricingType::Dual' call
+    // (see 'Parameters::dual_pricing_instances_prefix').
+    std::shared_ptr<std::atomic<Counter>> dual_pricing_instance_number
+        = std::make_shared<std::atomic<Counter>>(0);
     ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, irregular::Output> pricing_function
-        = [&algorithm_formatter, &parameters](const Instance& kp_instance, PricingType pricing_type)
+        = [&algorithm_formatter, &parameters, dual_pricing_instance_number](const Instance& kp_instance, PricingType pricing_type)
         {
+            if (pricing_type == PricingType::Dual
+                    && !parameters.dual_pricing_instances_prefix.empty()) {
+                kp_instance.write(
+                        parameters.dual_pricing_instances_prefix
+                        + "_" + std::to_string((*dual_pricing_instance_number)++)
+                        + ".json");
+            }
             OptimizeParameters kp_parameters;
             // The leftovers of the sub-instance don't matter.
             kp_parameters.post_process = false;

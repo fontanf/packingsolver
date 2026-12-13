@@ -735,6 +735,17 @@ struct Parameters: optimizationtools::Parameters
      * up encoded in the final file name.
      */
     std::string mps_prefix;
+
+    /**
+     * Prefix of the files to export the instances of the 'PricingType::Dual'
+     * pricing calls of the column generation algorithm to, before solving
+     * each one (left empty, the default, to not export anything).
+     *
+     * The instances are written to '<prefix>_<number>.json', numbered from 0
+     * in the order of the calls, with the knapsack goal and cutoff of the
+     * call.
+     */
+    std::string dual_pricing_instances_prefix;
 };
 
 template <typename Instance>
