@@ -253,6 +253,9 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     /** Use MILP three spaces algorithm. */
     bool use_milp_three_spaces = false;
 
+    /** Use MILP two-staged algorithm. */
+    bool use_milp_two_staged = false;
+
     /** Use sequential value correction algorithm. */
     bool use_sequential_value_correction = false;
 

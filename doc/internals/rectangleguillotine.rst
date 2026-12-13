@@ -142,6 +142,20 @@ See :doc:`the detailed description <rectangleguillotine/milp_three_spaces>`.
 
    rectangleguillotine/milp_three_spaces
 
+MILP two-staged
+---------------
+
+This algorithm solves the :code:`knapsack` objective with a single bin, restricted to the two-staged patterns: the first cuts divide the bin into strips, and the second cuts divide each strip into items.
+
+It solves the model of Lodi and Monaci (2003) with HiGHS: each strip is initialized by its highest item, and a binary variable tells whether an item is in the strip initialized by another one. If the orientation of the first stage is :code:`any`, a model with horizontal first cuts and a model with vertical first cuts are solved in parallel. With two stages, the model is exact and its bound is reported; with more stages, the two-staged patterns are a restriction.
+
+See :doc:`the detailed description <rectangleguillotine/milp_two_staged>`.
+
+.. toctree::
+   :hidden:
+
+   rectangleguillotine/milp_two_staged
+
 Benders decomposition
 ---------------------
 

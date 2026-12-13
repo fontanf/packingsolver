@@ -18,6 +18,7 @@ target_sources(PackingSolver_rectangleguillotine_test PRIVATE
     tree_search_hypergraph_infinite_copies_test.cpp
     tree_search_hypergraph_test.cpp
     milp_three_spaces_test.cpp
+    milp_two_staged_test.cpp
     tree_search_maximal_spaces_test.cpp
     post_process_test.cpp
     reduction_test.cpp
