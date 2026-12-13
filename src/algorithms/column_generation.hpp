@@ -52,6 +52,7 @@
 
 #include <algorithm>
 #include <array>
+#include <fstream>
 #include <set>
 #include <sstream>
 #include <unordered_map>
@@ -1582,6 +1583,14 @@ struct ColumnGenerationParameters: packingsolver::Parameters<Instance, Solution,
      * the dual pricing calls doesn't depend on it.
      */
     bool use_pricing_knapsack_goal = true;
+
+    /**
+     * Streams to write the messages of the limited discrepancy search to, in
+     * addition to the file 'column_generation_messages_path': the calls of
+     * the sequential feasibility scheme write to the file opened by the call
+     * that runs it.
+     */
+    std::vector<std::ostream*> column_generation_messages_streams;
 };
 
 /**
@@ -1685,6 +1694,16 @@ Output column_generation(
     algorithm_formatter.start();
     algorithm_formatter.print_header();
 
+    // Messages of the limited discrepancy search (see
+    // 'Parameters::column_generation_messages_path').
+    std::ofstream column_generation_messages_file;
+    std::vector<std::ostream*> column_generation_messages_streams
+        = parameters.column_generation_messages_streams;
+    if (!parameters.column_generation_messages_path.empty()) {
+        column_generation_messages_file.open(parameters.column_generation_messages_path);
+        column_generation_messages_streams.push_back(&column_generation_messages_file);
+    }
+
     // Sequential feasibility scheme (see 'ColumnGenerationParameters::
     // use_sequential_feasibility'): try candidate bin counts in increasing
     // order starting at 'sequential_feasibility_lower_bound', each as a
@@ -1745,6 +1764,7 @@ Output column_generation(
             sub_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
             sub_parameters.pricing_function_has_dual_bound = parameters.pricing_function_has_dual_bound;
             sub_parameters.use_pricing_knapsack_goal = parameters.use_pricing_knapsack_goal;
+            sub_parameters.column_generation_messages_streams = column_generation_messages_streams;
             Output sub_output = column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, Output>(
                     sub_instance, pricing_function, sub_parameters, 0,
                     &sequential_feasibility_column_pool,
@@ -1794,6 +1814,11 @@ Output column_generation(
                 parameters.use_pricing_knapsack_goal);
     columngenerationsolver::LimitedDiscrepancySearchParameters cgslds_parameters;
     cgslds_parameters.verbosity_level = 0;
+    if (!column_generation_messages_streams.empty()) {
+        cgslds_parameters.verbosity_level = 1;
+        cgslds_parameters.messages_to_stdout = false;
+        cgslds_parameters.messages_streams = column_generation_messages_streams;
+    }
     cgslds_parameters.timer = parameters.timer;
     cgslds_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     cgslds_parameters.internal_diving = parameters.internal_diving;

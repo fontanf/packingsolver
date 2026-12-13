@@ -746,6 +746,17 @@ struct Parameters: optimizationtools::Parameters
      * call.
      */
     std::string dual_pricing_instances_prefix;
+
+    /**
+     * Path of the file to write the messages of the column generation
+     * algorithm to (left empty, the default, to not write anything).
+     *
+     * They are the messages of its limited discrepancy search, with the
+     * iterations of the column generation at its root node. With the
+     * sequential feasibility scheme, the messages of the successive calls
+     * are written one after the other.
+     */
+    std::string column_generation_messages_path;
 };
 
 template <typename Instance>

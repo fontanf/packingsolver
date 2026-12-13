@@ -83,6 +83,7 @@ Solution packingsolver::rectangle::reoptimize_bin_leftovers(
     bin_parameters.messages_to_stdout = false;
     bin_parameters.messages_path = "";
     bin_parameters.messages_streams.clear();
+    bin_parameters.column_generation_messages_path = "";
     bin_parameters.write_json_output = false;
     // The solutions found during the re-optimization, reported as solutions
     // of the instance.

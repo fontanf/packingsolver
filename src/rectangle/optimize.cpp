@@ -603,6 +603,7 @@ void optimize_column_generation(
 
     ColumnGenerationParameters<Instance, Solution, rectangle::Output> cg_parameters;
     cg_parameters.verbosity_level = 0;
+    cg_parameters.column_generation_messages_path = parameters.column_generation_messages_path;
     cg_parameters.timer = parameters.timer;
     cg_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     cg_parameters.optimization_mode = parameters.optimization_mode;
