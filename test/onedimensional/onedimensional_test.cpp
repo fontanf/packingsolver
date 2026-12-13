@@ -212,6 +212,37 @@ TEST(OneDimensional, WriteJsonRoundTripWithResource)
     EXPECT_EQ(item_consumption_for_test(read_instance.bin_type(0).resource(0), 0, 0), 5.0);
 }
 
+TEST(OneDimensional, WriteJsonRoundTripWithPrecedence)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::Knapsack);
+    instance_builder.add_bin_type(100);
+    packingsolver::ItemTypeId item_type_id_1 = instance_builder.add_item_type(10);
+    packingsolver::ItemTypeId item_type_id_2 = instance_builder.add_item_type(20);
+    packingsolver::ItemTypeId item_type_id_3 = instance_builder.add_item_type(30);
+    instance_builder.add_item_type_precedence(item_type_id_1, item_type_id_2);
+    instance_builder.add_item_type_precedence(item_type_id_3, item_type_id_1);
+    const Instance instance = instance_builder.build();
+
+    fs::path path = fs::temp_directory_path() / fs::unique_path();
+    std::string json_path = path.string() + ".json";
+    instance.write(json_path, packingsolver::InstanceFormat::Json);
+
+    InstanceBuilder read_instance_builder;
+    read_instance_builder.read(json_path);
+    const Instance read_instance = read_instance_builder.build();
+
+    fs::remove(json_path);
+
+    ASSERT_EQ(read_instance.precedences().size(), 2);
+    EXPECT_EQ(read_instance.precedences()[0].dominated_item_type_id, item_type_id_1);
+    EXPECT_EQ(read_instance.precedences()[0].dominating_item_type_id, item_type_id_2);
+    EXPECT_EQ(read_instance.precedences()[1].dominated_item_type_id, item_type_id_3);
+    EXPECT_EQ(read_instance.precedences()[1].dominating_item_type_id, item_type_id_1);
+    EXPECT_EQ(read_instance.item_type(item_type_id_1).dominated_precedence_ids.size(), 1);
+    EXPECT_EQ(read_instance.item_type(item_type_id_1).dominating_precedence_ids.size(), 1);
+}
+
 TEST(OneDimensional, WriteCsvThrowsOnResource)
 {
     InstanceBuilder instance_builder;
