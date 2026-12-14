@@ -559,9 +559,21 @@ void MilpTwoStaged::run()
                     Solution solution = retrieve_solution(highs_output->mip_solution);
                     algorithm_formatter_.update_solution(solution, label);
                 }
-                if (callback_type == HighsCallbackType::kCallbackMipInterrupt
-                        && parameters_.timer.needs_to_end()) {
-                    highs_input->user_interrupt = 1;
+                if (callback_type == HighsCallbackType::kCallbackMipInterrupt) {
+                    if (parameters_.timer.needs_to_end())
+                        highs_input->user_interrupt = 1;
+                    // The algorithm formatter ends, e.g. when a solution
+                    // reaches the knapsack goal (see
+                    // 'Instance::knapsack_goal'). Its end boolean may not be
+                    // in the timer (e.g. in the 'NotAnytimeDeterministic'
+                    // mode, the model reports to a local algorithm formatter).
+                    if (algorithm_formatter_.end_boolean())
+                        highs_input->user_interrupt = 1;
+                    // The dual bound proves that the model has no solution
+                    // reaching the knapsack cutoff (see
+                    // 'Instance::knapsack_cutoff').
+                    if (highs_output->mip_dual_bound < instance_.knapsack_cutoff())
+                        highs_input->user_interrupt = 1;
                 }
             },
             nullptr);
