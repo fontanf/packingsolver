@@ -47,9 +47,18 @@ FetchContent_MakeAvailable(shape)
 set(BUILD_SHARED_LIBS OFF)
 FetchContent_Declare(
     highs
-    URL https://github.com/ERGO-Code/HiGHS/archive/refs/tags/v1.13.1.zip
+    URL https://github.com/ERGO-Code/HiGHS/archive/refs/tags/v1.16.1.zip
     EXCLUDE_FROM_ALL)
+# The Emscripten toolchain reports an 'x86' processor, for which HiGHS adds
+# the '-msse2' flag on 32-bit platforms, which Emscripten rejects.
+if(EMSCRIPTEN)
+    set(PACKINGSOLVER_SYSTEM_PROCESSOR ${CMAKE_SYSTEM_PROCESSOR})
+    set(CMAKE_SYSTEM_PROCESSOR wasm32)
+endif()
 FetchContent_MakeAvailable(highs)
+if(EMSCRIPTEN)
+    set(CMAKE_SYSTEM_PROCESSOR ${PACKINGSOLVER_SYSTEM_PROCESSOR})
+endif()
 
 # Fetch fontanf/mathoptsolverscmake.
 if (PACKINGSOLVER_USE_CLP)
