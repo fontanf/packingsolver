@@ -13,6 +13,7 @@
 #include "optimizationtools/utils/timer.hpp"
 
 #include <functional>
+#include <memory>
 #include <sstream>
 
 namespace packingsolver
@@ -83,6 +84,37 @@ public:
         LengthDbl y = 0.0;
     };
 
+    /**
+     * Geometry of a placed block, relative to the block.
+     *
+     * It is large for the blocks of many items with many trapezoids, so it
+     * is only built for the blocks which are inserted (see
+     * 'BranchingSchemeMaximalSpaces::block_geometry').
+     */
+    struct BlockGeometry
+    {
+        /** Inflated trapezoids of the items of the block. */
+        std::vector<std::vector<GeneralizedTrapezoid>> shapes_inflated;
+
+        /**
+         * Rectangles covering the inflated shapes of the items of the block;
+         * only computed for corner 0.
+         */
+        std::vector<AxisAlignedBoundingBox> rectangles;
+
+        /**
+         * Supporting parts of the block which are not covered by another
+         * item of the block.
+         */
+        std::vector<Support> supporting_parts;
+
+        /**
+         * Bounding box of the supporting parts, which are computed on the
+         * inflated shapes of the items.
+         */
+        AxisAlignedBoundingBox supporting_parts_aabb;
+    };
+
     /** Items packed together, in the frame of the direction. */
     struct Block
     {
@@ -90,43 +122,17 @@ public:
         std::vector<BlockItem> items;
 
         /**
-         * Trapezoids of the items of the block, relative to the block.
-         *
-         * Its attributes 'item_type_id', 'angle' and 'mirror' are
-         * meaningless. Its supporting and supported parts refer to the ones
-         * of the block.
+         * Bounding box of the (not inflated) shapes of the items of the
+         * block, relative to the block.
          */
-        TrapezoidSet trapezoid_set;
+        AxisAlignedBoundingBox aabb;
 
         /**
-         * Rectangles covering the inflated shapes of the items of the block,
-         * relative to the block.
-         */
-        std::vector<AxisAlignedBoundingBox> rectangles;
-
-        /**
-         * Largest rectangle of 'rectangles', used to discard the empty
-         * spaces too small for the block.
+         * Largest of the rectangles covering the inflated shapes of the
+         * items of the block, relative to the block, used to discard the
+         * empty spaces too small for the block. Only computed for corner 0.
          */
         AxisAlignedBoundingBox core_rectangle;
-
-        /**
-         * Supporting parts of the block which are not covered by another
-         * item of the block, relative to the block.
-         */
-        std::vector<Support> supporting_parts;
-
-        /**
-         * Bounding box of the supporting parts, which are computed on the
-         * inflated shapes of the items, relative to the block.
-         */
-        AxisAlignedBoundingBox supporting_parts_aabb;
-
-        /**
-         * Supported parts with which the block rests on a supporting part,
-         * relative to the block.
-         */
-        std::vector<Support> supported_parts;
 
         /**
          * Number of copies of each item type used in this block, as a sorted
@@ -607,6 +613,12 @@ private:
          */
         std::vector<Block> blocks;
 
+        /**
+         * Geometry of each block, built the first time the block is inserted
+         * (see 'block_geometry').
+         */
+        mutable std::vector<std::shared_ptr<const BlockGeometry>> block_geometries;
+
         /** Usable part of the bin. */
         AxisAlignedBoundingBox bin_aabb;
     };
@@ -628,6 +640,9 @@ private:
 
     /** Blocks which become invalid after an insertion; see 'apply_insertion'. */
     mutable InvalidBlocks invalid_blocks_;
+
+    /** Buffer of 'build_block_trapezoid_set'. */
+    mutable TrapezoidSet block_trapezoid_set_;
 
     /** Buffer of 'insertion_resource_consumption'. */
     mutable std::vector<double> insertion_resource_consumption_;
@@ -676,10 +691,67 @@ private:
     std::vector<AxisAlignedBoundingBox> compute_rectangles(
             const TrapezoidSet& trapezoid_set) const;
 
-    /** Build a block from its items, in the frame of a corner. */
+    /**
+     * Build a block from its items, in the frame of a corner, without its
+     * geometry (see 'block_geometry').
+     */
     Block build_block(
             Corner corner,
             const std::vector<BlockItem>& items) const;
+
+    /**
+     * Return 'true' iff an item of a block other than 'item_pos' has a
+     * trapezoid overlapping 'aabb' horizontally and above (or below) it.
+     */
+    bool covered(
+            Corner corner,
+            const std::vector<BlockItem>& items,
+            ItemPos item_pos,
+            const AxisAlignedBoundingBox& aabb,
+            bool above) const;
+
+    /**
+     * Position of the lowest item of a block, then the leftmost one; its
+     * supported parts are the ones of the block.
+     */
+    ItemPos lowest_item_pos(
+            Corner corner,
+            const std::vector<BlockItem>& items) const;
+
+    /**
+     * Compute the supported parts of a block, relative to the block: the
+     * ones of its lowest item which are not covered by another item of the
+     * block. Resting the block on the supported parts of its other items
+     * would mostly lead to the same positions.
+     */
+    std::vector<Support> compute_supported_parts(
+            Corner corner,
+            const std::vector<BlockItem>& items) const;
+
+    /**
+     * Build the trapezoid set of the (not inflated) shapes of a block of a
+     * corner, relative to the block, which the slider uses, into
+     * 'block_trapezoid_set_'. It is not kept: the slides of the blocks may
+     * reach a large part of the blocks, and keeping their trapezoids would
+     * use too much memory. Its attributes 'item_type_id', 'angle' and
+     * 'mirror', and its supporting and supported parts, are meaningless.
+     */
+    void build_block_trapezoid_set(
+            Corner corner,
+            const Block& block) const;
+
+    /** Build the geometry of a block of a corner. */
+    BlockGeometry build_block_geometry(
+            Corner corner,
+            const Block& block) const;
+
+    /**
+     * Get the geometry of a block in the frame of a corner, building it if
+     * needed. Only called for the inserted blocks.
+     */
+    const BlockGeometry& block_geometry(
+            Corner corner,
+            ItemPos block_id) const;
 
     /** Build the blocks. */
     void compute_blocks();
