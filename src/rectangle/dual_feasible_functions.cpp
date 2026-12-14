@@ -658,9 +658,16 @@ DualFeasibleFunctionsOutput packingsolver::rectangle::dual_feasible_functions(
             } else {
                 for (int family_w = 0; family_w < 3; ++family_w) {
                     for (int family_h = 0; family_h < 3; ++family_h) {
+                        // A bin of capacity 0 can't bound anything: every
+                        // item has a coefficient of 0 too, and the 0 / 0
+                        // division would cast NaN to 'BinPos', which is
+                        // undefined behavior (e.g. INT_MAX on riscv64).
+                        Length capacity = f_w_bin[family_w] * f_h_bin[family_h];
+                        if (capacity <= 0)
+                            continue;
                         BinPos bound_combo = std::ceil(
                                 (double)sums[family_w][family_h]
-                                / (f_w_bin[family_w] * f_h_bin[family_h]));
+                                / capacity);
                         bound = (std::max)(bound, bound_combo);
                     }
                 }
