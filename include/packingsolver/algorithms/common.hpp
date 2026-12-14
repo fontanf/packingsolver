@@ -382,25 +382,6 @@ inline bool is_variable_sized_bin_packing(Objective objective)
 }
 
 /**
- * Return 'true' iff the leftover post-process applies to an objective: the
- * objectives for which all the bins of a solution are packed with a fixed set
- * of items.
- *
- * For 'BinPackingWithLeftovers' and 'VariableSizedBinPackingWithLeftovers',
- * better leftovers give a better solution. For the other ones, re-packing the
- * items of a bin doesn't change the value of the solution, but it may leave
- * better leftovers.
- */
-inline bool leftover_post_process_objective(Objective objective)
-{
-    return objective == Objective::BinPacking
-        || objective == Objective::BinPackingWithLeftovers
-        || objective == Objective::VariableSizedBinPacking
-        || objective == Objective::VariableSizedBinPackingWithLeftovers
-        || objective == Objective::Knapsack;
-}
-
-/**
  * Get the objective of a onedimensional sub-instance built from an instance
  * of another problem type: the leftovers and the patterns of the
  * onedimensional sub-instance are not those of the original instance, so
