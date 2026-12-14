@@ -522,9 +522,21 @@ std::vector<ItemTypeId> Reduction::gather_sorted_both_big_items(
         // itself found (see 'BothGroup'), so there is no shared,
         // per-type state that would need a single orientation to stay
         // consistent across every copy.
+        //
+        // But it must be big in *every* orientation in which it fits the
+        // bin, not just in one: 'try_reduce_both_group' relies on two big
+        // items never fitting in the same bin, and the companion-bin check
+        // is free to place a non-oriented big item in any orientation. A
+        // 49x56 item in a 100x80 bin is big rotated (56x49), but two of
+        // them fit side by side unrotated.
         bool oriented = item.oriented;
-        bool both_big = (2 * item.rect.x > bin_w && 2 * item.rect.y > bin_h)
-            || (!oriented && 2 * item.rect.y > bin_w && 2 * item.rect.x > bin_h);
+        bool fits = item.rect.x <= bin_w && item.rect.y <= bin_h;
+        bool fits_rotated = !oriented && item.rect.y <= bin_w && item.rect.x <= bin_h;
+        bool big = 2 * item.rect.x > bin_w && 2 * item.rect.y > bin_h;
+        bool big_rotated = 2 * item.rect.y > bin_w && 2 * item.rect.x > bin_h;
+        bool both_big = (fits || fits_rotated)
+            && (!fits || big)
+            && (!fits_rotated || big_rotated);
         if (both_big)
             candidates.push_back(item_type_id);
     }

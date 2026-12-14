@@ -967,7 +967,9 @@ private:
      * in place at all - it captures and replays whatever
      * position/rotation the companion-bin check itself found (see
      * 'BothGroup'), so there is no shared, per-type state that would need
-     * a single orientation to stay consistent across every copy.
+     * a single orientation to stay consistent across every copy. It must
+     * however be big in every orientation in which it fits the bin, so
+     * that two big items can never share a bin.
      */
     std::vector<ItemTypeId> gather_sorted_both_big_items(
             const std::vector<ReductionItemType>& reduction_item_types,
