@@ -61,15 +61,20 @@ TEST_P(
         expected_profit = solution_builder.build().profit();
     }
 
-    MilpThreeSpacesParameters milp_parameters;
-    rectangleguillotine::Output output = milp_three_spaces(instance, milp_parameters);
+    // The model is solved to optimality with or without the heuristics.
+    for (bool disable_heuristics: {false, true}) {
+        SCOPED_TRACE(disable_heuristics);
+        MilpThreeSpacesParameters milp_parameters;
+        milp_parameters.disable_heuristics = disable_heuristics;
+        rectangleguillotine::Output output = milp_three_spaces(instance, milp_parameters);
 
-    const Solution& solution = output.solution_pool.best();
-    EXPECT_TRUE(solution.feasible());
-    EXPECT_NEAR(solution.profit(), expected_profit, 1e-6);
-    // The bound of the model is only valid for the patterns with three
-    // spaces: it is not reported.
-    EXPECT_EQ(output.knapsack_bound, rectangleguillotine::Output(instance).knapsack_bound);
+        const Solution& solution = output.solution_pool.best();
+        EXPECT_TRUE(solution.feasible());
+        EXPECT_NEAR(solution.profit(), expected_profit, 1e-6);
+        // The bound of the model is only valid for the patterns with three
+        // spaces: it is not reported.
+        EXPECT_EQ(output.knapsack_bound, rectangleguillotine::Output(instance).knapsack_bound);
+    }
 }
 
 INSTANTIATE_TEST_SUITE_P(

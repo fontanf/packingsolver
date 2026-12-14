@@ -79,16 +79,21 @@ TEST_P(
     Instance instance = instance_builder.build();
     ASSERT_TRUE(milp_two_staged_supported(instance));
 
-    MilpTwoStagedParameters milp_parameters;
-    rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
+    // The model is solved to optimality with or without the heuristics.
+    for (bool disable_heuristics: {false, true}) {
+        SCOPED_TRACE(disable_heuristics);
+        MilpTwoStagedParameters milp_parameters;
+        milp_parameters.disable_heuristics = disable_heuristics;
+        rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
 
-    const Solution& solution = output.solution_pool.best();
-    EXPECT_TRUE(solution.feasible());
-    EXPECT_NEAR(solution.profit(), test_params.expected_profit, 1e-6);
-    if (test_params.expected_bound >= 0) {
-        EXPECT_NEAR(output.knapsack_bound, test_params.expected_bound, 1e-6);
-    } else {
-        EXPECT_EQ(output.knapsack_bound, rectangleguillotine::Output(instance).knapsack_bound);
+        const Solution& solution = output.solution_pool.best();
+        EXPECT_TRUE(solution.feasible());
+        EXPECT_NEAR(solution.profit(), test_params.expected_profit, 1e-6);
+        if (test_params.expected_bound >= 0) {
+            EXPECT_NEAR(output.knapsack_bound, test_params.expected_bound, 1e-6);
+        } else {
+            EXPECT_EQ(output.knapsack_bound, rectangleguillotine::Output(instance).knapsack_bound);
+        }
     }
 }
 

@@ -132,7 +132,9 @@ int main(int argc, char *argv[])
             ("use-tree-search-hypergraph-infinite-copies,", po::value<bool>(), "enable tree search hypergraph (infinite copies) algorithm")
             ("use-tree-search-hypergraph,", po::value<bool>(), "enable tree search hypergraph algorithm")
             ("use-milp-three-spaces,", po::value<bool>(), "enable MILP three spaces algorithm")
+            ("milp-three-spaces-disable-heuristics,", po::value<bool>(), "disable the heuristics of the MILP solver in the MILP three spaces algorithm")
             ("use-milp-two-staged,", po::value<bool>(), "enable MILP two-staged algorithm")
+            ("milp-two-staged-disable-heuristics,", po::value<bool>(), "disable the heuristics of the MILP solver in the MILP two-staged algorithm")
             ("use-benders-decomposition,", po::value<bool>(), "enable Benders decomposition algorithm")
             ("use-sequential-value-correction,", po::value<bool>(), "enable sequential-value-correction")
             ("use-column-generation,", po::value<bool>(), "enable column-generation")
@@ -330,8 +332,12 @@ int main(int argc, char *argv[])
             parameters.use_tree_search_hypergraph = vm["use-tree-search-hypergraph"].as<bool>();
         if (vm.count("use-milp-three-spaces"))
             parameters.use_milp_three_spaces = vm["use-milp-three-spaces"].as<bool>();
+        if (vm.count("milp-three-spaces-disable-heuristics"))
+            parameters.milp_three_spaces_disable_heuristics = vm["milp-three-spaces-disable-heuristics"].as<bool>();
         if (vm.count("use-milp-two-staged"))
             parameters.use_milp_two_staged = vm["use-milp-two-staged"].as<bool>();
+        if (vm.count("milp-two-staged-disable-heuristics"))
+            parameters.milp_two_staged_disable_heuristics = vm["milp-two-staged-disable-heuristics"].as<bool>();
         if (vm.count("use-benders-decomposition"))
             parameters.use_benders_decomposition = vm["use-benders-decomposition"].as<bool>();
         if (vm.count("use-sequential-value-correction"))

@@ -35,6 +35,12 @@ namespace rectangleguillotine
 struct MilpTwoStagedParameters: packingsolver::Parameters<Instance, Solution, Output>
 {
     OptimizationMode optimization_mode = OptimizationMode::Anytime;
+
+    /**
+     * Disable the primal heuristics of the MILP solver (see
+     * 'MilpThreeSpacesParameters::disable_heuristics').
+     */
+    bool disable_heuristics = false;
 };
 
 /**
