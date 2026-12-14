@@ -1,0 +1,1572 @@
+{
+    "bin_types": [
+        {
+            "bottom_trim": 0,
+            "bottom_trim_type": "H",
+            "copies": 1,
+            "copies_min": 0,
+            "cost": 10000.0,
+            "height": 100,
+            "left_trim": 0,
+            "left_trim_type": "H",
+            "right_trim": 0,
+            "right_trim_type": "S",
+            "top_trim": 0,
+            "top_trim_type": "S",
+            "width": 100
+        }
+    ],
+    "cut_thickness": 0,
+    "cut_through_defects": false,
+    "cut_type": "Exact",
+    "cutting_costs": [
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        }
+    ],
+    "first_stage_orientation": "Any",
+    "item_types": [
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.45999999999999924,
+            "stack_id": 0,
+            "width": 46
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 78,
+            "oriented": true,
+            "profit": 0.08000000000000274,
+            "stack_id": 1,
+            "width": 8
+        },
+        {
+            "copies": 2,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.4099999999999998,
+            "stack_id": 3,
+            "width": 41
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 80,
+            "oriented": true,
+            "profit": 0.25000000000000355,
+            "stack_id": 4,
+            "width": 25
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 89,
+            "oriented": true,
+            "profit": 0.0300000000000068,
+            "stack_id": 5,
+            "width": 3
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 83,
+            "oriented": true,
+            "profit": 0.4400000000000014,
+            "stack_id": 6,
+            "width": 44
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 79,
+            "oriented": true,
+            "profit": 0.4199999999999998,
+            "stack_id": 7,
+            "width": 42
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 71,
+            "oriented": true,
+            "profit": 0.08999999999999997,
+            "stack_id": 9,
+            "width": 9
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 66,
+            "oriented": true,
+            "profit": 0.8999999999999977,
+            "stack_id": 10,
+            "width": 90
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 66,
+            "oriented": true,
+            "profit": 0.04000000000000559,
+            "stack_id": 11,
+            "width": 4
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 68,
+            "oriented": true,
+            "profit": 0.17999999999999938,
+            "stack_id": 12,
+            "width": 18
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.26000000000000056,
+            "stack_id": 13,
+            "width": 26
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 79,
+            "oriented": true,
+            "profit": 0.4799999999999979,
+            "stack_id": 14,
+            "width": 48
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.2700000000000006,
+            "stack_id": 15,
+            "width": 27
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 74,
+            "oriented": true,
+            "profit": 0.31999999999999373,
+            "stack_id": 16,
+            "width": 32
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.05999999999999989,
+            "stack_id": 17,
+            "width": 6
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 89,
+            "oriented": true,
+            "profit": 0.17999999999999938,
+            "stack_id": 18,
+            "width": 18
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.12000000000000222,
+            "stack_id": 19,
+            "width": 12
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 89,
+            "oriented": true,
+            "profit": 0.06999999999999401,
+            "stack_id": 20,
+            "width": 7
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 60,
+            "oriented": true,
+            "profit": 1.0,
+            "stack_id": 22,
+            "width": 100
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 76,
+            "oriented": true,
+            "profit": 0.09000000000000002,
+            "stack_id": 23,
+            "width": 9
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 87,
+            "oriented": true,
+            "profit": 0.48999999999999333,
+            "stack_id": 25,
+            "width": 49
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.43000000000000294,
+            "stack_id": 26,
+            "width": 43
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 94,
+            "oriented": true,
+            "profit": 0.6699999999999966,
+            "stack_id": 27,
+            "width": 67
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 72,
+            "oriented": true,
+            "profit": 0.43000000000000294,
+            "stack_id": 28,
+            "width": 43
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 74,
+            "oriented": true,
+            "profit": 0.1399999999999938,
+            "stack_id": 29,
+            "width": 14
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 48,
+            "oriented": true,
+            "profit": 0.8099999999999888,
+            "stack_id": 30,
+            "width": 98
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 76,
+            "oriented": true,
+            "profit": 0.04000000000000559,
+            "stack_id": 32,
+            "width": 4
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 71,
+            "oriented": true,
+            "profit": 0.40000000000000047,
+            "stack_id": 33,
+            "width": 40
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 90,
+            "oriented": true,
+            "profit": 0.2000000000000024,
+            "stack_id": 35,
+            "width": 20
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 89,
+            "oriented": true,
+            "profit": 0.26000000000000056,
+            "stack_id": 36,
+            "width": 26
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 77,
+            "oriented": true,
+            "profit": 0.269999999999994,
+            "stack_id": 37,
+            "width": 27
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 89,
+            "oriented": true,
+            "profit": 0.4199999999999998,
+            "stack_id": 38,
+            "width": 42
+        },
+        {
+            "copies": 2,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.12999999999999995,
+            "stack_id": 39,
+            "width": 13
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 90,
+            "oriented": true,
+            "profit": 0.26999999999999535,
+            "stack_id": 41,
+            "width": 27
+        },
+        {
+            "copies": 2,
+            "copies_min": 0,
+            "height": 77,
+            "oriented": true,
+            "profit": 0.3199999999999986,
+            "stack_id": 42,
+            "width": 32
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 82,
+            "oriented": true,
+            "profit": 0.17999999999999938,
+            "stack_id": 43,
+            "width": 18
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 66,
+            "oriented": true,
+            "profit": 0.06000000000000261,
+            "stack_id": 44,
+            "width": 6
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 77,
+            "oriented": true,
+            "profit": 0.3800000000000032,
+            "stack_id": 45,
+            "width": 38
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 76,
+            "oriented": true,
+            "profit": 0.3299999999999925,
+            "stack_id": 46,
+            "width": 33
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 73,
+            "oriented": true,
+            "profit": 0.3500000000000073,
+            "stack_id": 47,
+            "width": 35
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 68,
+            "oriented": true,
+            "profit": 0.13000000000000023,
+            "stack_id": 48,
+            "width": 13
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 71,
+            "oriented": true,
+            "profit": 0.10999999999999777,
+            "stack_id": 49,
+            "width": 11
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 80,
+            "oriented": true,
+            "profit": 0.4600000000000096,
+            "stack_id": 50,
+            "width": 46
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 72,
+            "oriented": true,
+            "profit": 0.13999999999999224,
+            "stack_id": 51,
+            "width": 14
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 94,
+            "oriented": true,
+            "profit": 0.21000000000000363,
+            "stack_id": 53,
+            "width": 21
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.13000000000000206,
+            "stack_id": 55,
+            "width": 13
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 87,
+            "oriented": true,
+            "profit": 0.4100000000000103,
+            "stack_id": 56,
+            "width": 41
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 81,
+            "oriented": true,
+            "profit": 0.07000000000002116,
+            "stack_id": 57,
+            "width": 7
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 94,
+            "oriented": true,
+            "profit": 0.05999999999999861,
+            "stack_id": 58,
+            "width": 6
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 70,
+            "oriented": true,
+            "profit": 0.49000000000000077,
+            "stack_id": 60,
+            "width": 49
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 76,
+            "oriented": true,
+            "profit": 0.04000000000000464,
+            "stack_id": 61,
+            "width": 5
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 83,
+            "oriented": true,
+            "profit": 0.18999999999999284,
+            "stack_id": 62,
+            "width": 19
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 87,
+            "oriented": true,
+            "profit": 0.09000000000000052,
+            "stack_id": 63,
+            "width": 9
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.17999999999999938,
+            "stack_id": 64,
+            "width": 18
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 79,
+            "oriented": true,
+            "profit": 0.44999999999999984,
+            "stack_id": 66,
+            "width": 45
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 93,
+            "oriented": true,
+            "profit": 0.24999999999999928,
+            "stack_id": 67,
+            "width": 25
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.48999999999999916,
+            "stack_id": 68,
+            "width": 49
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 93,
+            "oriented": true,
+            "profit": 0.37000000000000444,
+            "stack_id": 69,
+            "width": 37
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 72,
+            "oriented": true,
+            "profit": 0.41999999999999915,
+            "stack_id": 72,
+            "width": 42
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 76,
+            "oriented": true,
+            "profit": 0.1999999999999973,
+            "stack_id": 73,
+            "width": 20
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.30000000000000204,
+            "stack_id": 74,
+            "width": 30
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 83,
+            "oriented": true,
+            "profit": 0.9599999999999934,
+            "stack_id": 75,
+            "width": 96
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 83,
+            "oriented": true,
+            "profit": 0.40000000000000135,
+            "stack_id": 76,
+            "width": 40
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 90,
+            "oriented": true,
+            "profit": 0.909999999999999,
+            "stack_id": 77,
+            "width": 91
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 79,
+            "oriented": true,
+            "profit": 0.11999999999999678,
+            "stack_id": 78,
+            "width": 12
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 69,
+            "oriented": true,
+            "profit": 0.20999999999999708,
+            "stack_id": 79,
+            "width": 21
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 77,
+            "oriented": true,
+            "profit": 0.12000000000000066,
+            "stack_id": 80,
+            "width": 12
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.03999999999999404,
+            "stack_id": 81,
+            "width": 4
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 78,
+            "oriented": true,
+            "profit": 0.389999999999996,
+            "stack_id": 83,
+            "width": 39
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 70,
+            "oriented": true,
+            "profit": 0.9599999999999949,
+            "stack_id": 84,
+            "width": 95
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 77,
+            "oriented": true,
+            "profit": 0.279999999999999,
+            "stack_id": 85,
+            "width": 28
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 83,
+            "oriented": true,
+            "profit": 0.29000000000001014,
+            "stack_id": 86,
+            "width": 29
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 43,
+            "oriented": true,
+            "profit": 0.19000000000001016,
+            "stack_id": 87,
+            "width": 19
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 90,
+            "oriented": true,
+            "profit": 0.4099999999999893,
+            "stack_id": 88,
+            "width": 41
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 47,
+            "oriented": true,
+            "profit": 0.19000000000001016,
+            "stack_id": 89,
+            "width": 86
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 87,
+            "oriented": true,
+            "profit": 0.10000000000000131,
+            "stack_id": 90,
+            "width": 10
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 73,
+            "oriented": true,
+            "profit": 0.47999999999999554,
+            "stack_id": 91,
+            "width": 48
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 93,
+            "oriented": true,
+            "profit": 0.10000000000000181,
+            "stack_id": 92,
+            "width": 10
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 79,
+            "oriented": true,
+            "profit": 0.9299999999999982,
+            "stack_id": 93,
+            "width": 93
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 100,
+            "oriented": true,
+            "profit": 0.15999999999999626,
+            "stack_id": 95,
+            "width": 16
+        }
+    ],
+    "knapsack_cutoff": 1.000768191538499,
+    "knapsack_goal": 1.000768191538499,
+    "leftover_value_type": "SquaredArea",
+    "maximum_distance_1_cuts": -1,
+    "maximum_distance_2_cuts": -1,
+    "maximum_number_1_cuts": -1,
+    "maximum_number_2_cuts": -1,
+    "minimum_distance_1_cuts": 0,
+    "minimum_distance_2_cuts": 0,
+    "minimum_waste_length": 0,
+    "number_of_stages": 200,
+    "objective": "Knapsack"
+}
