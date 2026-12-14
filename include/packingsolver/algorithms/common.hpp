@@ -737,6 +737,17 @@ struct Parameters: optimizationtools::Parameters
     std::string mps_prefix;
 
     /**
+     * Prefix of the files to write the logs of the MILP solver to (left
+     * empty, the default, to not write anything).
+     *
+     * As for 'mps_prefix', an algorithm that solves a MILP appends its own
+     * suffix to this prefix, and the log of each MILP is written to
+     * '<prefix><its own suffix>.log'. The MILPs solved in the pricing
+     * subproblems of the column generation algorithm don't write their logs.
+     */
+    std::string milp_logs_prefix;
+
+    /**
      * Prefix of the files to export the instances of the 'PricingType::Dual'
      * pricing calls of the column generation algorithm to, before solving
      * each one (left empty, the default, to not export anything).

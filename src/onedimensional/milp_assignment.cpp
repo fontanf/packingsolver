@@ -1523,6 +1523,10 @@ MilpAssignmentOutput packingsolver::onedimensional::milp_assignment(
                 sub_parameters.mps_prefix = parameters.mps_prefix
                     + "_feasibility_" + std::to_string(number_of_bins);
             }
+            if (!parameters.milp_logs_prefix.empty()) {
+                sub_parameters.milp_logs_prefix = parameters.milp_logs_prefix
+                    + "_feasibility_" + std::to_string(number_of_bins);
+            }
             MilpAssignmentOutput sub_output = milp_assignment(sub_instance, sub_parameters);
 
             if (sub_output.solution_pool.best().feasible()) {
@@ -1634,6 +1638,13 @@ MilpAssignmentOutput packingsolver::onedimensional::milp_assignment(
         if (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)
             highs.setOptionValue("threads", 1);
         mathoptsolverscmake::reduce_printout(highs);
+        // Log of the model (see 'Parameters::milp_logs_prefix'), with the
+        // suffixes of the callers, as for the MPS file above.
+        if (!parameters.milp_logs_prefix.empty()) {
+            highs.setOptionValue("output_flag", true);
+            highs.setOptionValue("log_to_console", false);
+            highs.setOptionValue("log_file", parameters.milp_logs_prefix + ".log");
+        }
         mathoptsolverscmake::set_time_limit(highs, parameters.timer.remaining_time());
         // In 'Exact' mode, the solve must prove optimality as 'Output::
         // is_proven_optimal' does: with a relative gap of 1e-6 (see

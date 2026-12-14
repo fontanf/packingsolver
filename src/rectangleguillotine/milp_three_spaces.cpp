@@ -738,6 +738,14 @@ void MilpThreeSpaces::run()
     // automatic selection.
     highs.setOptionValue("threads", 1);
     mathoptsolverscmake::reduce_printout(highs);
+    // Log of the model (see 'Parameters::milp_logs_prefix').
+    if (!parameters_.milp_logs_prefix.empty()) {
+        highs.setOptionValue("output_flag", true);
+        highs.setOptionValue("log_to_console", false);
+        highs.setOptionValue("log_file", parameters_.milp_logs_prefix
+                + ((first_cut_orientation_ == CutOrientation::Horizontal)? "_horizontal": "_vertical")
+                + ".log");
+    }
     mathoptsolverscmake::set_time_limit(highs, parameters_.timer.remaining_time());
     // The optimal solution of the model is wanted: the profits of the
     // pricing subproblems of the column generation are close to each other.
