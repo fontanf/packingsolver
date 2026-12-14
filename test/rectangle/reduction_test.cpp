@@ -449,6 +449,17 @@ INSTANTIATE_TEST_SUITE_P(
                 ReductionParameters(),
                 false,
             }, {
+                // Bin 100x80. Item 0 (49x56, non-oriented, 2 copies) is
+                // "both"-big rotated (56x49), but not as declared
+                // (2*49 <= 100), and fits the bin both ways. Two copies fit
+                // side by side as declared, so it must not be admitted as
+                // "both"-big: otherwise each copy gets its own dedicated
+                // bin, giving 2 bins instead of 1. The reduced instance
+                // comes back untouched.
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_both_group_rejects_item_small_in_one_orientation",
+                ReductionParameters(),
+                false,
+            }, {
                 // Bin 10x10. Items 0 and 1 (5x10 each) tile the bin
                 // exactly like 'PerfectPairSideBySideExactFit' above, but
                 // item 0 has 2 copies against item 1's 4: only
