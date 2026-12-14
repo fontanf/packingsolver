@@ -1,0 +1,115 @@
+{
+    "IntermediaryOutputs": [
+        {
+            "BinPackingBound": 0,
+            "IsProvenInfeasible": false,
+            "KnapsackBound": null,
+            "OpenDimensionXBound": 0.0,
+            "OpenDimensionYBound": 0.0,
+            "Solution": {
+                "BinArea": 0.0,
+                "BinCost": 0.0,
+                "DensityX": null,
+                "DensityY": null,
+                "FullWaste": 0.0,
+                "FullWastePercentage": null,
+                "ItemArea": 0.0,
+                "ItemProfit": 0.0,
+                "LeftoverArea": 0.0,
+                "LeftoverValue": 0.0,
+                "NetCost": 0.0,
+                "NumberOfBins": 0,
+                "NumberOfItems": 0,
+                "OpenDimensionXYArea": null,
+                "StaircaseLeftoverValue": 0.0,
+                "TotalLeftoverValue": 1.5000890625e+16,
+                "TotalStaircaseLeftoverValue": 4244625000.0,
+                "XMax": null,
+                "XMin": null,
+                "YMax": null,
+                "YMin": null
+            },
+            "Time": 0.004095348,
+            "VariableSizedBinPackingBound": 6250.0
+        },
+        {
+            "BinPackingBound": 0,
+            "IsProvenInfeasible": false,
+            "KnapsackBound": null,
+            "OpenDimensionXBound": 0.0,
+            "OpenDimensionYBound": 0.0,
+            "Solution": {
+                "BinArea": 5125000.0,
+                "BinCost": 10250.0,
+                "DensityX": 0.46874982822439165,
+                "DensityY": 0.5986192531658516,
+                "FullWaste": 2722657.130349993,
+                "FullWastePercentage": 0.5312501717756083,
+                "ItemArea": 2402342.869650007,
+                "ItemProfit": 2402342.869650007,
+                "LeftoverArea": 1111859.9999999977,
+                "LeftoverValue": 1236232659599.9949,
+                "NetCost": 9700.550757533607,
+                "NumberOfBins": 2,
+                "NumberOfItems": 441,
+                "OpenDimensionXYArea": 888139.9999999999,
+                "StaircaseLeftoverValue": 1111859.9999999977,
+                "TotalLeftoverValue": 1.498836126079555e+16,
+                "TotalStaircaseLeftoverValue": 4240617164.333077,
+                "XMax": 999.9999999999999,
+                "XMin": 0.0,
+                "YMax": 888.1400000000024,
+                "YMin": 2.3874235921539366e-12
+            },
+            "Time": 600.112074183,
+            "VariableSizedBinPackingBound": 6250.0
+        }
+    ],
+    "Output": {
+        "BinPackingBound": 0,
+        "IsProvenInfeasible": false,
+        "KnapsackBound": null,
+        "OpenDimensionXBound": 0.0,
+        "OpenDimensionYBound": 0.0,
+        "Solution": {
+            "BinArea": 5125000.0,
+            "BinCost": 10250.0,
+            "DensityX": 0.46874982822439165,
+            "DensityY": 0.5986192531658516,
+            "FullWaste": 2722657.130349993,
+            "FullWastePercentage": 0.5312501717756083,
+            "ItemArea": 2402342.869650007,
+            "ItemProfit": 2402342.869650007,
+            "LeftoverArea": 1111859.9999999977,
+            "LeftoverValue": 1236232659599.9949,
+            "NetCost": 9700.550757533607,
+            "NumberOfBins": 2,
+            "NumberOfItems": 441,
+            "OpenDimensionXYArea": 888139.9999999999,
+            "StaircaseLeftoverValue": 1111859.9999999977,
+            "TotalLeftoverValue": 1.498836126079555e+16,
+            "TotalStaircaseLeftoverValue": 4240617164.333077,
+            "XMax": 999.9999999999999,
+            "XMin": 0.0,
+            "YMax": 888.1400000000024,
+            "YMin": 2.3874235921539366e-12
+        },
+        "Time": 600.431772799,
+        "VariableSizedBinPackingBound": 6250.0
+    },
+    "Parameters": {
+        "Logger": {
+            "FilePath": "",
+            "HasLogger": false,
+            "StardardError": false
+        },
+        "Messages": {
+            "FilePath": "",
+            "NumberOfStreams": 0,
+            "StandardOutput": true,
+            "VerbosityLevel": 1
+        },
+        "TimeLimit": 600.0,
+        "VerbosityLevel": 1
+    }
+}
