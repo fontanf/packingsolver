@@ -27,6 +27,8 @@ void read_args(
     parameters.log_to_stderr = vm.count("log-to-stderr");
     if (vm.count("column-generation-messages"))
         parameters.column_generation_messages_path = vm["column-generation-messages"].as<std::string>();
+    if (vm.count("milp-logs-prefix"))
+        parameters.milp_logs_prefix = vm["milp-logs-prefix"].as<std::string>();
     if (vm.count("output"))
         parameters.write_json_output = true;
     bool only_write_at_the_end = vm.count("only-write-at-the-end");
@@ -84,6 +86,7 @@ int main(int argc, char *argv[])
             ("certificate,c", po::value<std::string>(), "Certificate path")
             ("log,l", po::value<std::string>(), "Log path")
             ("column-generation-messages,", po::value<std::string>(), "Path of the file to write the messages of the column generation to")
+            ("milp-logs-prefix,", po::value<std::string>(), "Prefix of the files to write the logs of the MILP solver to")
             ("mps-prefix,", po::value<std::string>(), "Prefix of the MPS file(s) to export the model(s) of every MILP solved during the search to, before solving each one")
             ("time-limit,t", po::value<double>(), "Time limit in seconds")
             ("seed,s", po::value<Seed>(), "Seed (not used)")

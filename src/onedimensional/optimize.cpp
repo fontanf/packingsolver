@@ -491,6 +491,8 @@ void optimize_milp_assignment(
     ma_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
     if (!parameters.mps_prefix.empty())
         ma_parameters.mps_prefix = parameters.mps_prefix + "_milp_assignment";
+    if (!parameters.milp_logs_prefix.empty())
+        ma_parameters.milp_logs_prefix = parameters.milp_logs_prefix + "_milp_assignment";
     ma_parameters.new_solution_callback = [&algorithm_formatter](
             const onedimensional::Output& ps_output)
     {

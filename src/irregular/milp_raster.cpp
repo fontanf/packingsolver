@@ -81,7 +81,8 @@ Solution solve_milp_raster_for_cell_size(
         MilpRasterOutput& output,
         AlgorithmFormatter& algorithm_formatter,
         LengthDbl cell_size,
-        BinPos number_of_bins)
+        BinPos number_of_bins,
+        const std::string& milp_logs_path)
 {
     //std::cout << "solve_milp_raster_for_cell_size"
     //    << " cell_size " << cell_size
@@ -473,6 +474,12 @@ Solution solve_milp_raster_for_cell_size(
         if (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)
             highs.setOptionValue("threads", 1);
         mathoptsolverscmake::reduce_printout(highs);
+        // Log of the model (see 'Parameters::milp_logs_prefix').
+        if (!milp_logs_path.empty()) {
+            highs.setOptionValue("output_flag", true);
+            highs.setOptionValue("log_to_console", false);
+            highs.setOptionValue("log_file", milp_logs_path);
+        }
         mathoptsolverscmake::set_time_limit(highs, parameters.timer.remaining_time());
         if (parameters.maximum_number_of_nodes >= 0)
             mathoptsolverscmake::set_node_limit(highs, parameters.maximum_number_of_nodes);
@@ -708,7 +715,8 @@ void solve_milp_raster_bound_for_cell_size(
         const std::vector<std::vector<ItemTypeRotation>>& bound_rotations,
         const MilpRasterParameters& parameters,
         AlgorithmFormatter& algorithm_formatter,
-        LengthDbl cell_size)
+        LengthDbl cell_size,
+        const std::string& milp_logs_path)
 {
     const LengthDbl scale = instance.parameters().scale_value;
     // Slack on the capacities of the cells (fractions of the cell area), for
@@ -935,6 +943,12 @@ void solve_milp_raster_bound_for_cell_size(
         if (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)
             highs.setOptionValue("threads", 1);
         mathoptsolverscmake::reduce_printout(highs);
+        // Log of the model (see 'Parameters::milp_logs_prefix').
+        if (!milp_logs_path.empty()) {
+            highs.setOptionValue("output_flag", true);
+            highs.setOptionValue("log_to_console", false);
+            highs.setOptionValue("log_file", milp_logs_path);
+        }
         mathoptsolverscmake::set_time_limit(highs, parameters.timer.remaining_time());
         if (parameters.maximum_number_of_nodes >= 0)
             mathoptsolverscmake::set_node_limit(highs, parameters.maximum_number_of_nodes);
@@ -1107,7 +1121,10 @@ MilpRasterOutput packingsolver::irregular::milp_raster(
                             bound_rotations,
                             parameters,
                             algorithm_formatter,
-                            bound_cell_size);
+                            bound_cell_size,
+                            (parameters.milp_logs_prefix.empty())? "":
+                            parameters.milp_logs_prefix + "_bound_"
+                            + std::to_string(number_of_cell_sizes) + ".log");
                 }
             } catch (...) {
                 bound_exception_ptr = std::current_exception();
@@ -1125,7 +1142,10 @@ MilpRasterOutput packingsolver::irregular::milp_raster(
                 output,
                 algorithm_formatter,
                 cell_size,
-                instance.number_of_bins());
+                instance.number_of_bins(),
+                (parameters.milp_logs_prefix.empty())? "":
+                parameters.milp_logs_prefix + "_"
+                + std::to_string(number_of_cell_sizes) + ".log");
         algorithm_formatter.update_solution(solution, "milp-raster cs=" + std::to_string(cell_size));
     }
 

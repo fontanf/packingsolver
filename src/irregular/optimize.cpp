@@ -955,6 +955,8 @@ void optimize_milp_raster(
     milp_raster_parameters.timer = parameters.timer;
     milp_raster_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     milp_raster_parameters.optimization_mode = parameters.optimization_mode;
+    if (!parameters.milp_logs_prefix.empty())
+        milp_raster_parameters.milp_logs_prefix = parameters.milp_logs_prefix + "_milp_raster";
     milp_raster_parameters.new_solution_callback = [&algorithm_formatter](
             const irregular::Output& output) {
         algorithm_formatter.update_solution(
