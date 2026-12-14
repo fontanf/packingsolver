@@ -96,6 +96,18 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "rectangle" / "tests" / "bin_packing_square_bin_two_oriented_items_too_big" / "bins.csv",
                 fs::path("data") / "rectangle" / "tests" / "bin_packing_square_bin_two_oriented_items_too_big" / "parameters.csv",
                 2,
+            }, {
+                // Bin 10x10, a single 6x6 item. No item fits twice along an
+                // axis, so the f_ccm_1 family maps the bin to 0: the
+                // combinations of capacity 0 must be skipped. They used to
+                // compute 0 / 0 and cast NaN to 'BinPos', which gave
+                // INT_MAX on riscv64 and the instance was reported
+                // infeasible. A build with -fsanitize=float-cast-overflow
+                // catches it on x86.
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_single_item_bigger_than_half_bin" / "items.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_single_item_bigger_than_half_bin" / "bins.csv",
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_single_item_bigger_than_half_bin" / "parameters.csv",
+                1,
             }}));
 
 ////////////////////////////////////////////////////////////////////////////////
