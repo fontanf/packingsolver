@@ -363,16 +363,16 @@ void optimize_tree_search(
 
 
 /**
- * Leftover post-processes in a not-anytime mode.
+ * Post-processes for BinPackingWithLeftovers in a not-anytime mode.
  *
- * Last bin post-process, for 'BinPackingWithLeftovers' only: re-optimize
- * just the last bin of 'solution_best' with the tree search with guides
- * {2, 3} (see 'reoptimize_bin_leftovers'), in case they pack it into less
- * leftover space: the used area of the last bin doesn't
- * have to span the whole width or the whole height of the bin, whichever
- * algorithm found the solution. It is only applied if the last bin contains
- * fewer items than 'post_process_last_bin_maximum_number_of_items': the tree
- * search may take much longer than the algorithm which found the solution.
+ * Last bin post-process: re-optimize just the last bin of 'solution_best'
+ * with the tree search with guides {2, 3} (see 'reoptimize_bin_leftovers'),
+ * in case they pack it into less leftover space: the used area of the last
+ * bin doesn't have to span the whole width or the whole height of the bin,
+ * whichever algorithm found the solution. It is only applied if the last
+ * bin contains fewer items than
+ * 'post_process_last_bin_maximum_number_of_items': the tree search may take
+ * much longer than the algorithm which found the solution.
  *
  * It is applied to the best solution of each algorithm, not only to the
  * best solution overall: the re-optimized last bin of a solution which isn't
@@ -386,37 +386,18 @@ void optimize_tree_search(
  * It is only applied if 'leftover_all_bins' is enabled, since it can only
  * improve the leftover values of the other bins.
  *
- * For the other objectives of 'leftover_post_process_objective', no bin
- * plays the role of the last bin: only the other bins post-process is
- * applied, and it re-optimizes all the bins, whatever 'leftover_all_bins'
- * (see 'reoptimize_all_bins_leftovers').
- *
- * For the objectives other than 'BinPackingWithLeftovers' and
- * 'VariableSizedBinPackingWithLeftovers', the post-processed solution has
- * the same value as the best solution: it replaces it if its leftovers are
- * better (see 'AlgorithmFormatter::update_solution_leftovers').
+ * They are not applied for the other objectives. To improve the leftovers
+ * of their solutions, call the re-optimization functions of
+ * 'post_process.hpp' (e.g. 'reoptimize_all_bins_leftovers') directly.
  */
 bool post_process_applies(
         const Instance& instance,
         const OptimizeParameters& parameters)
 {
-    return leftover_post_process_objective(instance.objective())
+    return instance.objective() == Objective::BinPackingWithLeftovers
         && parameters.optimization_mode != OptimizationMode::Anytime
         && parameters.optimization_mode != OptimizationMode::Exact
         && parameters.post_process;
-}
-
-/** Report a solution of the leftover post-process. */
-void update_post_process_solution(
-        const Instance& instance,
-        const Solution& solution,
-        AlgorithmFormatter& algorithm_formatter)
-{
-    if (instance.objective() == Objective::BinPackingWithLeftovers) {
-        algorithm_formatter.update_solution(solution, "post-process");
-    } else {
-        algorithm_formatter.update_solution_leftovers(solution, "post-process");
-    }
 }
 
 void optimize_last_bin_post_process(
@@ -426,7 +407,6 @@ void optimize_last_bin_post_process(
         AlgorithmFormatter& algorithm_formatter)
 {
     if (!post_process_applies(instance, parameters)
-            || instance.objective() != Objective::BinPackingWithLeftovers
             || solution_best.number_of_bins() == 0) {
         return;
     }
@@ -449,7 +429,7 @@ void optimize_last_bin_post_process(
                 solution_best,
                 bin_pos,
                 last_bin_parameters);
-        update_post_process_solution(instance, solution, algorithm_formatter);
+        algorithm_formatter.update_solution(solution, "post-process");
     }
 }
 
@@ -459,27 +439,19 @@ void optimize_other_bins_post_process(
         const Solution& solution_best,
         AlgorithmFormatter& algorithm_formatter)
 {
-    if (!post_process_applies(instance, parameters))
-        return;
-    bool bin_packing_with_leftovers = (instance.objective() == Objective::BinPackingWithLeftovers);
-    if (bin_packing_with_leftovers
-            && !instance.parameters().leftover_all_bins) {
+    if (!post_process_applies(instance, parameters)
+            || !instance.parameters().leftover_all_bins) {
         return;
     }
     OptimizeParameters post_process_parameters = parameters;
     // The solutions of the post-process are reported through the algorithm
     // formatter.
     post_process_parameters.new_solution_callback = [](const packingsolver::irregular::Output&) { };
-    // For the objectives which don't value the leftovers, the algorithm
-    // formatter ends as soon as the best solution is proven optimal, which
-    // doesn't mean that its leftovers can't be improved: only the time limit
-    // stops the post-process.
-    if (bin_packing_with_leftovers)
-        post_process_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
-    Solution solution = (bin_packing_with_leftovers)?
-        reoptimize_non_last_bins_leftovers(solution_best, post_process_parameters):
-        reoptimize_all_bins_leftovers(solution_best, post_process_parameters);
-    update_post_process_solution(instance, solution, algorithm_formatter);
+    post_process_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    Solution solution = reoptimize_non_last_bins_leftovers(
+            solution_best,
+            post_process_parameters);
+    algorithm_formatter.update_solution(solution, "post-process");
 }
 
 void optimize_local_search(
@@ -1608,9 +1580,7 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
     // 'NotAnytimeDeterministic' mode, these local formatters forward every
     // solution and bound to the shared 'algorithm_formatter' as soon as they
     // get it, instead of only at the end.
-    bool local = deterministic
-        || (post_process_applies(instance, parameters)
-                && instance.objective() == Objective::BinPackingWithLeftovers);
+    bool local = deterministic || post_process_applies(instance, parameters);
     if (local && !deterministic) {
         local_parameters.new_solution_callback = [&algorithm_formatter](const Output& local_output)
         {
@@ -1839,12 +1809,11 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
         }
     }
 
-    // Last bin post-process, for 'BinPackingWithLeftovers', on the best
-    // solution of each algorithm, and on the best solution overall if it
-    // doesn't come from one of them (e.g. found before running them). The
-    // best solution is copied since the post-process may replace it.
-    if (post_process_applies(instance, parameters)
-            && instance.objective() == Objective::BinPackingWithLeftovers) {
+    // Last bin post-process, on the best solution of each algorithm, and on
+    // the best solution overall if it doesn't come from one of them (e.g.
+    // found before running them). The best solution is copied since the
+    // post-process may replace it.
+    if (post_process_applies(instance, parameters)) {
         Solution solution_best = output.solution_pool.best();
         bool solution_best_found_by_an_algorithm = false;
         for (const auto& local_output: local_outputs) {

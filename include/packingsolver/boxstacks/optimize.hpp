@@ -221,8 +221,8 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
 
     /**
      * Re-optimize the bins of the best solution at the end, to improve their
-     * leftovers, in a not-anytime mode, for the objectives of
-     * 'leftover_post_process_objective'.
+     * leftovers, in a not-anytime mode, for the 'BinPackingWithLeftovers'
+     * objective.
      */
     bool post_process = true;
 
