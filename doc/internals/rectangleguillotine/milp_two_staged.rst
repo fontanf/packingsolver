@@ -38,3 +38,5 @@ The model maximizes :math:`\sum_{i \le k} p_k x_{ik}` subject to:
 A penalized resource of capacity :math:`C` and penalty :math:`P` is encoded as in the assignment MILP of the :code:`onedimensional` problem type: a binary variable :math:`z_j` which is 1 iff item type :math:`j` is packed (the number of its packed copies is at most its number of copies times :math:`z_j`), a binary variable :math:`e` with a profit of :math:`-P`, and, for each subset :math:`S` of :math:`C + 1` item types of the resource, :math:`\sum_{j \in S} z_j - e \le C`.
 
 The model is solved with HiGHS, with a single thread and a relative gap of :math:`10^{-7}`. Each improving solution of the model is converted into a guillotine solution and reported.
+
+As for the :ref:`MILP three spaces <internals_rectangleguillotine_milp_three_spaces>` algorithm, the primal heuristics of HiGHS can be disabled (:code:`milp_two_staged_disable_heuristics`, CLI :code:`--milp-two-staged-disable-heuristics 1`).

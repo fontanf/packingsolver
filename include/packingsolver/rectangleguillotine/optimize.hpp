@@ -306,6 +306,20 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     bool tree_search_hypergraph_start_at_knapsack_goal = false;
 
     /**
+     * Disable the primal heuristics of the MILP solver in the
+     * 'milp_three_spaces' algorithm (see
+     * 'MilpThreeSpacesParameters::disable_heuristics').
+     */
+    bool milp_three_spaces_disable_heuristics = false;
+
+    /**
+     * Disable the primal heuristics of the MILP solver in the
+     * 'milp_two_staged' algorithm (see
+     * 'MilpTwoStagedParameters::disable_heuristics').
+     */
+    bool milp_two_staged_disable_heuristics = false;
+
+    /**
      * For VariableSizedBinPacking, in the sequential value correction
      * algorithm, restrict the bin types tried at each step to the ones in
      * which the remaining item type which fits in the smallest number of

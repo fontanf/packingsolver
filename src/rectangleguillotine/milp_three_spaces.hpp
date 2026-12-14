@@ -37,6 +37,16 @@ namespace rectangleguillotine
 struct MilpThreeSpacesParameters: packingsolver::Parameters<Instance, Solution, Output>
 {
     OptimizationMode optimization_mode = OptimizationMode::Anytime;
+
+    /**
+     * Disable the primal heuristics of the MILP solver.
+     *
+     * In the pricing subproblems of the column generation, the knapsack
+     * cutoff is close to the optimum: the solutions found by the heuristics
+     * are rarely above it, and on the hard pricing subproblems, the
+     * heuristics take a significant part of the time.
+     */
+    bool disable_heuristics = false;
 };
 
 /**

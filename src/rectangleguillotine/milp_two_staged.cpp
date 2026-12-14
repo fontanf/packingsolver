@@ -546,6 +546,14 @@ void MilpTwoStaged::run()
     // pricing subproblems of the column generation are close to each other.
     highs.setOptionValue("mip_rel_gap", 1e-7);
     highs.setOptionValue("mip_abs_gap", 1e-9);
+    // See 'MilpTwoStagedParameters::disable_heuristics'.
+    if (parameters_.disable_heuristics) {
+        highs.setOptionValue("mip_heuristic_effort", 0.0);
+        highs.setOptionValue("mip_heuristic_run_feasibility_jump", false);
+        highs.setOptionValue("mip_heuristic_run_rins", false);
+        highs.setOptionValue("mip_heuristic_run_rens", false);
+        highs.setOptionValue("mip_heuristic_run_root_reduced_cost", false);
+    }
     mathoptsolverscmake::load(highs, model_);
     highs.setCallback([this, &label](
                 const int callback_type,

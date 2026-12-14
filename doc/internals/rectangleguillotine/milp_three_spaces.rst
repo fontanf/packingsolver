@@ -55,3 +55,5 @@ With a horizontal and a vertical first cut, every guillotine pattern with at mos
 A penalized resource of capacity :math:`C` and penalty :math:`P` is encoded as in the assignment MILP of the :code:`onedimensional` problem type: a binary variable :math:`z_j` which is 1 iff item type :math:`j` is packed (:math:`u_{jk} \le z_j`), a binary variable :math:`e` with a profit of :math:`-P`, and, for each subset :math:`S` of :math:`C + 1` item types of the resource, :math:`\sum_{j \in S} z_j - e \le C`.
 
 The model is solved with HiGHS, with a single thread and a relative gap of :math:`10^{-7}`. Each improving solution of the model is converted into a guillotine solution and reported. The bound of the model is only valid for the patterns with three spaces: it is not reported.
+
+The primal heuristics of HiGHS can be disabled (:code:`milp_three_spaces_disable_heuristics`, CLI :code:`--milp-three-spaces-disable-heuristics 1`). In the pricing subproblems of the column generation, the knapsack cutoff is close to the optimum, so the solutions found by the heuristics are rarely above it, while the heuristics take a significant part of the time.
