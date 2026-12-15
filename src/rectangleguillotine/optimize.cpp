@@ -783,6 +783,13 @@ void optimize_column_generation(
             kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
             kp_parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
                 = parameters.column_generation_subproblem_tree_search_hypergraph_number_of_operations_per_item;
+            // Without operations, the automatic algorithm selection doesn't
+            // select the 'tree_search_hypergraph' algorithm (see
+            // 'column_generation_subproblem_use_tree_search_hypergraph').
+            if (pricing_type == PricingType::Primal
+                    && !parameters.column_generation_subproblem_use_tree_search_hypergraph) {
+                kp_parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item = 0;
+            }
             kp_parameters.tree_search_hypergraph_maximum_number_of_states
                 = parameters.tree_search_hypergraph_maximum_number_of_states;
             // 'PricingType::Dual' calls are rare and exist to prove a bound:
@@ -820,7 +827,63 @@ void optimize_column_generation(
                     kp_parameters.optimization_mode = OptimizationMode::Exact;
                 kp_parameters.use_benders_decomposition = true;
             }
-            return optimize(kp_instance, kp_parameters);
+            // 'PricingType::Intensified' calls happen once the
+            // 'PricingType::Primal' calls have converged, with the same duals
+            // as the last one: the blocks of the tree search maximal spaces
+            // are generated for the instance, with its profits, instead of
+            // being copied from the blocks generated for the previous pricing
+            // instances (see 'InstanceBuilder::set_instance_cache'), and the
+            // tree search maximal spaces runs alone, the other algorithms
+            // having already run with these duals.
+            if (pricing_type == PricingType::Intensified
+                    && tree_search_maximal_spaces_supported(kp_instance)) {
+                kp_parameters.use_tree_search_maximal_spaces = true;
+                kp_parameters.not_anytime_tree_search_maximal_spaces_queue_size
+                    = parameters.column_generation_intensified_subproblem_tree_search_maximal_spaces_queue_size;
+            }
+            // The tree search hypergraph also runs in the
+            // 'PricingType::Intensified' calls, with more operations than in
+            // the 'PricingType::Primal' calls: with these, it finds many of
+            // the columns that the tree search maximal spaces misses.
+            if (pricing_type == PricingType::Intensified
+                    && parameters.column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item >= 0
+                    && tree_search_hypergraph_supported(kp_instance)
+                    && tree_search_hypergraph_number_of_states(kp_instance)
+                    <= parameters.tree_search_hypergraph_maximum_number_of_states) {
+                kp_parameters.use_tree_search_hypergraph = true;
+                kp_parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
+                    = parameters.column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item;
+            }
+            rectangleguillotine::Output kp_output = optimize(kp_instance, kp_parameters);
+
+            // The MILP three spaces algorithm also runs in the
+            // 'PricingType::Intensified' calls: it finds the columns made of
+            // a few items of large profit with a lot of waste around them,
+            // that the other algorithms miss. It only runs if they neither
+            // found a column reaching the knapsack goal nor proved that there
+            // is none: on most instances, they find the columns, and the MILP
+            // three spaces would mostly spend its time proving the optimality
+            // of a pattern below the knapsack goal. The knapsack cutoff is
+            // close to the optimum: the heuristics of the MILP solver rarely
+            // find solutions above it, and they take a significant part of
+            // the time.
+            if (pricing_type == PricingType::Intensified
+                    && parameters.column_generation_intensified_subproblem_use_milp_three_spaces
+                    && milp_three_spaces_supported(kp_instance)
+                    && !kp_output.is_proven_optimal()) {
+                MilpThreeSpacesParameters milp_parameters;
+                milp_parameters.verbosity_level = 0;
+                milp_parameters.timer = parameters.timer;
+                milp_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+                milp_parameters.optimization_mode = kp_parameters.optimization_mode;
+                milp_parameters.disable_heuristics = true;
+                rectangleguillotine::Output milp_output = milp_three_spaces(kp_instance, milp_parameters);
+                // The bound of the MILP three spaces is not a bound of the
+                // instance: only its solutions are kept.
+                for (const auto& entry: milp_output.solution_pool.solutions())
+                    kp_output.solution_pool.add(entry.solution, entry.label);
+            }
+            return kp_output;
         };
 
     ColumnGenerationParameters<Instance, Solution, rectangleguillotine::Output> cg_parameters;
@@ -831,6 +894,9 @@ void optimize_column_generation(
     cg_parameters.optimization_mode = parameters.optimization_mode;
     cg_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
     cg_parameters.pricing_function_has_dual_bound = true;
+    cg_parameters.pricing_function_has_intensified_pricing = true;
+    cg_parameters.maximum_number_of_node_cutting_plane_iterations
+        = parameters.column_generation_maximum_number_of_node_cutting_plane_iterations;
     // The sequential feasibility scheme solves a column generation for each
     // number of bins from the lower bound: too slow when the solutions use
     // many bins. With a single bin type, the bound of the master problem is
@@ -983,6 +1049,10 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         // anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
 
+        // The blocks generated for the instance, if any, are generated when
+        // the reduced instance needs them (see 'BlocksCache::
+        // generate_for_sub_instances').
+        output.instance_cache = instance.generated_instance_cache();
         algorithm_formatter.end();
         return output;
     }
@@ -1138,9 +1208,16 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
             // For the 'Feasibility' objective (e.g. the subproblems of a
             // Benders decomposition), a single search finds a pattern with
             // all the items or proves that there is none.
+            // Without operations, in the not-anytime modes, it doesn't run
+            // (see 'not_anytime_tree_search_hypergraph_number_of_operations_per_item').
+            bool tree_search_hypergraph_has_operations
+                = parameters.optimization_mode == OptimizationMode::Anytime
+                || parameters.optimization_mode == OptimizationMode::Exact
+                || parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item != 0;
             if (tree_search_hypergraph_supported(instance)
                     && tree_search_hypergraph_number_of_states(instance)
-                    <= parameters.tree_search_hypergraph_maximum_number_of_states) {
+                    <= parameters.tree_search_hypergraph_maximum_number_of_states
+                    && tree_search_hypergraph_has_operations) {
                 use_tree_search_hypergraph = true;
             }
         }
@@ -1232,7 +1309,6 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                     use_column_generation = true;
                 }
             } else {
-                use_tree_search = true;
                 if (mean_number_of_items_in_bins
                         > parameters.many_items_in_bins_threshold) {
                     use_sequential_value_correction = true;
@@ -1243,6 +1319,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                         use_column_generation = true;
                     }
                 }
+                use_tree_search = true;
             }
             // In 'Exact' mode, also run the column generation, whose
             // bound is needed to prove the optimality.
@@ -1251,6 +1328,11 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                     && instance.number_of_non_empty_stacks() == instance.number_of_item_types()) {
                 use_column_generation = true;
             }
+            // The tree search finds good solutions quickly, but it slows
+            // down the column generation, which finds better ones with
+            // time. Only run it when the column generation doesn't run.
+            if (use_column_generation)
+                use_tree_search = false;
         }
     } else if (is_variable_sized_bin_packing(instance.objective())) {
         // Disable algorithms which are not available for this objective.
@@ -1532,6 +1614,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         }
     }
 
+    output.instance_cache = instance.generated_instance_cache();
     algorithm_formatter.end();
     return output;
 }

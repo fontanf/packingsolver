@@ -55,6 +55,12 @@ struct Output: packingsolver::Output<Instance, Solution>
     /** True if the instance has been proven infeasible. */
     bool is_proven_infeasible = false;
 
+    /**
+     * Data generated for the instance which other sub-instances of its
+     * original instance may reuse, or 'nullptr'; see 'InstanceBuilder::
+     * set_instance_cache'.
+     */
+    std::shared_ptr<const InstanceCache> instance_cache;
     /** Label of the algorithm which proved the infeasibility. */
     std::string is_proven_infeasible_label;
 

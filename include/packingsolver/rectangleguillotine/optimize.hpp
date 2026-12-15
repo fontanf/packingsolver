@@ -67,6 +67,13 @@ struct Output: packingsolver::Output<Instance, Solution>
     std::string is_proven_infeasible_label;
 
     /**
+     * Data generated for the instance which other sub-instances of its
+     * original instance may reuse, or 'nullptr'; see 'InstanceBuilder::
+     * set_instance_cache'.
+     */
+    std::shared_ptr<const InstanceCache> instance_cache;
+
+    /**
      * Return 'true' iff the search is done: the current bound proves the best
      * solution optimal, or, for the 'Knapsack' objective, the best solution
      * reaches the knapsack goal (see 'Instance::knapsack_goal'), or the
@@ -373,13 +380,38 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     NodeId column_generation_subproblem_tree_search_queue_size = 128;
 
     /**
-     * Size of the queue in the tree search maximal spaces algorithm for the pricing knapsack
-     * subproblem of the column generation algorithm.
-     *
-     * With a larger queue, it finds more of the columns that the other
-     * pricing algorithms miss, which saves pricing calls.
+     * Size of the queue in the tree search maximal spaces algorithm for the
+     * pricing knapsack subproblem of the column generation algorithm, in the
+     * 'PricingType::Primal' calls.
      */
-    NodeId column_generation_subproblem_tree_search_maximal_spaces_queue_size = 64;
+    NodeId column_generation_subproblem_tree_search_maximal_spaces_queue_size = 16;
+
+    /**
+     * Size of the queue in the tree search maximal spaces algorithm for the
+     * pricing knapsack subproblem of the column generation algorithm, in the
+     * 'PricingType::Intensified' calls, made once the 'PricingType::Primal'
+     * calls have converged.
+     *
+     * With a larger queue, it finds more of the columns that the
+     * 'PricingType::Primal' calls miss, which saves pricing calls.
+     */
+    NodeId column_generation_intensified_subproblem_tree_search_maximal_spaces_queue_size = 64;
+
+    /**
+     * Use the MILP three spaces algorithm for the pricing knapsack
+     * subproblem of the column generation algorithm, in the
+     * 'PricingType::Intensified' calls.
+     */
+    bool column_generation_intensified_subproblem_use_milp_three_spaces = true;
+
+    /**
+     * Maximum number of operations per item of the tree search hypergraph
+     * algorithm for the pricing knapsack subproblem of the column generation
+     * algorithm, in the 'PricingType::Intensified' calls.
+     *
+     * If negative, the tree search hypergraph doesn't run in these calls.
+     */
+    Counter column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item = 1000000;
 
     /**
      * Maximum number of elementary operations of the 'tree_search_hypergraph'
@@ -393,6 +425,33 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      * cost.
      */
     Counter column_generation_subproblem_tree_search_hypergraph_number_of_operations_per_item = 20000;
+
+    /**
+     * Run the 'tree_search_hypergraph' algorithm in the
+     * 'PricingType::Primal' calls of the column generation algorithm.
+     *
+     * With its budget (see
+     * 'column_generation_subproblem_tree_search_hypergraph_number_of_operations_per_item'),
+     * it takes much longer than the tree search maximal spaces algorithm,
+     * which reuses the blocks generated for the previous pricing instances,
+     * and finds few of the columns that it misses. It runs in the
+     * 'PricingType::Intensified' calls instead, with a larger budget (see
+     * 'column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item').
+     */
+    bool column_generation_subproblem_use_tree_search_hypergraph = false;
+
+    /**
+     * Maximum number of cutting-plane iterations at the nodes of the limited
+     * discrepancy search of the column generation algorithm other than the
+     * root; if negative, no maximum.
+     *
+     * The root node gives the bound, and keeps all its cutting-plane
+     * iterations. Below it, a few iterations keep the search on the same
+     * dives as with all the cuts, while more iterations mostly make each node
+     * much more expensive: the cuts are penalized resources of the pricing
+     * instances.
+     */
+    Counter column_generation_maximum_number_of_node_cutting_plane_iterations = 10;
 
     /*
      * Parameters for non-anytime mode
@@ -439,6 +498,9 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      *
      * As for the queue sizes of the other tree search algorithms, the work
      * is proportional to the number of items.
+     *
+     * If 0, the automatic algorithm selection doesn't select the
+     * 'tree_search_hypergraph' algorithm in the not-anytime modes.
      */
     Counter not_anytime_tree_search_hypergraph_number_of_operations_per_item = 10000;
 

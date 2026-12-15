@@ -453,6 +453,13 @@ struct BlocksCache;
 using FeasibilityCallback = std::function<FeasibilityCallbackResult(const Solution&)>;
 
 /**
+ * Data generated for sub-instances of an instance, which other sub-instances
+ * may reuse; see 'InstanceBuilder::set_instance_cache'. No data is generated
+ * for this problem type yet.
+ */
+struct InstanceCache;
+
+/**
  * Instance class for a problem of type "rectangle".
  */
 class Instance
