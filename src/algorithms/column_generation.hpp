@@ -158,12 +158,14 @@ public:
             const Output& output,
             const ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, Output>& pricing_function,
             bool has_pricing_bound = false,
-            bool use_pricing_knapsack_goal = true):
+            bool use_pricing_knapsack_goal = true,
+            bool has_intensified_pricing = false):
         instance_(instance),
         output_(output),
         pricing_function_(pricing_function),
         has_pricing_bound_(has_pricing_bound),
-        use_pricing_knapsack_goal_(use_pricing_knapsack_goal)
+        use_pricing_knapsack_goal_(use_pricing_knapsack_goal),
+        has_intensified_pricing_(has_intensified_pricing)
     { }
 
     virtual PricingOutput solve_pricing(
@@ -189,6 +191,16 @@ public:
     virtual bool has_pricing_bound() const override
     {
         return has_pricing_bound_;
+    }
+
+    /**
+     * Whether 'pricing_function_' does something different for
+     * 'PricingType::Intensified' calls; see 'ColumnGenerationParameters::
+     * pricing_function_has_intensified_pricing'.
+     */
+    virtual bool has_intensified_pricing() const override
+    {
+        return has_intensified_pricing_;
     }
 
     /**
@@ -252,8 +264,19 @@ private:
     /** See 'has_pricing_bound' above. */
     bool has_pricing_bound_ = false;
 
+    /** See 'has_intensified_pricing' above. */
+    bool has_intensified_pricing_ = false;
+
     /** See 'ColumnGenerationParameters::use_pricing_knapsack_goal'. */
     bool use_pricing_knapsack_goal_ = true;
+
+    /**
+     * Data generated for the pricing instances (e.g. the blocks of the tree
+     * search maximal spaces generated with the profits of a pricing
+     * instance), which the next pricing instances reuse; see
+     * 'InstanceBuilder::set_instance_cache'.
+     */
+    decltype(std::declval<Output>().instance_cache) instance_cache_;
 
     /**
      * Cache for the 'VariableSizedBinPacking' 'maximum_number_of_bins'
@@ -277,7 +300,8 @@ columngenerationsolver::Model get_model(
         const Output& output,
         const ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, Output>& pricing_function,
         bool pricing_function_has_dual_bound = false,
-        bool use_pricing_knapsack_goal = true)
+        bool use_pricing_knapsack_goal = true,
+        bool pricing_function_has_intensified_pricing = false)
 {
     columngenerationsolver::Model model;
 
@@ -320,7 +344,7 @@ columngenerationsolver::Model get_model(
     model.pricing_solver = std::unique_ptr<columngenerationsolver::PricingSolver>(
             new ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution, Output>(
                 instance, output, pricing_function, pricing_function_has_dual_bound,
-                use_pricing_knapsack_goal));
+                use_pricing_knapsack_goal, pricing_function_has_intensified_pricing));
     return model;
 }
 
@@ -462,6 +486,11 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
         kp_instance_builder.set_objective(Objective::Knapsack);
         kp_instance_builder.set_parameters(instance_.parameters());
         kp_instance_builder.set_original_instance(instance_);
+        // Only the pricing instances of the 'PricingType::Intensified' calls
+        // generate their data.
+        kp_instance_builder.set_instance_cache(
+                instance_cache_,
+                pricing_type == PricingType::Intensified);
         BinTypeId kp_bin_type_id = kp_instance_builder.add_bin_type_from_original_instance(bin_type_id);
         kp_instance_builder.set_bin_type_copies(kp_bin_type_id, 1);
         kp_instance_builder.set_bin_type_copies_min(kp_bin_type_id, 0);
@@ -778,6 +807,14 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
         //std::cout << "pricing_function" << std::endl;
         auto kp_output = pricing_function_(kp_instance, pricing_type);
         //std::cout << "pricing_function end" << std::endl;
+        if (kp_output.instance_cache != nullptr) {
+            instance_cache_ = InstanceBuilder::merge_instance_caches(
+                    instance_,
+                    instance_cache_,
+                    *kp_output.instance_cache,
+                    kp2vbpp,
+                    {bin_type_id});
+        }
 
         // Update the reduced cost bound for this bin type from 'kp_output.
         // knapsack_bound' alone - computed once per bin type, unconditionally
@@ -1703,6 +1740,24 @@ struct ColumnGenerationParameters: packingsolver::Parameters<Instance, Solution,
     columngenerationsolver::Activation use_cutting_planes = columngenerationsolver::Activation::Always;
 
     /**
+     * Maximum number of cutting-plane iterations at the root node of the
+     * limited discrepancy search (see 'columngenerationsolver::
+     * LimitedDiscrepancySearchParameters::
+     * maximum_number_of_root_cutting_plane_iterations'); if negative, no
+     * maximum.
+     */
+    Counter maximum_number_of_root_cutting_plane_iterations = -1;
+
+    /**
+     * Maximum number of cutting-plane iterations at the other nodes of the
+     * limited discrepancy search (see 'columngenerationsolver::
+     * LimitedDiscrepancySearchParameters::
+     * maximum_number_of_node_cutting_plane_iterations'); if negative, no
+     * maximum.
+     */
+    Counter maximum_number_of_node_cutting_plane_iterations = -1;
+
+    /**
      * Whether 'pricing_function' has something genuinely useful to offer
      * for 'columngenerationsolver::PricingSolver::PricingType::Dual' calls
      * - i.e. whether it actually branches on the 'PricingType' it is given
@@ -1716,6 +1771,18 @@ struct ColumnGenerationParameters: packingsolver::Parameters<Instance, Solution,
      * redo its regular search.
      */
     bool pricing_function_has_dual_bound = false;
+
+    /**
+     * Whether 'pricing_function' does something different for
+     * 'PricingType::Intensified' calls, which the column generation then
+     * makes once 'PricingType::Primal' pricing has converged (see
+     * 'columngenerationsolver::PricingSolver::solve_pricing'). The pricing
+     * instances of the 'PricingType::Primal' calls only reuse the data
+     * generated for the previous pricing instances (see
+     * 'InstanceBuilder::set_instance_cache'); the ones of the
+     * 'PricingType::Intensified' calls generate their own.
+     */
+    bool pricing_function_has_intensified_pricing = false;
 
     /**
      * Give the pricing knapsack problems a knapsack goal: the pricing solver
@@ -1905,8 +1972,11 @@ Output column_generation(
             sub_parameters.internal_diving = parameters.internal_diving;
             sub_parameters.rounding_heuristic = parameters.rounding_heuristic;
             sub_parameters.use_cutting_planes = parameters.use_cutting_planes;
+            sub_parameters.maximum_number_of_root_cutting_plane_iterations = parameters.maximum_number_of_root_cutting_plane_iterations;
+            sub_parameters.maximum_number_of_node_cutting_plane_iterations = parameters.maximum_number_of_node_cutting_plane_iterations;
             sub_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
             sub_parameters.pricing_function_has_dual_bound = parameters.pricing_function_has_dual_bound;
+            sub_parameters.pricing_function_has_intensified_pricing = parameters.pricing_function_has_intensified_pricing;
             sub_parameters.use_pricing_knapsack_goal = parameters.use_pricing_knapsack_goal;
             sub_parameters.column_generation_messages_streams = column_generation_messages_streams;
             Output sub_output = column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, Output>(
@@ -1955,7 +2025,8 @@ Output column_generation(
     columngenerationsolver::Model cgs_model
         = get_model<Instance, InstanceBuilder, Solution, Output>(
                 instance, output, pricing_function, parameters.pricing_function_has_dual_bound,
-                parameters.use_pricing_knapsack_goal);
+                parameters.use_pricing_knapsack_goal,
+                parameters.pricing_function_has_intensified_pricing);
     columngenerationsolver::LimitedDiscrepancySearchParameters cgslds_parameters;
     cgslds_parameters.verbosity_level = 0;
     if (!column_generation_messages_streams.empty()) {
@@ -2049,6 +2120,8 @@ Output column_generation(
     cgslds_parameters.column_generation_parameters.solver_name
         = parameters.linear_programming_solver_name;
     cgslds_parameters.cutting_planes = parameters.use_cutting_planes;
+    cgslds_parameters.maximum_number_of_root_cutting_plane_iterations = parameters.maximum_number_of_root_cutting_plane_iterations;
+    cgslds_parameters.maximum_number_of_node_cutting_plane_iterations = parameters.maximum_number_of_node_cutting_plane_iterations;
     if (column_pool != nullptr)
         cgslds_parameters.column_pool = *column_pool;
     if (initial_columns != nullptr)

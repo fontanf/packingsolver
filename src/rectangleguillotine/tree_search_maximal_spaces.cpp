@@ -83,27 +83,50 @@ BranchingSchemeMaximalSpaces::BranchingSchemeMaximalSpaces(
         }
     }
 
-    // Blocks of each item type.
-    item_type_blocks_.resize(instance_.number_of_item_types());
+    // Blocks by decreasing area.
+    const std::vector<Block>& bin_type_blocks = blocks_[bin_type_id];
+    sorted_block_ids_.resize(bin_type_blocks.size());
+    std::iota(sorted_block_ids_.begin(), sorted_block_ids_.end(), (ItemPos)0);
+    std::stable_sort(
+            sorted_block_ids_.begin(),
+            sorted_block_ids_.end(),
+            [&bin_type_blocks](ItemPos block_id_1, ItemPos block_id_2)
+            {
+                return bin_type_blocks[block_id_1].rect.area()
+                    > bin_type_blocks[block_id_2].rect.area();
+            });
+    sorted_block_areas_.resize(bin_type_blocks.size());
+    for (ItemPos block_pos = 0;
+            block_pos < (ItemPos)sorted_block_ids_.size();
+            ++block_pos) {
+        sorted_block_areas_[block_pos] = bin_type_blocks[sorted_block_ids_[block_pos]].rect.area();
+    }
+
+    // Upper bound of the guide of a block per unit of its area: the profit
+    // per unit of area of its items is at most the largest one of the item
+    // types, and their area is at most its area.
+    if (!guide_upper_bounds_.empty()) {
+        double maximum_profit_density = 0.0;
+        for (ItemTypeId item_type_id = 0;
+                item_type_id < instance_.number_of_item_types();
+                ++item_type_id) {
+            const ItemType& item_type = instance_.item_type(item_type_id);
+            maximum_profit_density = (std::max)(
+                    maximum_profit_density,
+                    item_type.profit / item_type.area());
+        }
+        guide_upper_bound_per_area_ = (1 + 1e-9) * std::pow(
+                maximum_profit_density,
+                parameters_.profit_density_exponent);
+    }
+
+    // Blocks of a single item.
     for (ItemPos block_id = 0;
             block_id < (ItemPos)blocks_[bin_type_id].size();
             ++block_id) {
-        const Block& block = blocks_[bin_type_id][block_id];
-        for (const std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies)
-            item_type_blocks_[item_copy.first].push_back({item_copy.second, block_id});
+        if (blocks_[bin_type_id][block_id].number_of_items == 1)
+            single_item_block_ids_.push_back(block_id);
     }
-    for (std::vector<std::pair<ItemPos, ItemPos>>& item_type_blocks: item_type_blocks_) {
-        std::stable_sort(
-                item_type_blocks.begin(),
-                item_type_blocks.end(),
-                [](
-                    const std::pair<ItemPos, ItemPos>& item_type_block_1,
-                    const std::pair<ItemPos, ItemPos>& item_type_block_2)
-                {
-                    return item_type_block_1.first > item_type_block_2.first;
-                });
-    }
-    invalid_blocks_.assign(blocks_[bin_type_id].size(), 0);
 
     // Reachable lengths. A row of items separated by cuts is as wide as the
     // sum of the widths of its items plus a cut thickness per item, minus
@@ -190,6 +213,31 @@ const std::vector<double>& BranchingSchemeMaximalSpaces::insertion_resource_cons
             block.item_copies,
             block.resource_consumption,
             insertion_resource_consumption_);
+}
+
+ItemPos BranchingSchemeMaximalSpaces::first_block_pos(
+        const EmptySpace& space) const
+{
+    Area space_area = (Area)space.width * space.height;
+    return (ItemPos)(std::lower_bound(
+                sorted_block_areas_.begin(),
+                sorted_block_areas_.end(),
+                space_area,
+                [](Area block_area, Area area) { return block_area > area; })
+            - sorted_block_areas_.begin());
+}
+
+bool BranchingSchemeMaximalSpaces::block_valid(
+        const Node& node,
+        const Block& block) const
+{
+    for (const std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies) {
+        if (node.item_number_of_copies[item_copy.first] + item_copy.second
+                > instance_.item_type(item_copy.first).copies) {
+            return false;
+        }
+    }
+    return block_resource_feasible(node, block);
 }
 
 bool BranchingSchemeMaximalSpaces::block_resource_feasible(
@@ -380,11 +428,6 @@ BranchingSchemeMaximalSpaces::root() const
 
     BinTypeId bin_type_id = instance_.bin_type_id(0);
     node->resource_consumption.assign(instance_.bin_type(bin_type_id).number_of_resources(), 0.0);
-    // The blocks which exceed the capacity of a resource which is not
-    // penalized are not generated.
-    node->valid_block_ids.resize(blocks_[bin_type_id].size());
-    std::iota(node->valid_block_ids.begin(), node->valid_block_ids.end(), (ItemPos)0);
-
     return node;
 }
 
@@ -417,9 +460,14 @@ BranchingSchemeMaximalSpaces::insertions(
     // one is reported (see 'report_solution').
     Profit best_insertion_profit = -std::numeric_limits<Profit>::infinity();
     ItemPos best_insertion_pos = -1;
-    for (ItemPos block_id: parent->valid_block_ids) {
+    for (ItemPos block_pos = first_block_pos(space);
+            block_pos < (ItemPos)sorted_block_ids_.size();
+            ++block_pos) {
+        ItemPos block_id = sorted_block_ids_[block_pos];
         const Block& block = blocks_[bin_type_id][block_id];
         if (block.rect.w > space.width || block.rect.h > space.height)
+            continue;
+        if (!block_valid(*parent, block))
             continue;
         Profit profit = parent->profit + insertion_profit(*parent, block);
         if (profit > best_insertion_profit) {
@@ -510,14 +558,25 @@ BranchingSchemeMaximalSpaces::best_insertion(Node& node) const
     best.block_id = -1;
     double best_guide = -1.0;
 
-    for (ItemPos block_id: node.valid_block_ids) {
-        const Block& block = blocks_[bin_type_id][block_id];
-        if (block.rect.w > space.width || block.rect.h > space.height)
-            continue;
+    for (ItemPos block_pos = first_block_pos(space);
+            block_pos < (ItemPos)sorted_block_ids_.size();
+            ++block_pos) {
+        // The next blocks are smaller: their guides are smaller than the
+        // upper bound of the guides of the blocks of this area.
+        if (guide_upper_bound_per_area_ >= 0
+                && guide_upper_bound_per_area_ * sorted_block_areas_[block_pos] <= best_guide) {
+            break;
+        }
+        ItemPos block_id = sorted_block_ids_[block_pos];
         if (!guide_upper_bounds_.empty()
                 && guide_upper_bounds_[block_id] <= best_guide) {
             continue;
         }
+        const Block& block = blocks_[bin_type_id][block_id];
+        if (block.rect.w > space.width || block.rect.h > space.height)
+            continue;
+        if (!block_valid(node, block))
+            continue;
         double guide = insertion_guide(node, space, block, cut_is_vertical(space.depth, co));
         if (guide > best_guide) {
             best_guide = guide;
@@ -629,76 +688,20 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
         }
     }
 
-    // Update valid block ids based on new item copy counts.
-    if (has_hard_resources_) {
-        std::vector<ItemPos> new_valid;
-        new_valid.reserve(node.valid_block_ids.size());
-        for (ItemPos block_id: node.valid_block_ids) {
-            const Block& candidate = blocks_[bin_type_id][block_id];
-            bool valid = true;
-            for (const std::pair<ItemTypeId, ItemPos>& item_copy: candidate.item_copies) {
-                if (node.item_number_of_copies[item_copy.first] + item_copy.second
-                        > instance_.item_type(item_copy.first).copies) {
-                    valid = false;
-                    break;
-                }
-            }
-            // The consumptions only increase: a block which exceeds the
-            // capacity of a resource which is not penalized can't be placed
-            // anymore.
-            if (valid && !block_resource_feasible(node, candidate))
-                valid = false;
-            if (valid)
-                new_valid.push_back(block_id);
-        }
-        node.valid_block_ids = std::move(new_valid);
-    } else {
-        // Only the numbers of copies of the item types of the inserted block
-        // have changed: the blocks which become invalid are the ones with
-        // more copies of one of them than its remaining copies, a prefix of
-        // its blocks (see 'item_type_blocks_'). They are marked, then
-        // removed from the valid blocks, in the same order.
-        bool has_invalid_blocks = false;
-        for (const std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies) {
-            ItemPos remaining_copies = instance_.item_type(item_copy.first).copies
-                - node.item_number_of_copies[item_copy.first];
-            for (const std::pair<ItemPos, ItemPos>& item_type_block: item_type_blocks_[item_copy.first]) {
-                if (item_type_block.first <= remaining_copies)
-                    break;
-                invalid_blocks_[item_type_block.second] = 1;
-                has_invalid_blocks = true;
-            }
-        }
-        if (has_invalid_blocks) {
-            node.valid_block_ids.erase(
-                    std::remove_if(
-                        node.valid_block_ids.begin(),
-                        node.valid_block_ids.end(),
-                        [this](ItemPos block_id)
-                        {
-                            return invalid_blocks_[block_id] == 1;
-                        }),
-                    node.valid_block_ids.end());
-            for (const std::pair<ItemTypeId, ItemPos>& item_copy: block.item_copies) {
-                ItemPos remaining_copies = instance_.item_type(item_copy.first).copies
-                    - node.item_number_of_copies[item_copy.first];
-                for (const std::pair<ItemPos, ItemPos>& item_type_block: item_type_blocks_[item_copy.first]) {
-                    if (item_type_block.first <= remaining_copies)
-                        break;
-                    invalid_blocks_[item_type_block.second] = 0;
-                }
-            }
-        }
-    }
-
-    // Remove empty spaces in which no valid block fits.
+    // Remove empty spaces in which no valid block fits. Without resources
+    // which are not penalized, a valid block fits iff a valid block of a
+    // single item does.
+    const std::vector<ItemPos>& candidate_block_ids = (has_hard_resources_)?
+        sorted_block_ids_:
+        single_item_block_ids_;
     ItemPos space_idx = 0;
     while (space_idx < (ItemPos)node.empty_spaces.size()) {
         bool has_fitting_block = false;
-        for (ItemPos block_id: node.valid_block_ids) {
+        for (ItemPos block_id: candidate_block_ids) {
             const Block& candidate = blocks_[bin_type_id][block_id];
             if (candidate.rect.w <= node.empty_spaces[space_idx].width
-                    && candidate.rect.h <= node.empty_spaces[space_idx].height) {
+                    && candidate.rect.h <= node.empty_spaces[space_idx].height
+                    && block_valid(node, candidate)) {
                 has_fitting_block = true;
                 break;
             }

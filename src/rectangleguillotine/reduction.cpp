@@ -712,7 +712,11 @@ bool Reduction::absorb_companions(
         if (candidates.size() < 2)
             break;
         bool applied = false;
-        for (size_t group_size = 2; group_size <= candidates.size(); ++group_size) {
+        for (size_t group_size = 2;
+                group_size <= candidates.size()
+                && (parameters.companion_absorption_maximum_group_size < 0
+                    || (ItemPos)group_size <= parameters.companion_absorption_maximum_group_size);
+                ++group_size) {
             if (parameters.timer.needs_to_end())
                 return found;
             std::vector<ItemTypeId> group(candidates.begin(), candidates.begin() + group_size);
@@ -929,7 +933,11 @@ bool Reduction::absorb_both_companions(
         if (candidates.size() < 2)
             break;
         bool applied = false;
-        for (size_t group_size = 2; group_size <= candidates.size(); ++group_size) {
+        for (size_t group_size = 2;
+                group_size <= candidates.size()
+                && (parameters.companion_absorption_maximum_group_size < 0
+                    || (ItemPos)group_size <= parameters.companion_absorption_maximum_group_size);
+                ++group_size) {
             if (parameters.timer.needs_to_end())
                 return found;
             std::vector<ItemTypeId> group(candidates.begin(), candidates.begin() + group_size);
