@@ -13,7 +13,7 @@ Principle
 
 It lies between the :ref:`tree search <internals_irregular_tree_search>` and the :ref:`tree search with periodic packings <internals_irregular_tree_search_periodic_packing>`:
 
-* like the latter, a node stores the *maximal empty spaces* of the bin, a *block* of items is packed at each stage, in the empty space closest to the bottom-left corner of the bin, and the nodes are evaluated by completing them greedily;
+* like the latter, a node stores the *maximal empty spaces* of the bin, a *block* of items is packed at each stage, in the empty space closest to the bottom-left corner of the bin;
 * like the former, the items are described by their actual (simplified) shapes, decomposed into trapezoids, and a block is inserted by resting it on a supporting part of the bin or of the blocks already packed and by sliding it to the right until it doesn't overlap them.
 
 The algorithm thus works on two representations of the geometry at the same time:
@@ -74,10 +74,11 @@ Nodes
 A node stores:
 
 * the blocks packed, with their positions;
-* the trapezoids which a new block must not overlap: the obstacles of the bin and the inflated trapezoids of the items packed;
+* the trapezoids which a new block must not overlap: the obstacles of the bin and the inflated trapezoids of the items packed. They are stored by group, one for the obstacles and one for each block packed; the groups are never modified, so a child shares the groups of its parent instead of copying them;
 * the maximal empty spaces;
 * for each item type, its number of copies packed, and the blocks which don't use more copies than available and don't exceed the capacity of a resource which is not *penalize* given the blocks already packed, called the *valid* blocks;
-* the number of items packed, their area, their profit, their resource consumption (the sum of the consumptions of the fixed items and of the blocks packed), and the profit of the greedy completion of the node (see below).
+* the number of items packed, their area, their profit, their resource consumption (the sum of the consumptions of the fixed items and of the blocks packed);
+* the sum of the values of its insertions, and for each corner of the bin, the rectangle from this corner covering the blocks inserted at it, from which its guide is computed (see below).
 
 **Maximal empty spaces.** An empty space is an axis-aligned rectangle of the bin which doesn't overlap the rectangles covering the items packed and the obstacles. An empty space is *maximal* if it isn't contained in another empty space. The maximal empty spaces may overlap each other.
 
@@ -156,15 +157,21 @@ If the top of the horizontal arm was sloped down to the right, the triangle woul
 Search
 ------
 
-**Greedy completion.** A node is completed greedily by applying, at each stage, its insertion of best score, until it has no insertion left. Only the best insertion is computed at each stage: the candidate blocks are slid until the bound of the next one is below the best score found (see the score bounds above). The greedy completion checks the time limit at each stage, and stops early when it is reached.
+**Children.** The children of a node are generated one by one, in the order of the scores of its insertions; the insertion of each child is computed when the child is generated, so the blocks which can't be ranked among the children generated are not slid. With a beam of size 1, the search is thus the greedy which applies, at each stage, the insertion of best score.
 
-**Children.** The children of a node are generated one by one, in the order of the scores of its insertions; the insertion of each child is computed when the child is generated, so the blocks which can't be ranked among the children generated are not slid. Each child is evaluated by its greedy completion: its *greedy value* is the profit of the greedy completion. The solution of a node is its greedy completion, converted back into the original frame.
+**Guide.** The nodes are not evaluated by completing them greedily: since the greedy completion of the first child of a node is the greedy completion of the node itself, this would repeat the same greedy at each depth, and the cost of a search would grow with the square of the size of its beam. Instead, a node is evaluated by the score of an insertion extended to the whole node:
 
-**Solutions seen by the branching scheme.** For the :code:`knapsack` and :code:`feasibility` objectives, the branching scheme also stores the solutions it sees which are not nodes of the search, when they are better than the best solution seen so far: the node with each block slid in the selected empty space when generating the insertions of a node (only the blocks actually slid, see the score bounds above), and the greedy completions.
+.. math::
 
-**Beam search.** The tree is explored by an iterative beam search (:code:`treesearchsolver::iterative_beam_search`). At each depth, the beam keeps the nodes with the largest greedy values (then the largest profits); at most as many children as the size of the beam are generated for each node. The best solution found is the one of the node with the largest greedy value.
+   V \times D^\beta
 
-**Dominance.** Among the nodes with the same number of copies of each item type, only the one with the largest greedy value is kept (with a history shared by all the depths).
+where :math:`V` is the sum of the values of its insertions, and :math:`D` the area of the items of its blocks divided by the area of the union of the rectangles from the corners of the bin covering them, capped at 1. The number of items, which in the score of an insertion favors the blocks of few items, is not used.
+
+**Solutions.** For the :code:`knapsack` and :code:`feasibility` objectives, the solution of a node is the node itself, converted back into the original frame. The branching scheme also stores the solutions it sees which are not nodes of the search, when they are better than the best solution seen so far: the node with each block slid in the selected empty space when generating the insertions of a node (only the blocks actually slid, see the score bounds above). For the objectives minimizing the extent of the items, the solutions are the nodes packing all the items, and a node is pruned if its extent, which doesn't decrease when items are added, isn't smaller than the one of the best solution.
+
+**Beam search.** The tree is explored by an iterative beam search (:code:`treesearchsolver::iterative_beam_search`). At each depth, the beam keeps the nodes with the largest guides (then the largest profits); at most as many children as the size of the beam are generated for each node.
+
+**Dominance.** Among the nodes with the same number of copies of each item type, only the one with the largest guide is kept, or, when minimizing the extent, the one with the smallest extent (with a history shared by all the depths). The nodes stay in the history once their children are generated; the data only used to generate the children (the insertion generator, the trapezoids, the empty spaces and the valid blocks) are then released, when the search moves to another node.
 
 In anytime mode, the size of the beam grows at each restart. In the non-anytime modes, a beam search of size 1 then one of size :code:`not_anytime_tree_search_maximal_spaces_queue_size` (4 by default) are run.
 
@@ -188,7 +195,7 @@ Limitations
 * The empty spaces are approximations of the free space: a block which only fits across several empty spaces, or whose core rectangle is too large for the empty spaces of a concavity, may be missed.
 * Only the bottom-left corner of the bin is used as anchor (in each direction), unlike in the tree search with periodic packings, where the empty space closest to any corner of the bin is selected.
 * Summing the consumptions of the blocks is exact for the uniform consumption schedules. For a non-increasing schedule, such as the ones of the cuts of the Benders decomposition, it overestimates the consumption when the copies of an item type are in several blocks: this is conservative for the resources which are not *penalize*, and may charge a penalty which the solution doesn't.
-* The greedy completions dominate the running time: each child is evaluated by a greedy completion, which slides at each stage the candidate blocks whose score bound isn't below the best score. When the bounds don't discriminate the blocks, for example with many different item types of similar sizes and fill rates, most of them are slid, and the algorithm gets slow.
+* The slides dominate the running time: to generate the children of a node, the candidate blocks whose score bound isn't below the score of the last child are slid. When the bounds don't discriminate the blocks, for example with many different item types of similar sizes and fill rates, or with periodic blocks of items with many edges, most of them are slid, and the algorithm gets slow.
 
 Automatic selection
 -------------------
