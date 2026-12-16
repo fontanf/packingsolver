@@ -1210,9 +1210,17 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
 
     const BlockGeometry& geometry = block_geometry(0, insertion.block_id);
     auto block_trapezoids = std::make_shared<std::vector<GeneralizedTrapezoid>>();
-    for (const auto& item_shape_trapezoids: geometry.shapes_inflated)
-        for (const GeneralizedTrapezoid& trapezoid: item_shape_trapezoids)
-            block_trapezoids->push_back(shifted(trapezoid, position.x, position.y));
+    for (const auto& item_shape_trapezoids: geometry.shapes_inflated) {
+        for (const GeneralizedTrapezoid& trapezoid: item_shape_trapezoids) {
+            GeneralizedTrapezoid shifted_trapezoid = shifted(trapezoid, position.x, position.y);
+            // Shifting a very thin trapezoid may make it flat, by rounding:
+            // it can't be overlapped anymore, and it can't be mirrored (see
+            // 'mirrored').
+            if (!(shifted_trapezoid.y_bottom() < shifted_trapezoid.y_top()))
+                continue;
+            block_trapezoids->push_back(shifted_trapezoid);
+        }
+    }
     node.trapezoids.push_back(block_trapezoids);
 
     // Update the value and the profit before the resource consumptions: the
