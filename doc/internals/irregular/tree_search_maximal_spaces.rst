@@ -6,14 +6,14 @@ Tree search with maximal spaces
 Objectives
 ----------
 
-This algorithm only handles instances with a single bin. It solves the :code:`knapsack` and :code:`feasibility` objectives directly, and the :code:`bin-packing`, :code:`bin-packing-with-leftovers`, :code:`open-dimension-x`, :code:`open-dimension-y` and :code:`open-dimension-xy` objectives through the :ref:`sequential feasibility <internals_generic_algorithms_sequential_feasibility>` algorithm, which solves a sequence of :code:`feasibility` sub-problems with this algorithm. It supports the resources of the bin.
+This algorithm only handles instances with a single bin. It solves the :code:`knapsack` and :code:`feasibility` objectives directly, and the :code:`bin-packing`, :code:`bin-packing-with-leftovers`, :code:`open-dimension-x`, :code:`open-dimension-y` and :code:`open-dimension-xy` objectives through the :ref:`sequential feasibility <internals_generic_algorithms_sequential_feasibility>` algorithm, which solves a sequence of :code:`feasibility` sub-problems with this algorithm. With :code:`tree_search_maximal_spaces_use_sequential_feasibility` set to false, the :code:`bin-packing-with-leftovers`, :code:`open-dimension-x` and :code:`open-dimension-y` objectives are solved directly, by minimizing the extent of the items (see below). It supports the resources of the bin.
 
 Principle
 ---------
 
 It lies between the :ref:`tree search <internals_irregular_tree_search>` and the :ref:`tree search with periodic packings <internals_irregular_tree_search_periodic_packing>`:
 
-* like the latter, a node stores the *maximal empty spaces* of the bin, a *block* of items is packed at each stage, in the empty space closest to the bottom-left corner of the bin;
+* like the latter, a node stores the *maximal empty spaces* of the bin, a *block* of items is packed at each stage, in the empty space closest to a corner of the bin;
 * like the former, the items are described by their actual (simplified) shapes, decomposed into trapezoids, and a block is inserted by resting it on a supporting part of the bin or of the blocks already packed and by sliding it to the right until it doesn't overlap them.
 
 The algorithm thus works on two representations of the geometry at the same time:
@@ -26,12 +26,26 @@ Unlike in the tree search, a block can be packed in any empty space, including t
 Frame
 -----
 
-As in the tree search, everything is computed in the frame of a *direction*, obtained by mirroring and transposing the instance: the bin and the items are converted into this frame, the algorithm packs the items towards the bottom-left corner of the frame, and the positions found are converted back at the end. Two directions are used, in parallel:
+As in the tree search, everything is computed in the frame of a *direction*, obtained by mirroring and transposing the instance: the bin and the items are converted into this frame, and the positions found are converted back at the end. Two directions are used, in parallel:
 
-* from left to right then from bottom to top (the original frame);
-* from bottom to top then from left to right (the frame where the x and y axes are exchanged).
+* for the :code:`knapsack` and :code:`feasibility` objectives, from left to right then from bottom to top (the original frame), and from bottom to top then from left to right (the frame where the x and y axes are exchanged);
+* for the :code:`open-dimension-x` (resp. :code:`open-dimension-y`) objective solved directly, the two directions packing the items from left to right (resp. from bottom to top);
+* for the :code:`bin-packing-with-leftovers` objective solved directly, the two directions starting from the corner of the leftover mode (for example, from the bottom-left corner for the bottom-left modes), or from the side of the leftover mode for a side leftover mode.
+
+When the blocks are inserted at several corners (see below), the second direction of the open dimension objectives and of the side leftover modes is the first one with the y-axis mirrored, which is already covered by the corners: only the first direction is used.
 
 In the following, "left", "bottom", etc. refer to the frame of the direction.
+
+Corners
+-------
+
+The blocks can be inserted at several corners of the bin (parameter :code:`use_multiple_corners`, true by default):
+
+* the 4 corners for the :code:`knapsack` and :code:`feasibility` objectives;
+* the 2 left corners when minimizing the extent of the items along the x-axis: the :code:`open-dimension-x` and :code:`open-dimension-y` objectives, and the :code:`bin-packing-with-leftovers` objective with a side leftover mode, solved directly;
+* only the bottom-left corner otherwise.
+
+An insertion at a corner is computed in the frame of this corner, in which it is the bottom-left corner of the bin: corner 0 is the bottom-left corner of the direction frame; in corner 1 (resp. 2), the x-axis (resp. y-axis) is mirrored; in corner 3, both are. The blocks are built in each of these frames, and the trapezoids of the node, stored in the frame of corner 0, are mirrored into the frame of the corner. In the following, the insertions are described in the frame of their corner.
 
 All the lengths are scaled (see :code:`scale_value` in the instance parameters).
 
@@ -84,7 +98,7 @@ A node stores:
 
 Since the rectangles contain the items, the empty spaces are really empty, but they don't cover all the free space: the parts of the rectangles outside of the items (their waste) are free but in no empty space. This is why the empty spaces are only used to select where to try to insert a block, and why the blocks are allowed to stick out of them.
 
-In the example below, an L-shape is covered by 2 rectangles, without waste, and a triangle by 3 rectangles, whose parts outside the triangle are wasted. The node has 7 maximal empty spaces; the one whose bottom-left corner is the closest to the bottom-left corner of the bin is selected for the next insertions (see below):
+In the example below, an L-shape is covered by 2 rectangles, without waste, and a triangle by 3 rectangles, whose parts outside the triangle are wasted. The node has 7 maximal empty spaces; with the bottom-left corner only, the one whose bottom-left corner is the closest to the bottom-left corner of the bin is selected for the next insertions (see below):
 
 .. image:: ../../img/irregular_maximal_empty_spaces.svg
    :align: center
@@ -105,7 +119,12 @@ Insertions
 
 The insertions of a node are computed as follows.
 
-**1. Selection of the empty space.** The empty space whose bottom-left corner is the closest to the bottom-left corner of the bin, in Manhattan distance, is selected; in case of a tie, the largest one.
+**1. Selection of the empty space.** An empty space and a corner are selected:
+
+* when minimizing the extent of the items, the empty space closest to the left side of the bin, then to one of its left corners (among the corners used), then the largest one, so that the items progress along the x-axis;
+* otherwise, the empty space and the corner such that the corner of the empty space is the closest to this corner of the bin, in Manhattan distance; in case of a tie, the largest empty space.
+
+The insertions are then computed in the frame of the selected corner.
 
 **2. Candidate blocks.** The candidate blocks are the valid blocks which may fit in the selected empty space.
 
@@ -185,6 +204,7 @@ The parameters of the branching scheme (:code:`BranchingSchemeMaximalSpaces::Par
 * :code:`rectangle_approximation_ratio` (default 0.1): the initial maximum waste of the rectangles covering an item, as a ratio of its area; also the tolerance of the test "may fit";
 * :code:`maximum_number_of_rectangles` (default 8): the maximum number of rectangles covering an item;
 * :code:`use_periodic_blocks` (default true): whether to use the periodic blocks, or only the single items;
+* :code:`use_multiple_corners` (default true): whether to insert the blocks at several corners of the bin, or only at the bottom-left one (see the corners above);
 * :code:`beta` (default 2) and :code:`gamma` (default 0.4): the exponents of the score;
 * :code:`profit_density_exponent` (default 2): the exponent :math:`k` of the profit density in the value of a block.
 
@@ -193,7 +213,6 @@ Limitations
 
 * The defects are always obstacles, whatever the quality rules of the items.
 * The empty spaces are approximations of the free space: a block which only fits across several empty spaces, or whose core rectangle is too large for the empty spaces of a concavity, may be missed.
-* Only the bottom-left corner of the bin is used as anchor (in each direction), unlike in the tree search with periodic packings, where the empty space closest to any corner of the bin is selected.
 * Summing the consumptions of the blocks is exact for the uniform consumption schedules. For a non-increasing schedule, such as the ones of the cuts of the Benders decomposition, it overestimates the consumption when the copies of an item type are in several blocks: this is conservative for the resources which are not *penalize*, and may charge a penalty which the solution doesn't.
 * The slides dominate the running time: to generate the children of a node, the candidate blocks whose score bound isn't below the score of the last child are slid. When the bounds don't discriminate the blocks, for example with many different item types of similar sizes and fill rates, or with periodic blocks of items with many edges, most of them are slid, and the algorithm gets slow.
 
