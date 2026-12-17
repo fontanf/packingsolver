@@ -729,16 +729,16 @@ void optimize_dichotomic_search(
     request_periodic_packings(instance, parameters, algorithm_formatter);
     double waste_percentage_upper_bound = std::numeric_limits<double>::infinity();
     double maximum_approximation_ratio = parameters.initial_maximum_approximation_ratio;
-    for (Counter queue_size = 1;;) {
-
-        if (parameters.optimization_mode != OptimizationMode::Anytime
-                && parameters.optimization_mode != OptimizationMode::Exact) {
-            queue_size = parameters.not_anytime_dichotomic_search_subproblem_tree_search_queue_size;
-            maximum_approximation_ratio = parameters.not_anytime_maximum_approximation_ratio;
-        }
+    // In 'Anytime' mode, the effort of each algorithm of the bin packing
+    // subproblems is its own initial effort, the same as in the subproblems
+    // of the sequential value correction algorithm, multiplied by a growth
+    // factor doubled after each dichotomic search. Thus, the first
+    // dichotomic search quickly finds solutions, and the effort increases
+    // when the algorithm converges.
+    for (Counter growth_factor = 1;;) {
 
         DichotomicSearchFunction<Instance, Solution> bpp_solve
-            = [&algorithm_formatter, &parameters, queue_size, maximum_approximation_ratio](const Instance& bpp_instance)
+            = [&algorithm_formatter, &parameters, growth_factor, maximum_approximation_ratio](const Instance& bpp_instance)
             {
                 OptimizeParameters bpp_parameters;
                 // The leftovers of the sub-instance don't matter.
@@ -751,10 +751,50 @@ void optimize_dichotomic_search(
                     = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
                     OptimizationMode::NotAnytimeSequential:
                     OptimizationMode::NotAnytimeDeterministic;
-                bpp_parameters.not_anytime_maximum_approximation_ratio = maximum_approximation_ratio;
-                bpp_parameters.not_anytime_tree_search_queue_size = queue_size;
                 bpp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
                 bpp_parameters.local_search_weighting_scheme = parameters.local_search_weighting_scheme;
+                if (parameters.optimization_mode != OptimizationMode::Anytime
+                        && parameters.optimization_mode != OptimizationMode::Exact) {
+                    bpp_parameters.not_anytime_maximum_approximation_ratio
+                        = parameters.not_anytime_maximum_approximation_ratio;
+                    bpp_parameters.not_anytime_tree_search_queue_size
+                        = parameters.not_anytime_dichotomic_search_subproblem_tree_search_queue_size;
+                    bpp_parameters.not_anytime_tree_search_periodic_packing_queue_size
+                        = parameters.not_anytime_tree_search_periodic_packing_queue_size;
+                    bpp_parameters.not_anytime_tree_search_maximal_spaces_queue_size
+                        = parameters.not_anytime_tree_search_maximal_spaces_queue_size;
+                    bpp_parameters.not_anytime_local_search_maximum_number_of_moves_factor
+                        = parameters.not_anytime_local_search_maximum_number_of_moves_factor;
+                    bpp_parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size
+                        = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size;
+                    bpp_parameters.not_anytime_sequential_value_correction_subproblem_tree_search_periodic_packing_queue_size
+                        = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_periodic_packing_queue_size;
+                    bpp_parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size
+                        = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size;
+                    bpp_parameters.not_anytime_sequential_value_correction_subproblem_local_search_maximum_number_of_moves_factor
+                        = parameters.not_anytime_sequential_value_correction_subproblem_local_search_maximum_number_of_moves_factor;
+                    bpp_parameters.not_anytime_sequential_value_correction_number_of_iterations
+                        = parameters.not_anytime_sequential_value_correction_number_of_iterations;
+                } else {
+                    NodeId tree_search_queue_size = growth_factor
+                        * parameters.anytime_sequential_value_correction_subproblem_tree_search_initial_queue_size;
+                    NodeId periodic_packing_queue_size = growth_factor
+                        * parameters.anytime_sequential_value_correction_subproblem_tree_search_periodic_packing_initial_queue_size;
+                    NodeId maximal_spaces_queue_size = growth_factor
+                        * parameters.anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_initial_queue_size;
+                    Counter local_search_maximum_number_of_moves_factor = growth_factor
+                        * parameters.anytime_sequential_value_correction_subproblem_local_search_initial_maximum_number_of_moves_factor;
+                    bpp_parameters.not_anytime_maximum_approximation_ratio = maximum_approximation_ratio;
+                    bpp_parameters.not_anytime_tree_search_queue_size = tree_search_queue_size;
+                    bpp_parameters.not_anytime_tree_search_periodic_packing_queue_size = periodic_packing_queue_size;
+                    bpp_parameters.not_anytime_tree_search_maximal_spaces_queue_size = maximal_spaces_queue_size;
+                    bpp_parameters.not_anytime_local_search_maximum_number_of_moves_factor = local_search_maximum_number_of_moves_factor;
+                    bpp_parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size = tree_search_queue_size;
+                    bpp_parameters.not_anytime_sequential_value_correction_subproblem_tree_search_periodic_packing_queue_size = periodic_packing_queue_size;
+                    bpp_parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size = maximal_spaces_queue_size;
+                    bpp_parameters.not_anytime_sequential_value_correction_subproblem_local_search_maximum_number_of_moves_factor = local_search_maximum_number_of_moves_factor;
+                    bpp_parameters.not_anytime_sequential_value_correction_number_of_iterations = 4 * growth_factor;
+                }
                 auto bpp_output = optimize(bpp_instance, bpp_parameters);
                 return bpp_output.solution_pool;
             };
@@ -764,13 +804,13 @@ void optimize_dichotomic_search(
         ds_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         ds_parameters.initial_waste_percentage_upper_bound = waste_percentage_upper_bound;
         ds_parameters.new_solution_callback = [
-            &algorithm_formatter, &queue_size](
+            &algorithm_formatter, &growth_factor](
                     const irregular::Output& ps_output)
             {
                 const DichotomicSearchOutput<Instance, Solution, irregular::Output>& psds_output
                     = static_cast<const DichotomicSearchOutput<Instance, Solution, irregular::Output>&>(ps_output);
                 std::stringstream ss;
-                ss << "DS q " << queue_size
+                ss << "DS g " << growth_factor
                     << " w " << psds_output.waste_percentage;
                 algorithm_formatter.update_solution(psds_output.solution_pool.best(), ss.str());
             };
@@ -786,10 +826,8 @@ void optimize_dichotomic_search(
                 && parameters.optimization_mode != OptimizationMode::Exact)
             break;
 
-        // Update beam size.
-        queue_size = std::max(
-                queue_size + 1,
-                (NodeId)(queue_size * 2));
+        // Update growth factor.
+        growth_factor *= 2;
         // Update maximum approximation ratio.
         maximum_approximation_ratio = (std::max)(
                 parameters.minimum_maximum_approximation_ratio,
