@@ -2618,6 +2618,8 @@ const packingsolver::rectangleguillotine::TreeSearchOutput packingsolver::rectan
     std::vector<double> growth_factors = {1.5};
     if (guides.size() * first_stage_orientations.size() * 2 <= 4)
         growth_factors = {1.33, 1.5};
+    if (!parameters.growth_factors.empty())
+        growth_factors = parameters.growth_factors;
     if (parameters.optimization_mode != OptimizationMode::Anytime
             && parameters.optimization_mode != OptimizationMode::Exact)
         growth_factors = {1.5};

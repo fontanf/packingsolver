@@ -946,6 +946,12 @@ struct TreeSearchParameters: packingsolver::Parameters<Instance, Solution, Outpu
 {
     std::vector<GuideId> guides;
 
+    /**
+     * Growth factors of the queue, in the 'Anytime' and 'Exact' optimization
+     * modes. If empty, they are chosen from the number of schemes.
+     */
+    std::vector<double> growth_factors;
+
     OptimizationMode optimization_mode = OptimizationMode::Anytime;
 
     NodeId not_anytime_tree_search_queue_size = 1;

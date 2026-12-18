@@ -603,6 +603,8 @@ def test_parameters():
     parameters.optimization_mode = psg.OptimizationMode.NotAnytimeSequential
     parameters.tree_search_guides = [0, 1]
     assert parameters.tree_search_guides == [0, 1]
+    parameters.tree_search_growth_factors = [1.5]
+    assert parameters.tree_search_growth_factors == [1.5]
     parameters.use_tree_search = True
     assert parameters.use_tree_search
     parameters.many_items_in_bins_threshold_2 = 32

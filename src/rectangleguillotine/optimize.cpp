@@ -319,6 +319,7 @@ void optimize_tree_search(
     ts_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     ts_parameters.optimization_mode = parameters.optimization_mode;
     ts_parameters.guides = parameters.tree_search_guides;
+    ts_parameters.growth_factors = parameters.tree_search_growth_factors;
     ts_parameters.not_anytime_tree_search_queue_size = parameters.not_anytime_tree_search_queue_size;
     ts_parameters.json_search_tree_path = parameters.json_search_tree_path;
     ts_parameters.new_solution_callback = [&algorithm_formatter](

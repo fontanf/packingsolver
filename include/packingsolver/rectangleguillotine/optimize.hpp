@@ -271,6 +271,12 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     /** Guides used in the tree search algorithm. */
     std::vector<GuideId> tree_search_guides;
 
+    /**
+     * Growth factors of the queue used in the tree search algorithm, in the
+     * 'Anytime' and 'Exact' optimization modes.
+     */
+    std::vector<double> tree_search_growth_factors;
+
     /** Threshold to consider that a bin contains "many" items. */
     Counter many_items_in_bins_threshold = 16;
 
