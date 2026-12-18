@@ -104,6 +104,13 @@ struct ReductionParameters: optimizationtools::Parameters
      * companion absorption.
      */
     NodeId companion_absorption_queue_size = 32;
+
+    /**
+     * Maximum number of big item types of the groups of the companion
+     * absorption (see 'Reduction::absorb_companions'); if negative, no
+     * maximum.
+     */
+    ItemPos companion_absorption_maximum_group_size = -1;
 };
 
 /**

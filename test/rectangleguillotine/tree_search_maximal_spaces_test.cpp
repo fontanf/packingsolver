@@ -526,8 +526,7 @@ TEST(RectangleGuillotineTreeSearchMaximalSpaces, CopyDependentResourceConsumptio
     branching_scheme.apply_insertion(*node, insertion);
 
     EXPECT_EQ(node->resource_consumption[resource_id], 1.0);
-    EXPECT_NE(std::find(node->valid_block_ids.begin(), node->valid_block_ids.end(), block_id),
-            node->valid_block_ids.end());
+    EXPECT_TRUE(branching_scheme.block_valid(*node, blocks[0][block_id]));
 }
 
 TEST(RectangleGuillotineTreeSearchMaximalSpaces, InsertionOrderProfitDensity)
