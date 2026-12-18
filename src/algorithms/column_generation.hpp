@@ -99,6 +99,9 @@ struct SubsetRowCutExtra
 /** Tag used to recognize a subset-row cut among 'Cut::extra' payloads. */
 const std::string subset_row_cut_name = "subset_row";
 
+/** Absolute value under which the dual of a cut is considered zero. */
+const double cut_dual_tolerance = 1e-9;
+
 /**
  * Build a subset-row cut over the given item type subset (cardinality >= 3
  * - see 'SubsetRowCutExtra' above for the general formula; cardinality 3 is
@@ -509,9 +512,14 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
         // 'packingsolver/algorithms/common.hpp'), so that the tree search
         // actually searches for the best *reduced-cost* pattern instead of
         // just the best raw-profit one.
+        // A cut with a zero dual, for example a cut which is slack at the
+        // relaxation solution, doesn't change the reduced costs: it is
+        // skipped.
         if (!cut_duals.empty()) {
             for (const auto& cut_dual: cut_duals) {
                 if (cut_dual.first->name != subset_row_cut_name)
+                    continue;
+                if (std::abs(cut_dual.second) <= cut_dual_tolerance)
                     continue;
                 const SubsetRowCutExtra& extra
                     = *std::static_pointer_cast<SubsetRowCutExtra>(cut_dual.first->extra);
