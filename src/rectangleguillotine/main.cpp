@@ -117,6 +117,8 @@ int main(int argc, char *argv[])
             ("reduce,", po::value<bool>(), "enable/disable instance reduction (preprocessing)")
             ("use-dual-feasible-functions,", po::value<bool>(), "force running the dual feasible functions bound/infeasibility check even if the instance has more items than the default criterion allows")
             ("use-tree-search,", po::value<bool>(), "enable tree search algorithm")
+            ("tree-search-guides", po::value<std::vector<GuideId>>()->multitoken(), "set the guides of the tree search algorithm")
+            ("tree-search-growth-factors", po::value<std::vector<double>>()->multitoken(), "set the queue growth factors of the tree search algorithm")
             ("use-tree-search-maximal-spaces,", po::value<bool>(), "enable tree search maximal spaces algorithm")
             ("use-column-generation-strips,", po::value<bool>(), "enable column generation strips algorithm")
             ("use-sequential-strips-onedimensional,", po::value<bool>(), "enable sequential strips onedimensional algorithm")
@@ -307,6 +309,10 @@ int main(int argc, char *argv[])
             parameters.use_dual_feasible_functions = vm["use-dual-feasible-functions"].as<bool>();
         if (vm.count("use-tree-search"))
             parameters.use_tree_search = vm["use-tree-search"].as<bool>();
+        if (vm.count("tree-search-guides"))
+            parameters.tree_search_guides = vm["tree-search-guides"].as<std::vector<GuideId>>();
+        if (vm.count("tree-search-growth-factors"))
+            parameters.tree_search_growth_factors = vm["tree-search-growth-factors"].as<std::vector<double>>();
         if (vm.count("use-tree-search-maximal-spaces"))
             parameters.use_tree_search_maximal_spaces = vm["use-tree-search-maximal-spaces"].as<bool>();
         if (vm.count("use-column-generation-strips"))
