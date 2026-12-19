@@ -8,7 +8,7 @@ Objectives
 
 This algorithm solves the :code:`knapsack` objective, with a single bin, restricted to the two-staged patterns. It is not used by the automatic selection: it is enabled with :code:`use_milp_two_staged` (:code:`--use-milp-two-staged 1`).
 
-It requires at least two stages, with the :code:`non-exact` or :code:`exact` cut type. It supports the cut thickness, the rotations of the items, and the penalized resources which count the item types packed in the bin (e.g. the subset-row cuts of the column generation), with non-negative penalties. It doesn't support the defects, the trims, the stacks, the minimum number of copies of the item types, the minimum waste length, the minimum and maximum distances between cuts, the maximum numbers of cuts, and the other resources.
+It requires at least two stages, with the :code:`non-exact` or :code:`exact` cut type. It supports the cut thickness, the rotations of the items, and the penalized resources which count the item types packed in the bin or their packed copies (e.g. the subset-row cuts of the column generation), with non-negative penalties. It doesn't support the defects, the trims, the stacks, the minimum number of copies of the item types, the minimum waste length, the minimum and maximum distances between cuts, the maximum numbers of cuts, and the other resources.
 
 With two stages, every pattern is a two-staged pattern: the model is exact, and the algorithm reports its bound. With more stages, the two-staged patterns are a restriction, and the bound is not reported.
 
@@ -35,7 +35,7 @@ The model maximizes :math:`\sum_{i \le k} p_k x_{ik}` subject to:
 * the width of each strip, each item but the last one being followed by a cut: :math:`\sum_{k > i} (w_k + t) x_{ik} \le (W - w_i) x_{ii}`;
 * the height of the strips: :math:`\sum_i (h_i + t) x_{ii} \le H + t`.
 
-A penalized resource of capacity :math:`C` and penalty :math:`P` is encoded as in the assignment MILP of the :code:`onedimensional` problem type: a binary variable :math:`z_j` which is 1 iff item type :math:`j` is packed (the number of its packed copies is at most its number of copies times :math:`z_j`), a binary variable :math:`e` with a profit of :math:`-P`, and, for each subset :math:`S` of :math:`C + 1` item types of the resource, :math:`\sum_{j \in S} z_j - e \le C`.
+A penalized resource of capacity :math:`C` and penalty :math:`P` is encoded as in the assignment MILP of the :code:`onedimensional` problem type: a binary variable :math:`z_j` which is 1 iff item type :math:`j` is packed (the number of its packed copies is at most its number of copies times :math:`z_j`), a binary variable :math:`e` with a profit of :math:`-P`, and, for each subset :math:`S` of :math:`C + 1` item types of the resource, :math:`\sum_{j \in S} z_j - e \le C`. If the resource counts the packed copies of some item types, a single constraint is used instead: the sum of the :math:`z_j` of the item types counted once and of the numbers of packed copies of the item types counted by copies, minus :math:`(M - C) e`, is at most :math:`C`, where :math:`M` is the maximum consumption of the resource.
 
 The model is solved with HiGHS, with a single thread and a relative gap of :math:`10^{-7}`. Each improving solution of the model is converted into a guillotine solution and reported.
 
