@@ -23,12 +23,42 @@ using namespace packingsolver::rectangleguillotine;
 namespace
 {
 
+/** How a penalized resource counts the copies of one of its item types. */
+enum class ResourceCount
+{
+    /**
+     * The item type is counted once if it is packed: the consumption of its
+     * first copy is 1, and the one of its other copies is 0.
+     */
+    ItemType,
+
+    /** Each packed copy is counted: the consumption of each copy is 1. */
+    Copies,
+
+    /** Any other consumption. */
+    Unsupported,
+};
+
+ResourceCount resource_count(
+        const ItemType& item_type,
+        const std::vector<double>& schedule)
+{
+    if (schedule_consumption(schedule, 0) != 1.0)
+        return ResourceCount::Unsupported;
+    if (item_type.copies == 1 || schedule_consumption(schedule, 1) == 0.0)
+        return ResourceCount::ItemType;
+    for (ItemPos copy = 1; copy < item_type.copies; ++copy)
+        if (schedule_consumption(schedule, copy) != 1.0)
+            return ResourceCount::Unsupported;
+    return ResourceCount::Copies;
+}
+
 /**
  * Return 'true' iff a penalized resource only counts the item types packed
- * in the bin: the consumption of the first copy of each of its item types is
- * 1, and the one of the other copies is 0.
+ * in the bin or their packed copies (see 'ResourceCount'), with a
+ * non-negative integer capacity.
  */
-bool counts_item_types(
+bool counts_item_types_or_copies(
         const Instance& instance,
         const Resource& resource)
 {
@@ -38,10 +68,7 @@ bool counts_item_types(
     }
     for (const auto& item_consumption: resource.item_consumptions) {
         const ItemType& item_type = instance.item_type(item_consumption.first);
-        const std::vector<double>& schedule = item_consumption.second;
-        if (schedule_consumption(schedule, 0) != 1.0)
-            return false;
-        if (item_type.copies > 1 && schedule_consumption(schedule, 1) != 0.0)
+        if (resource_count(item_type, item_consumption.second) == ResourceCount::Unsupported)
             return false;
     }
     return true;
@@ -70,15 +97,15 @@ bool packingsolver::rectangleguillotine::milp_three_spaces_supported(
             || bin_type.top_trim != 0) {
         return false;
     }
-    // Only the penalized resources which count the item types packed (e.g.
-    // the subset-row cuts of the column generation) are supported, with a
-    // non-negative penalty.
+    // Only the penalized resources which count the item types packed or
+    // their packed copies (e.g. the subset-row cuts of the column
+    // generation) are supported, with a non-negative penalty.
     for (const Resource& resource: bin_type.resources) {
         if (resource.item_consumptions.empty())
             continue;
         if (!resource.penalize || resource.penalty < 0)
             return false;
-        if (!counts_item_types(instance, resource))
+        if (!counts_item_types_or_copies(instance, resource))
             return false;
     }
     if (instance.number_of_non_empty_stacks() != instance.number_of_item_types())
@@ -552,11 +579,24 @@ void MilpThreeSpaces::add_resources()
     for (const Resource& resource: bin_type_.resources) {
         if (!resource.penalize || resource.penalty <= 0)
             continue;
+        // The item types counted once if packed, the item types whose
+        // packed copies are counted (see 'ResourceCount'), and the maximum
+        // consumption of the resource.
         std::vector<ItemTypeId> resource_item_type_ids;
-        for (const auto& item_consumption: resource.item_consumptions)
-            resource_item_type_ids.push_back(item_consumption.first);
+        std::vector<ItemTypeId> resource_copies_item_type_ids;
+        ItemPos maximum_consumption = 0;
+        for (const auto& item_consumption: resource.item_consumptions) {
+            const ItemType& item_type = instance_.item_type(item_consumption.first);
+            if (resource_count(item_type, item_consumption.second) == ResourceCount::Copies) {
+                resource_copies_item_type_ids.push_back(item_consumption.first);
+                maximum_consumption += item_type.copies;
+            } else {
+                resource_item_type_ids.push_back(item_consumption.first);
+                maximum_consumption++;
+            }
+        }
         ItemPos threshold = (ItemPos)std::round(resource.capacity) + 1;
-        if ((ItemPos)resource_item_type_ids.size() < threshold)
+        if (maximum_consumption < threshold)
             continue;
         for (ItemTypeId item_type_id: resource_item_type_ids) {
             if (packed_variable_ids[item_type_id] != -1)
@@ -577,14 +617,43 @@ void MilpThreeSpaces::add_resources()
                 }
             }
         }
-        // As in the onedimensional assignment MILP: one constraint per
-        // subset S of 'threshold' item types of the resource,
-        // sum_{j in S} packed_j - exceeded <= threshold - 1.
+        // Variable which is 1 iff the capacity of the resource is exceeded.
         int exceeded_variable_id = add_variable(
                 0,
                 1,
                 mathoptsolverscmake::VariableType::Binary,
                 -resource.penalty);
+        // With item types whose packed copies are counted, a single
+        // constraint:
+        // sum_{j counted once} packed_j
+        // + sum_{j counted by copies} sum_{orientations o of j} sum_{spaces s} number_of_copies_os
+        // - (maximum_consumption - threshold + 1) exceeded <= threshold - 1.
+        if (!resource_copies_item_type_ids.empty()) {
+            std::vector<std::pair<int, double>> elements;
+            for (ItemTypeId item_type_id: resource_item_type_ids)
+                elements.push_back({packed_variable_ids[item_type_id], 1});
+            for (ItemTypeId item_type_id: resource_copies_item_type_ids) {
+                for (std::size_t oriented_item_type_pos = 0;
+                        oriented_item_type_pos < oriented_item_types_.size();
+                        ++oriented_item_type_pos) {
+                    if (oriented_item_types_[oriented_item_type_pos].item_type_id != item_type_id)
+                        continue;
+                    for (Space space: spaces) {
+                        elements.push_back({
+                                number_of_copies_variable_ids_[oriented_item_type_pos][(int)space],
+                                1});
+                    }
+                }
+            }
+            elements.push_back({
+                    exceeded_variable_id,
+                    -(double)(maximum_consumption - threshold + 1)});
+            add_constraint(-infinity, threshold - 1, elements);
+            continue;
+        }
+        // Otherwise, as in the onedimensional assignment MILP: one
+        // constraint per subset S of 'threshold' item types of the resource,
+        // sum_{j in S} packed_j - exceeded <= threshold - 1.
         std::vector<ItemPos> combination_indices(threshold);
         for (ItemPos index = 0; index < threshold; ++index)
             combination_indices[index] = index;

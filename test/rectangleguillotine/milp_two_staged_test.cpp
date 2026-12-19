@@ -220,3 +220,71 @@ TEST(RectangleGuillotineMilpTwoStaged, Optimize)
     EXPECT_NEAR(solution.profit(), 95, 1e-6);
     EXPECT_NEAR(output.knapsack_bound, 95, 1e-6);
 }
+
+namespace
+{
+
+/**
+ * Bin 10x10, item types A (10x5, profit 30, 2 copies) and B (10x5, profit
+ * 20), oriented, and a penalized resource of capacity 1 and penalty 50 with
+ * consumption 'schedule' for item type A.
+ */
+Instance copies_resource_instance(
+        const std::vector<double>& schedule,
+        ItemPos copies = 2)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::Knapsack);
+    instance_builder.set_number_of_stages(2);
+    instance_builder.set_cut_type(CutType::NonExact);
+    instance_builder.set_first_stage_orientation(CutOrientation::Horizontal);
+    instance_builder.add_bin_type(10, 10);
+    ItemTypeId item_type_id_a = instance_builder.add_item_type(10, 5, true);
+    instance_builder.set_item_type_profit(item_type_id_a, 30);
+    instance_builder.set_item_type_copies(item_type_id_a, copies);
+    ItemTypeId item_type_id_b = instance_builder.add_item_type(10, 5, true);
+    instance_builder.set_item_type_profit(item_type_id_b, 20);
+    ResourceId resource_id = instance_builder.add_bin_type_resource(0, 1, true, 50);
+    instance_builder.add_resource_consumption(0, resource_id, item_type_id_a, schedule);
+    return instance_builder.build();
+}
+
+}
+
+TEST(RectangleGuillotineMilpTwoStaged, PenalizedResourceCountingCopies)
+{
+    // Each copy of A consumes 1: packing the 2 copies of A costs 50, so A and
+    // B are packed (50).
+    Instance instance = copies_resource_instance({1.0, 1.0, 0.0});
+    ASSERT_TRUE(milp_two_staged_supported(instance));
+
+    MilpTwoStagedParameters milp_parameters;
+    rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
+
+    const Solution& solution = output.solution_pool.best();
+    EXPECT_TRUE(solution.feasible());
+    EXPECT_NEAR(solution.profit(), 50, 1e-6);
+    EXPECT_NEAR(output.knapsack_bound, 50, 1e-6);
+}
+
+TEST(RectangleGuillotineMilpTwoStaged, PenalizedResourceCountingItemTypes)
+{
+    // Only the first copy of A consumes 1: the 2 copies of A are packed (60).
+    Instance instance = copies_resource_instance({1.0, 0.0});
+    ASSERT_TRUE(milp_two_staged_supported(instance));
+
+    MilpTwoStagedParameters milp_parameters;
+    rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
+
+    const Solution& solution = output.solution_pool.best();
+    EXPECT_TRUE(solution.feasible());
+    EXPECT_NEAR(solution.profit(), 60, 1e-6);
+    EXPECT_NEAR(output.knapsack_bound, 60, 1e-6);
+}
+
+TEST(RectangleGuillotineMilpTwoStaged, PenalizedResourceCappedCopiesNotSupported)
+{
+    // Only the first 2 of the 3 copies of A consume 1.
+    Instance instance = copies_resource_instance({1.0, 1.0, 0.0}, 3);
+    EXPECT_FALSE(milp_two_staged_supported(instance));
+}

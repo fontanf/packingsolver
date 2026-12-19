@@ -8,7 +8,7 @@ Objectives
 
 This algorithm solves the :code:`knapsack` objective, with a single bin, restricted to the patterns with three spaces. It is not used by the automatic selection: it is enabled with :code:`use_milp_three_spaces` (:code:`--use-milp-three-spaces 1`).
 
-It requires at least three stages, with the :code:`non-exact` or :code:`exact` cut type. With three stages and the :code:`exact` cut type, it is restricted to the patterns without trims (see below). It supports the cut thickness, the rotations of the items, and the penalized resources which count the item types packed in the bin (e.g. the subset-row cuts of the column generation), with non-negative penalties. It doesn't support the defects, the trims, the stacks, the minimum number of copies of the item types, the minimum waste length, the minimum and maximum distances between cuts, the maximum numbers of cuts, and the other resources.
+It requires at least three stages, with the :code:`non-exact` or :code:`exact` cut type. With three stages and the :code:`exact` cut type, it is restricted to the patterns without trims (see below). It supports the cut thickness, the rotations of the items, and the penalized resources which count the item types packed in the bin or their packed copies (e.g. the subset-row cuts of the column generation), with non-negative penalties. It doesn't support the defects, the trims, the stacks, the minimum number of copies of the item types, the minimum waste length, the minimum and maximum distances between cuts, the maximum numbers of cuts, and the other resources.
 
 Patterns
 --------
@@ -52,7 +52,7 @@ The thickness of the first cut is always counted in the height of the top space,
 
 With a horizontal and a vertical first cut, every guillotine pattern with at most four items is a pattern with three spaces, up to the order of the strips: if the orientation of the first stage is :code:`any` and an optimal solution has at most four items, the algorithm finds an optimal solution.
 
-A penalized resource of capacity :math:`C` and penalty :math:`P` is encoded as in the assignment MILP of the :code:`onedimensional` problem type: a binary variable :math:`z_j` which is 1 iff item type :math:`j` is packed (:math:`u_{jk} \le z_j`), a binary variable :math:`e` with a profit of :math:`-P`, and, for each subset :math:`S` of :math:`C + 1` item types of the resource, :math:`\sum_{j \in S} z_j - e \le C`.
+A penalized resource of capacity :math:`C` and penalty :math:`P` is encoded as in the assignment MILP of the :code:`onedimensional` problem type: a binary variable :math:`z_j` which is 1 iff item type :math:`j` is packed (:math:`u_{jk} \le z_j`), a binary variable :math:`e` with a profit of :math:`-P`, and, for each subset :math:`S` of :math:`C + 1` item types of the resource, :math:`\sum_{j \in S} z_j - e \le C`. If the resource counts the packed copies of some item types, a single constraint is used instead: the sum of the :math:`z_j` of the item types counted once and of the numbers of packed copies of the item types counted by copies, minus :math:`(M - C) e`, is at most :math:`C`, where :math:`M` is the maximum consumption of the resource.
 
 The model is solved with HiGHS, with a single thread and a relative gap of :math:`10^{-7}`. Each improving solution of the model is converted into a guillotine solution and reported. The bound of the model is only valid for the patterns with three spaces: it is not reported.
 
