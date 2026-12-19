@@ -75,13 +75,20 @@ using PricingType = columngenerationsolver::PricingSolver::PricingType;
  * used for the SR cuts of wang2025_bin_packing; the same multiplier-1/2
  * Chvatal-Gomory rounding argument generalizes to any larger subset, as in
  * the "extended" subset-row cuts used in VRP branch-cut-and-price): given a
- * subset of item types, summing their demand-exactly-1 row equalities with
- * multiplier 1/2 each and rounding down gives
+ * subset of item types, summing their rows sum_p a_jp xi_p <= q_j (a_jp the
+ * number of copies of item type j in pattern p, q_j its number of copies)
+ * with multiplier 1/2 each and rounding down gives
+ * sum_p floor(sum_{j in subset} a_jp / 2) xi_p
+ *     <= floor(sum_{j in subset} q_j / 2).
+ * With only item types with 1 copy, a_jp is 0 or 1, and this is
  * sum_{p: pattern p contains >= 2 of the subset} floor(|subset ∩ p| / 2) xi_p
  *     <= floor(|item_type_ids.size()| / 2).
  * The cardinality-three case is the special case where the right-hand side
  * is 1 and the left-hand side coefficient is 0/1 valued ("at most one
  * pattern contains >= 2 of the triplet").
+ * When sum_{j in subset} q_j is even, the cut is the sum of the rows divided
+ * by 2, so it is never violated: only subsets with an odd total number of
+ * copies are useful.
  *
  * Stored in 'Cut::extra' (tagged by 'Cut::name == subset_row_cut_name'):
  * 'columngenerationsolver::Cut' is a concrete, uniform type - cut families
@@ -103,14 +110,16 @@ const std::string subset_row_cut_name = "subset_row";
 const double cut_dual_tolerance = 1e-9;
 
 /**
- * Build a subset-row cut over the given item type subset (cardinality >= 3
- * - see 'SubsetRowCutExtra' above for the general formula; cardinality 3 is
- * the original Jepsen et al. triple).
+ * Build a subset-row cut over the given item type subset - see
+ * 'SubsetRowCutExtra' above for the general formula; cardinality 3 with
+ * item types with 1 copy is the original Jepsen et al. triple.
+ * 'number_of_copies' is the sum of the numbers of copies of the item types
+ * of the subset.
  *
  * Coefficient computation is not attached to the cut itself (see 'Cut' in
  * columngenerationsolver): 'ColumnGenerationPricingSolver::coefficient'
- * below reads 'SubsetRowCutExtra' back out of 'Cut::extra' and checks item
- * presence via the packed solution stashed in every column's 'extra' field
+ * below reads 'SubsetRowCutExtra' back out of 'Cut::extra' and counts item
+ * copies via the packed solution stashed in every column's 'extra' field
  * (see 'solution_to_columns' and 'solve_pricing' below, the only two places
  * that build a 'Column' for this template - both always set 'extra') with
  * an O(1) 'Solution::item_copies' lookup per item type. Works unmodified
@@ -120,7 +129,8 @@ const double cut_dual_tolerance = 1e-9;
  * for domains whose 'InstanceBuilder' supports resources.
  */
 inline std::shared_ptr<Cut> build_subset_row_cut(
-        std::vector<ItemTypeId> item_type_ids)
+        std::vector<ItemTypeId> item_type_ids,
+        ItemPos number_of_copies)
 {
     std::sort(item_type_ids.begin(), item_type_ids.end());
 
@@ -129,7 +139,7 @@ inline std::shared_ptr<Cut> build_subset_row_cut(
 
     auto cut = std::make_shared<Cut>();
     cut->name = subset_row_cut_name;
-    cut->upper_bound = (Value)(item_type_ids.size() / 2);
+    cut->upper_bound = (Value)(number_of_copies / 2);
     cut->extra = extra;
     return cut;
 }
@@ -190,7 +200,15 @@ public:
      * for every domain that uses this column generation template, not just
      * rectangle.
      *
-     * Two passes:
+     * Item types with copies > 1 are supported: the cuts count the copies
+     * of the item types of the subset (see 'SubsetRowCutExtra'), and only
+     * the subsets with an odd total number of copies can be violated.
+     *
+     * Three passes:
+     * - Cardinality 1 and 2, only for subsets containing item types with
+     *   copies > 1: every item type with an odd number of copies, and
+     *   every pair of item types co-occurring in some positive-valued
+     *   column of 'solution'.
      * - Cardinality 3: candidate triples are restricted to those built from
      *   a pair of item types directly co-occurring in some positive-valued
      *   column of 'solution', extended by a third item type that co-occurs
@@ -448,6 +466,7 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
         kp_instance_builder.set_bin_type_copies(kp_bin_type_id, 1);
         kp_instance_builder.set_bin_type_copies_min(kp_bin_type_id, 0);
         std::vector<ItemTypeId> kp2vbpp;
+        std::vector<ItemPos> kp_item_type_copies;
         for (ItemTypeId item_type_id = 0;
                 item_type_id < instance_.number_of_item_types();
                 ++item_type_id) {
@@ -491,6 +510,7 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
             kp_instance_builder.set_item_type_profit(kp_item_type_id, profit);
             kp_instance_builder.set_item_type_copies(kp_item_type_id, copies);
             kp2vbpp.push_back(item_type_id);
+            kp_item_type_copies.push_back(copies);
         }
         // Map from vbpp item type id to this round's kp item type id ('-1'
         // for a vbpp item type excluded from this round's kp instance -
@@ -540,10 +560,9 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
                 // = cut_dual * multiplier_profit', scaled the same way the
                 // item duals just above are).
                 // The cut's coefficient on a generated column is
-                // floor(count / 2), where 'count' is how many *distinct*
-                // item types of 'item_type_ids' the column contains - not
-                // how many copies (see 'coefficient' below, which counts
-                // presence, not copies) - reproduced here as one soft
+                // floor(count / 2), where 'count' is the number of copies
+                // of the item types of 'item_type_ids' the column contains
+                // (see 'coefficient' below) - reproduced here as one soft
                 // resource per unit of that coefficient: resource i
                 // (capacities 1, 3, 5, ...)
                 // is the first to cross its capacity exactly when 'count'
@@ -552,22 +571,23 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
                 // independently contributing one 'penalty' ('Resource'
                 // triggers its penalty only once per bin, the first time
                 // consumption crosses its own capacity - see its own doc
-                // comment). This is why the cardinality-3 case (a single
-                // resource of capacity 1) is enough to cap its coefficient
-                // at 1: floor(3 / 2) is still 1, so a second resource would
-                // never be reachable there anyway.
+                // comment). This is why the cardinality-3 case with item
+                // types with 1 copy (a single resource of capacity 1) is
+                // enough to cap its coefficient at 1: floor(3 / 2) is still
+                // 1, so a second resource would never be reachable there
+                // anyway.
                 //
-                // If this bin type's pricing sub-instance excludes 2 or
-                // more of the subset's item types already (e.g. because
-                // their remaining demand is 0 this round - see the
-                // 'copies <= 0' skip above), no column from it could ever
-                // reach count 2, so no resource here could ever be crossed
-                // and building any would be dead weight in the tree search
-                // state for no benefit - same reasoning caps the number of
-                // resources built at 'present_kp_item_type_ids.size() / 2':
-                // no column could ever reach a count high enough to cross
-                // any resource beyond that.
+                // If this bin type's pricing sub-instance can't contain 2
+                // copies of the subset's item types (e.g. because their
+                // remaining demand is 0 this round - see the 'copies <= 0'
+                // skip above), no column from it could ever reach count 2,
+                // so no resource here could ever be crossed and building
+                // any would be dead weight in the tree search state for no
+                // benefit - same reasoning caps the number of resources
+                // built at 'maximum_count / 2': no column could ever reach
+                // a count high enough to cross any resource beyond that.
                 std::vector<ItemTypeId> present_kp_item_type_ids;
+                ItemPos maximum_count = 0;
                 for (ItemTypeId item_type_id: extra.item_type_ids) {
                     if (item_type_id < 0 || item_type_id >= (ItemTypeId)vbpp2kp.size())
                         continue;
@@ -575,14 +595,15 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
                     if (kp_item_type_id == -1)
                         continue;
                     present_kp_item_type_ids.push_back(kp_item_type_id);
+                    maximum_count += kp_item_type_copies[kp_item_type_id];
                 }
-                if (present_kp_item_type_ids.size() < 2)
+                if (maximum_count < 2)
                     continue;
 
                 double penalty = (instance_.objective() == Objective::Knapsack)?
                     cut_dual.second * multiplier_profit:
                     -cut_dual.second;
-                ItemPos number_of_thresholds = (ItemPos)present_kp_item_type_ids.size() / 2;
+                ItemPos number_of_thresholds = maximum_count / 2;
                 for (ItemPos threshold = 0; threshold < number_of_thresholds; ++threshold) {
                     ResourceId resource_id = kp_instance_builder.add_bin_type_resource(
                             kp_bin_type_id,
@@ -590,20 +611,25 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
                             /* penalize */ true,
                             /* penalty */ penalty);
                     for (ItemTypeId kp_item_type_id: present_kp_item_type_ids) {
-                        // Consumption schedule '[1.0, 0.0]': the item
-                        // type's first copy consumes 1.0 (counts as
-                        // "present"), every further copy consumes 0.0 (see
-                        // 'Resource::item_consumptions' - a copy past the
-                        // end of the schedule repeats its last entry, so
-                        // without this trailing 0 every extra copy would
-                        // keep adding 1.0, making the resource count total
-                        // copies instead of distinct present item types,
-                        // unlike 'coefficient' above).
+                        // Consumption schedule '[1.0, ..., 1.0, 0.0]', with
+                        // as many 1.0 as copies of the item type in the
+                        // pricing sub-instance: every copy which can be
+                        // packed consumes 1.0, like in 'coefficient' below
+                        // (see 'Resource::item_consumptions' - a copy past
+                        // the end of the schedule repeats its last entry,
+                        // so the trailing 0.0 makes no difference, but some
+                        // pricing algorithms only support capped schedules,
+                        // e.g. 'onedimensional::milp_assignment'). For an
+                        // item type with 1 copy, the schedule is
+                        // '[1.0, 0.0]': it only counts the item types
+                        // packed.
+                        std::vector<double> schedule(kp_item_type_copies[kp_item_type_id], 1.0);
+                        schedule.push_back(0.0);
                         kp_instance_builder.add_resource_consumption(
                                 kp_bin_type_id,
                                 resource_id,
                                 kp_item_type_id,
-                                {1.0, 0.0});
+                                schedule);
                     }
                 }
             }
@@ -931,27 +957,23 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
 
     // Extract, for each non-negligible column, the sorted list of item
     // type ids it covers (rows past the bin type rows with coefficient >
-    // 0.5 - see 'get_model' for the row layout), restricted to item types
-    // with exactly 1 copy in the instance.
+    // 0.5 - see 'get_model' for the row layout), with their numbers of
+    // copies in the column.
     //
-    // The cut sum_{p: >=2 of the triplet present} xi_p <= 1 is only a valid
-    // inequality when each of the triplet's 3 items has demand exactly 1:
-    // that is what makes the underlying Chvatal-Gomory rounding argument
-    // (summing the 3 row equalities with multiplier 1/2 each) produce
-    // floor(3/2) = 1 on the right-hand side and match "item type present"
-    // to the rounded left-hand-side coefficient. With copies > 1, a single
-    // column's master variable is not bounded by 1 (a pattern can
-    // legitimately be selected many times), so restricting it to <= 1
-    // whenever it happens to cover 2 of the triplet's *types* - regardless
-    // of copy count - can cut off the true optimum. Excluding item types
-    // with copies > 1 from candidate triples entirely keeps every
-    // generated cut within the regime the derivation actually covers.
+    // With copies > 1, a single column's master variable is not bounded by
+    // 1 (a pattern can legitimately be selected many times), so the left-
+    // hand side coefficient of a column counts the copies of the subset's
+    // item types it contains, not just the item types present, and the
+    // right-hand side is half the total number of copies of the subset's
+    // item types, rounded down (see 'SubsetRowCutExtra'). For item types
+    // with 1 copy, both are the same as counting the item types present.
     //
-    // Two item types are also never included, both decided by a first pass
-    // over 'solution.columns()' before any 'ColumnItems' entry is built:
+    // An item type with 1 copy is also never included when, as decided by
+    // a first pass over 'solution.columns()' before any 'ColumnItems' entry
+    // is built, it is present in fewer than 2 non-negligible columns, and
+    // none of them contains an item type with copies > 1:
     //
-    // - an item type present in fewer than 2 non-negligible columns. Split
-    //   a candidate triple's violation into: 'A', the mass of columns
+    // - Split a candidate triple's violation into: 'A', the mass of columns
     //   containing both of the other two item types (independent of this
     //   one), and 'B', the mass of columns containing this item type and
     //   exactly one of the other two. An item type present in only one
@@ -962,78 +984,96 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
     //   only way to reach that specific pair), a low-value case not worth
     //   special-casing.
     //
-    // - an item type whose every non-negligible appearance has value ~= 1
-    //   (an "integral" column: with the item's own copies == 1, this
-    //   saturates that item's entire row capacity, leaving no room for any
-    //   other column to also cover it). This applies to every cardinality k
-    //   this function generates cuts for (3, 5 and 7): a set of such
-    //   integral columns is necessarily pairwise item-disjoint (two
-    //   sharing an item would both need that item's full capacity at once),
-    //   so their contributions floor(count_1/2), floor(count_2/2), ...
-    //   sum to at most floor(k/2) (by floor(a/2)+floor(b/2) <=
-    //   floor((a+b)/2), summed count_i <= k) - exactly the cut's own
-    //   right-hand side. Reaching a violation (> floor(k/2)) therefore
-    //   always requires at least one genuinely fractional contribution, so
-    //   an item type with no fractional appearance can never be part of a
-    //   violated cut.
+    // - This also excludes an item type whose every non-negligible
+    //   appearance has value ~= 1 (an "integral" column: with the item's own
+    //   copies == 1, this saturates that item's entire row capacity, leaving
+    //   no room for any other column to also cover it, so it is present in
+    //   that column only). With only item types with 1 copy, this applies
+    //   to every cardinality k this function generates cuts for (3, 5 and
+    //   7): a set of such integral columns is necessarily pairwise
+    //   item-disjoint (two sharing an item would both need that item's full
+    //   capacity at once), so their contributions floor(count_1/2),
+    //   floor(count_2/2), ... sum to at most floor(k/2) (by floor(a/2)+
+    //   floor(b/2) <= floor((a+b)/2), summed count_i <= k) - exactly the
+    //   cut's own right-hand side. Reaching a violation (> floor(k/2))
+    //   therefore always requires at least one genuinely fractional
+    //   contribution, so an item type with no fractional appearance can
+    //   never be part of a violated cut. With item types with copies > 1,
+    //   an integral column containing one of them can still contribute to a
+    //   violated cut, so the item types with 1 copy of such a column are
+    //   kept.
     struct ColumnItems
     {
         Value value;
         std::vector<ItemTypeId> item_type_ids;
+        std::vector<ItemPos> item_type_copies;
     };
-    std::vector<ItemPos> item_type_number_of_columns(instance_.number_of_item_types(), 0);
-    for (const auto& p: solution.columns()) {
-        // Only a genuinely fractional column (as opposed to merely
-        // non-negligible) can ever contribute to a violated cut here, and
-        // restricting this scan (and 'column_items' below) to fractional
-        // columns changes nothing else: for an item type with 'copies ==
-        // 1', the row's upper bound is exactly 1, so a single column with
-        // value ~= 1 already saturates it entirely, leaving zero room for
-        // any other column - integral or fractional - to also carry that
-        // item type with positive value. Equivalently, such an item type
-        // has exactly one non-negligible occurrence total (that one
-        // integral column), so it is already excluded below regardless
-        // (via 'number_of_columns < 2'); an item type that does have
-        // another, distinct occurrence can therefore never have an
-        // integral one in the first place - every one of its occurrences
-        // is fractional. Skipping integral columns up front thus loses no
-        // item type this scan would otherwise have kept, while skipping
-        // exactly the columns that would end up contributing nothing to
-        // 'column_items' below anyway (an integral column's every
-        // 'copies == 1' item type is, by the same argument, excluded from
-        // its own 'entry.item_type_ids', making it an inert entry there).
-        if (p.second < 1e-6 || p.second >= 1.0 - 1e-6)
-            continue;
-        for (const columngenerationsolver::LinearTerm& element: p.first->elements) {
+    auto has_item_type_with_several_copies = [this](const Column& column) -> bool
+    {
+        for (const columngenerationsolver::LinearTerm& element: column.elements) {
             if (element.row < instance_.number_of_bin_types())
                 continue;
             if (element.coefficient <= 0.5)
                 continue;
             ItemTypeId item_type_id = element.row - instance_.number_of_bin_types();
             if (instance_.item_type(item_type_id).copies != 1)
+                return true;
+        }
+        return false;
+    };
+    std::vector<ItemPos> item_type_number_of_columns(instance_.number_of_item_types(), 0);
+    std::vector<bool> item_type_with_several_copies_in_column(instance_.number_of_item_types(), false);
+    for (const auto& p: solution.columns()) {
+        if (p.second < 1e-6)
+            continue;
+        bool column_has_item_type_with_several_copies = has_item_type_with_several_copies(*p.first);
+        for (const columngenerationsolver::LinearTerm& element: p.first->elements) {
+            if (element.row < instance_.number_of_bin_types())
                 continue;
-            item_type_number_of_columns[item_type_id]++;
+            if (element.coefficient <= 0.5)
+                continue;
+            ItemTypeId item_type_id = element.row - instance_.number_of_bin_types();
+            if (column_has_item_type_with_several_copies)
+                item_type_with_several_copies_in_column[item_type_id] = true;
+            // Integral columns are not counted: an item type with 1 copy
+            // in an integral column appears in no other column (see
+            // above), and the count is not used for the item types with
+            // copies > 1.
+            if (p.second < 1.0 - 1e-6)
+                item_type_number_of_columns[item_type_id]++;
         }
     }
     std::vector<ColumnItems> column_items;
     for (const auto& p: solution.columns()) {
-        if (p.second < 1e-6 || p.second >= 1.0 - 1e-6)
+        if (p.second < 1e-6)
+            continue;
+        // An integral column with only item types with 1 copy contributes
+        // to no violated cut (see above).
+        if (p.second >= 1.0 - 1e-6 && !has_item_type_with_several_copies(*p.first))
             continue;
         ColumnItems entry;
         entry.value = p.second;
+        std::vector<std::pair<ItemTypeId, ItemPos>> item_type_copies;
         for (const columngenerationsolver::LinearTerm& element: p.first->elements) {
             if (element.row < instance_.number_of_bin_types())
                 continue;
             if (element.coefficient <= 0.5)
                 continue;
             ItemTypeId item_type_id = element.row - instance_.number_of_bin_types();
-            if (instance_.item_type(item_type_id).copies != 1)
+            if (instance_.item_type(item_type_id).copies == 1
+                    && item_type_number_of_columns[item_type_id] < 2
+                    && !item_type_with_several_copies_in_column[item_type_id]) {
                 continue;
-            if (item_type_number_of_columns[item_type_id] < 2)
-                continue;
-            entry.item_type_ids.push_back(item_type_id);
+            }
+            item_type_copies.push_back({item_type_id, (ItemPos)std::round(element.coefficient)});
         }
-        std::sort(entry.item_type_ids.begin(), entry.item_type_ids.end());
+        if (item_type_copies.empty())
+            continue;
+        std::sort(item_type_copies.begin(), item_type_copies.end());
+        for (const auto& item_type_copy: item_type_copies) {
+            entry.item_type_ids.push_back(item_type_copy.first);
+            entry.item_type_copies.push_back(item_type_copy.second);
+        }
         column_items.push_back(std::move(entry));
     }
 
@@ -1050,9 +1090,12 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
     //   into 'column_items' - of every column that contains it), used
     //   below to compute the violations of the larger (cardinality 5 or 7)
     //   candidates incrementally, from just the columns of the item types
-    //   added to them.
+    //   added to them, and of the candidates containing item types with
+    //   copies > 1; and 'item_column_copies' (the number of copies of the
+    //   item type in each of these columns).
     std::vector<std::vector<ItemTypeId>> neighbors(instance_.number_of_item_types());
     std::vector<std::vector<ItemPos>> item_columns(instance_.number_of_item_types());
+    std::vector<std::vector<ItemPos>> item_column_copies(instance_.number_of_item_types());
     using ItemTypeIdPair = std::pair<ItemTypeId, ItemTypeId>;
     struct ItemTypeIdPairHasher
     {
@@ -1073,8 +1116,11 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
         // up sorted by construction - no separate sort needed afterwards
         // (unlike 'neighbors' below, which collects across different
         // columns in a different order).
-        for (ItemTypeId item_type_id: entry.item_type_ids)
+        for (ItemPos pos = 0; pos < (ItemPos)entry.item_type_ids.size(); ++pos) {
+            ItemTypeId item_type_id = entry.item_type_ids[pos];
             item_columns[item_type_id].push_back(column_pos);
+            item_column_copies[item_type_id].push_back(entry.item_type_copies[pos]);
+        }
         for (ItemPos pos_1 = 0; pos_1 < (ItemPos)entry.item_type_ids.size(); ++pos_1) {
             for (ItemPos pos_2 = pos_1 + 1; pos_2 < (ItemPos)entry.item_type_ids.size(); ++pos_2) {
                 ItemTypeId item_type_id_1 = entry.item_type_ids[pos_1];
@@ -1151,7 +1197,10 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
     // is counted once (by the one relevant pair_weight term), a column
     // with all 3 present is counted 3 times by the pair terms and then
     // corrected back down to 1 by the subtraction. The triple's cut (sum
-    // <= 1) is violated iff that exceeds 1.
+    // <= 1) is violated iff that exceeds 1. This only holds for item types
+    // with 1 copy: the violation of a triple containing an item type with
+    // copies > 1 is computed from the columns of its item types instead
+    // (see 'subset_violation' below).
     //
     // No need to skip triples already covered by an active cut: 'solution'
     // is the master LP's current (feasible) relaxation, which already
@@ -1175,16 +1224,100 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
         return (it == pair_columns.end())? empty_columns: it->second;
     };
 
+    // Total number of copies of the item types of a subset, i.e. twice the
+    // right-hand side of its cut, plus 1 if it is odd.
+    auto number_of_copies_of = [this](const std::vector<ItemTypeId>& item_type_ids) -> ItemPos
+    {
+        ItemPos number_of_copies = 0;
+        for (ItemTypeId item_type_id: item_type_ids)
+            number_of_copies += instance_.item_type(item_type_id).copies;
+        return number_of_copies;
+    };
+
+    // Violation of the cut of any subset, computed by merging the columns
+    // of its item types: 'column_counts' is the number of copies of the
+    // item types of the subset in each column of 'touched_columns', and the
+    // left-hand side of the cut is the sum over the columns of
+    // floor(count / 2) * value. Both are also used by the cardinality-5/7
+    // passes below.
+    std::vector<ItemPos> column_counts(column_items.size(), 0);
+    std::vector<ItemPos> touched_columns;
+    auto subset_violation = [&](const std::vector<ItemTypeId>& item_type_ids) -> Value
+    {
+        touched_columns.clear();
+        for (ItemTypeId item_type_id: item_type_ids) {
+            for (ItemPos pos = 0; pos < (ItemPos)item_columns[item_type_id].size(); ++pos) {
+                ItemPos column_pos = item_columns[item_type_id][pos];
+                if (column_counts[column_pos] == 0)
+                    touched_columns.push_back(column_pos);
+                column_counts[column_pos] += item_column_copies[item_type_id][pos];
+            }
+        }
+        // Sum in increasing order of column, so that equal subsets get
+        // bitwise equal violations.
+        std::sort(touched_columns.begin(), touched_columns.end());
+        Value lhs = 0.0;
+        for (ItemPos column_pos: touched_columns) {
+            lhs += (Value)(column_counts[column_pos] / 2) * column_items[column_pos].value;
+            column_counts[column_pos] = 0;
+        }
+        return lhs - (Value)(number_of_copies_of(item_type_ids) / 2);
+    };
+
     struct ViolatedSubset
     {
         std::vector<ItemTypeId> item_type_ids;
         Value violation;
     };
     std::vector<ViolatedSubset> violated_subsets;
+
+    // Cardinality 1 and 2, only useful with item types with copies > 1 (with
+    // only item types with 1 copy, the total number of copies is 1 or 2,
+    // and the cut is never violated - see 'SubsetRowCutExtra'): every item
+    // type with an odd number of copies > 1, and every co-occurring pair
+    // with an odd total number of copies.
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance_.number_of_item_types();
+            ++item_type_id) {
+        ItemPos copies = instance_.item_type(item_type_id).copies;
+        if (copies == 1 || copies % 2 == 0 || item_columns[item_type_id].empty())
+            continue;
+        std::vector<ItemTypeId> item_type_ids = {item_type_id};
+        Value violation = subset_violation(item_type_ids);
+        if (violation > 1e-6)
+            violated_subsets.push_back({item_type_ids, violation});
+    }
+    // Sorted, so that the order of the cuts doesn't depend on the one of
+    // 'pair_weight'.
+    std::vector<ItemTypeIdPair> pairs;
+    for (const auto& p: pair_weight)
+        pairs.push_back(p.first);
+    std::sort(pairs.begin(), pairs.end());
+    for (const ItemTypeIdPair& pair: pairs) {
+        std::vector<ItemTypeId> item_type_ids = {pair.first, pair.second};
+        if (number_of_copies_of(item_type_ids) % 2 == 0)
+            continue;
+        Value violation = subset_violation(item_type_ids);
+        if (violation > 1e-6)
+            violated_subsets.push_back({item_type_ids, violation});
+    }
+
     for (const std::array<ItemTypeId, 3>& triple: candidate_triples) {
         ItemTypeId item_type_id_a = triple[0];
         ItemTypeId item_type_id_b = triple[1];
         ItemTypeId item_type_id_c = triple[2];
+
+        if (instance_.item_type(item_type_id_a).copies != 1
+                || instance_.item_type(item_type_id_b).copies != 1
+                || instance_.item_type(item_type_id_c).copies != 1) {
+            std::vector<ItemTypeId> item_type_ids = {item_type_id_a, item_type_id_b, item_type_id_c};
+            if (number_of_copies_of(item_type_ids) % 2 == 0)
+                continue;
+            Value violation = subset_violation(item_type_ids);
+            if (violation > 1e-6)
+                violated_subsets.push_back({item_type_ids, violation});
+            continue;
+        }
 
         // 3-way merge intersection of the pair column-index lists to
         // compute triple_weight (the columns containing all 3).
@@ -1254,9 +1387,10 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
     const std::array<ItemPos, 2> generalized_subset_row_cardinalities = {5, 7};
     const ItemPos maximum_number_of_extension_seeds = 200;
     // The violation of an extension of a subset of the beam is computed by
-    // merging the columns of the subset, with their numbers of item types of
-    // the subset ('touched_columns' and 'column_counts'), with the columns
-    // of the added item type ('item_columns'): the left-hand side of the cut
+    // merging the columns of the subset, with their numbers of copies of the
+    // item types of the subset ('touched_columns' and 'column_counts'), with
+    // the columns of the added item type ('item_columns' and
+    // 'item_column_copies'): the left-hand side of the cut
     // is the sum over the columns of floor(count / 2) * value. This doesn't
     // build the extended subset, and only the extensions kept in the beam
     // are built.
@@ -1266,8 +1400,6 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
         ItemTypeId item_type_id;
         Value violation;
     };
-    std::vector<ItemPos> column_counts(column_items.size(), 0);
-    std::vector<ItemPos> touched_columns;
     std::vector<bool> is_candidate(instance_.number_of_item_types(), false);
     std::vector<ItemTypeId> candidate_item_type_ids;
     struct PairScore
@@ -1370,14 +1502,15 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
 
                     touched_columns.clear();
                     for (ItemTypeId item_type_id: partial) {
-                        for (ItemPos column_pos: item_columns[item_type_id]) {
+                        for (ItemPos pos = 0; pos < (ItemPos)item_columns[item_type_id].size(); ++pos) {
+                            ItemPos column_pos = item_columns[item_type_id][pos];
                             if (column_counts[column_pos] == 0)
                                 touched_columns.push_back(column_pos);
-                            column_counts[column_pos]++;
+                            column_counts[column_pos] += item_column_copies[item_type_id][pos];
                         }
                     }
                     std::sort(touched_columns.begin(), touched_columns.end());
-                    Value maximum_lhs = (Value)((partial.size() + 1) / 2);
+                    ItemPos partial_number_of_copies = number_of_copies_of(partial);
                     for (ItemTypeId candidate: candidate_item_type_ids) {
                         if (std::find(
                                     duplicate_item_type_ids.begin(),
@@ -1389,6 +1522,9 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
                         // Sum in increasing order of column, so that equal
                         // subsets get bitwise equal violations.
                         const std::vector<ItemPos>& candidate_columns = item_columns[candidate];
+                        const std::vector<ItemPos>& candidate_column_copies = item_column_copies[candidate];
+                        Value maximum_lhs = (Value)((partial_number_of_copies
+                                    + instance_.item_type(candidate).copies) / 2);
                         Value lhs = 0.0;
                         ItemPos touched_pos = 0;
                         ItemPos candidate_pos = 0;
@@ -1405,11 +1541,11 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
                             } else if (touched_pos == (ItemPos)touched_columns.size()
                                     || candidate_columns[candidate_pos] < touched_columns[touched_pos]) {
                                 column_pos = candidate_columns[candidate_pos];
-                                count = 1;
+                                count = candidate_column_copies[candidate_pos];
                                 ++candidate_pos;
                             } else {
                                 column_pos = touched_columns[touched_pos];
-                                count = column_counts[column_pos] + 1;
+                                count = column_counts[column_pos] + candidate_column_copies[candidate_pos];
                                 ++touched_pos;
                                 ++candidate_pos;
                             }
@@ -1468,7 +1604,9 @@ std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver<Instance, 
     for (const ViolatedSubset& violated_subset: violated_subsets) {
         if ((CutIdx)new_cuts.size() >= maximum_number_of_cuts)
             break;
-        new_cuts.push_back(build_subset_row_cut(violated_subset.item_type_ids));
+        new_cuts.push_back(build_subset_row_cut(
+                    violated_subset.item_type_ids,
+                    number_of_copies_of(violated_subset.item_type_ids)));
     }
     return new_cuts;
 }
@@ -1483,12 +1621,10 @@ Value ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution, Output>
     // updates of 'std::static_pointer_cast'.
     const SubsetRowCutExtra& extra = *static_cast<const SubsetRowCutExtra*>(cut.extra.get());
     const Solution& extra_solution = *static_cast<const Solution*>(column.extra.get());
-    int number_of_items_present = 0;
-    for (ItemTypeId item_type_id: extra.item_type_ids) {
-        if (extra_solution.item_copies(item_type_id) > 0)
-            number_of_items_present++;
-    }
-    int coefficient = number_of_items_present / 2;
+    ItemPos number_of_copies = 0;
+    for (ItemTypeId item_type_id: extra.item_type_ids)
+        number_of_copies += extra_solution.item_copies(item_type_id);
+    ItemPos coefficient = number_of_copies / 2;
     return (Value)coefficient;
 }
 
