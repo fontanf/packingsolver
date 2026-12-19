@@ -405,3 +405,119 @@ TEST(RectangleSubsetRowCardinality7Test, SeparatesCardinality7Cut)
     }
     EXPECT_NEAR(lhs - 3.0, 0.5, 1e-6);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+////////////////////// RectangleSubsetRowCopiesTest //////////////////////////////
+////////////////////////////////////////////////////////////////////////////////
+
+namespace
+{
+
+std::shared_ptr<const CgsColumn> make_column_with_copies(
+        BinTypeId bin_type_id,
+        const std::vector<std::pair<ItemTypeId, ItemPos>>& item_type_copies,
+        BinTypeId number_of_bin_types)
+{
+    auto column = std::make_shared<CgsColumn>();
+    column->elements.push_back({bin_type_id, 1.0});
+    for (const auto& item_type_copy: item_type_copies) {
+        column->elements.push_back({
+                number_of_bin_types + item_type_copy.first,
+                (Value)item_type_copy.second});
+    }
+    return column;
+}
+
+std::vector<std::shared_ptr<const columngenerationsolver::Cut>> separate_subset_row_cuts(
+        const std::vector<ItemPos>& item_type_copies,
+        const std::vector<std::pair<std::vector<std::pair<ItemTypeId, ItemPos>>, Value>>& column_specs)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::BinPacking);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(10, 10);
+    for (ItemPos copies: item_type_copies) {
+        ItemTypeId item_type_id = instance_builder.add_item_type(1, 1, true);
+        instance_builder.set_item_type_copies(item_type_id, copies);
+    }
+    Instance instance = instance_builder.build();
+    rectangle::Output output(instance);
+    ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, rectangle::Output> pricing_function
+        = [](const Instance&, PricingType) -> rectangle::Output
+        {
+            throw std::logic_error("not used by this test");
+        };
+    ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution, rectangle::Output> pricing_solver(
+            instance, output, pricing_function);
+
+    CgsModel model;
+    model.rows.resize(instance.number_of_bin_types() + instance.number_of_item_types());
+    CgsSolutionBuilder solution_builder;
+    solution_builder.set_model(model);
+    for (const auto& column_spec: column_specs) {
+        solution_builder.add_column(
+                make_column_with_copies(bin_type_id, column_spec.first, instance.number_of_bin_types()),
+                column_spec.second);
+    }
+    CgsSolution solution = solution_builder.build();
+    return pricing_solver.separate_cuts(solution);
+}
+
+}
+
+TEST(RectangleSubsetRowCopiesTest, SeparatesPairCut)
+{
+    // Item type 0 has 2 copies, item type 1 has 1 copy. Column {0, 1} at
+    // 0.6 and column {0, 0} at 0.5 satisfy the item rows (1.6 <= 2 and
+    // 0.6 <= 1), but each contains 2 copies of the pair, so the cut
+    // floor(count / 2) <= floor(3 / 2) = 1 is violated by 0.1.
+    std::vector<std::shared_ptr<const columngenerationsolver::Cut>> cuts
+        = separate_subset_row_cuts(
+                {2, 1},
+                {
+                    {{{0, 1}, {1, 1}}, 0.6},
+                    {{{0, 2}}, 0.5},
+                });
+
+    ASSERT_FALSE(cuts.empty());
+    const SubsetRowCutExtra& extra
+        = *std::static_pointer_cast<SubsetRowCutExtra>(cuts[0]->extra);
+    EXPECT_EQ(extra.item_type_ids, (std::vector<ItemTypeId>{0, 1}));
+    EXPECT_EQ(cuts[0]->upper_bound, 1.0);
+}
+
+TEST(RectangleSubsetRowCopiesTest, SeparatesSingleItemTypeCut)
+{
+    // Item type 0 has 3 copies. Column {0, 0} at 1.5 satisfies the item
+    // row (3 <= 3), but the cut floor(count / 2) <= floor(3 / 2) = 1 is
+    // violated by 0.5.
+    std::vector<std::shared_ptr<const columngenerationsolver::Cut>> cuts
+        = separate_subset_row_cuts(
+                {3},
+                {
+                    {{{0, 2}}, 1.5},
+                });
+
+    ASSERT_FALSE(cuts.empty());
+    const SubsetRowCutExtra& extra
+        = *std::static_pointer_cast<SubsetRowCutExtra>(cuts[0]->extra);
+    EXPECT_EQ(extra.item_type_ids, (std::vector<ItemTypeId>{0}));
+    EXPECT_EQ(cuts[0]->upper_bound, 1.0);
+}
+
+TEST(RectangleSubsetRowCopiesTest, NoCutWithEvenNumberOfCopies)
+{
+    // Item type 0 has 2 copies, item type 1 has 2 copies: the total number
+    // of copies of the pair is even, so its cut is the sum of the item rows
+    // divided by 2, and it can't be violated.
+    std::vector<std::shared_ptr<const columngenerationsolver::Cut>> cuts
+        = separate_subset_row_cuts(
+                {2, 2},
+                {
+                    {{{0, 1}, {1, 1}}, 0.6},
+                    {{{0, 1}, {1, 1}}, 0.4},
+                    {{{0, 1}}, 1.0},
+                    {{{1, 1}}, 1.0},
+                });
+
+    EXPECT_TRUE(cuts.empty());
+}
