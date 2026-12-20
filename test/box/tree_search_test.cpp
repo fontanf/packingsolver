@@ -254,3 +254,35 @@ TEST(BoxBranchingScheme, NodeHashFollowsItemNumberOfCopies)
             },
             3);
 }
+
+TEST(BoxInstanceFlipper, CopiesTheResources)
+{
+    // The tree search reads the resources of the bins packed along y or z
+    // from the flipped instances.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::Knapsack);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(10, 10, 10);
+    packingsolver::ResourceId resource_id = instance_builder.add_bin_type_resource(bin_type_id, 1, true, 100);
+    packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(5, 5, 5);
+    instance_builder.set_item_type_copies(item_type_id, 8);
+    instance_builder.add_resource_consumption(bin_type_id, resource_id, item_type_id, {1});
+    Instance instance = instance_builder.build();
+
+    for (Direction direction: {Direction::Y, Direction::Z}) {
+        InstanceFlipper instance_flipper(instance, direction);
+        const Instance& flipped_instance = instance_flipper.flipped_instance();
+        const BinType& bin_type = instance.bin_type(bin_type_id);
+        const BinType& flipped_bin_type = flipped_instance.bin_type(bin_type_id);
+        ASSERT_EQ(flipped_bin_type.number_of_resources(), 1);
+        const packingsolver::Resource& resource = bin_type.resource(resource_id);
+        const packingsolver::Resource& flipped_resource = flipped_bin_type.resource(resource_id);
+        EXPECT_EQ(flipped_resource.capacity, resource.capacity);
+        EXPECT_EQ(flipped_resource.penalize, resource.penalize);
+        EXPECT_EQ(flipped_resource.penalty, resource.penalty);
+        EXPECT_EQ(flipped_resource.tolerance, resource.tolerance);
+        EXPECT_EQ(flipped_resource.item_consumptions, resource.item_consumptions);
+        EXPECT_EQ(
+                flipped_instance.item_type(item_type_id).resources[bin_type_id].size(),
+                instance.item_type(item_type_id).resources[bin_type_id].size());
+    }
+}
