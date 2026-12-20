@@ -144,6 +144,10 @@ if __name__ == "__main__":
                 if not os.path.exists(os.path.dirname(certificate_path)):
                     os.makedirs(os.path.dirname(certificate_path))
 
+                column_generation_messages_path = os.path.join(
+                        output_directory,
+                        row["Path"] + "_column_generation.log")
+
                 command = (
                         rectangleguillotine_main
                         + "  --verbosity-level 1"
@@ -151,7 +155,9 @@ if __name__ == "__main__":
                         + " --bin-infinite-copies"
                         + " --objective bin-packing"
                         + " --predefined UO"
-                        + "  --time-limit 60"
+                        + "  --time-limit 900"
+                        + " --optimization-mode exact"
+                        + "  --column-generation-messages \"" + column_generation_messages_path + "\""
                         + "  --output \"" + json_output_path + "\""
                         + " --certificate \"" + certificate_path + "\"")
                 run_command(command)
@@ -185,6 +191,10 @@ if __name__ == "__main__":
                 if not os.path.exists(os.path.dirname(certificate_path)):
                     os.makedirs(os.path.dirname(certificate_path))
 
+                column_generation_messages_path = os.path.join(
+                        output_directory,
+                        row["Path"] + "_column_generation.log")
+
                 command = (
                         rectangleguillotine_main
                         + "  --verbosity-level 1"
@@ -192,7 +202,9 @@ if __name__ == "__main__":
                         + " --bin-infinite-copies"
                         + " --objective bin-packing"
                         + " --predefined UR"
-                        + "  --time-limit 60"
+                        + "  --time-limit 900"
+                        + " --optimization-mode exact"
+                        + "  --column-generation-messages \"" + column_generation_messages_path + "\""
                         + "  --output \"" + json_output_path + "\""
                         + " --certificate \"" + certificate_path + "\"")
                 run_command(command)
