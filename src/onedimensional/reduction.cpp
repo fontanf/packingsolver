@@ -857,9 +857,30 @@ Length Reduction::max_achievable_length_sum(
         Length capacity,
         ItemTypeId excluded_item_type_id) const
 {
-    subsetsumsolver::InstanceBuilder sss_instance_builder;
-    sss_instance_builder.set_capacity(capacity);
-    Length length_sum = 0;
+    // An item takes 'length - nesting_length' in its bin, except the first
+    // item of the bin, which takes 'length'. So, with
+    // 'd = -nesting_length', the length used by the items of a set T in a
+    // bin is the sum of their 'length - nesting_length' minus the 'd' of
+    // the first one. If this length is at most 'capacity' (plus the length
+    // of the excluded copy, which doesn't count in the length returned),
+    // the sum of their 'length - nesting_length' is at most 'capacity'
+    // plus the largest 'd', and the length used is at most the largest
+    // such subset sum minus the smallest 'd'. Without nesting lengths, this
+    // is the largest subset sum of the lengths.
+    Length d_min = 0;
+    Length d_max = 0;
+    bool d_set = false;
+    auto update_d = [&d_min, &d_max, &d_set](Length d)
+    {
+        d_min = (!d_set)? d: (std::min)(d_min, d);
+        d_max = (!d_set)? d: (std::max)(d_max, d);
+        d_set = true;
+    };
+    Length d_excluded = 0;
+    if (excluded_item_type_id != -1) {
+        d_excluded = -original_instance_->item_type(excluded_item_type_id).nesting_length;
+        update_d(d_excluded);
+    }
     for (ItemTypeId item_type_id = 0;
             item_type_id < (ItemTypeId)reduction_item_types.size();
             ++item_type_id) {
@@ -877,19 +898,35 @@ Length Reduction::max_achievable_length_sum(
         if (copies <= 0)
             continue;
         const ItemType& item_type = original_instance_->item_type(item_type_id);
-        // The bound must never *underestimate* what is truly achievable
-        // (that is the direction that would make 'lift_item_lengths'
-        // unsound), so every item type counts: a nesting one at its
-        // smallest possible footprint (it takes 'length - nesting_length'
-        // whenever it is not the first item in its bin, and 'length' when it
-        // is, which is smaller for a negative nesting length), and one with a
-        // finite 'maximum_weight_after' at its raw length (that constraint
-        // only ever rules combinations out).
-        Length length = item.length - (std::max)(item_type.nesting_length, (Length)0);
-        if (length <= 0 || length > capacity)
+        // An item which takes a negative length when it is not first in
+        // its bin makes room for others: no bound.
+        if (item.length - item_type.nesting_length < 0)
+            return capacity;
+        update_d(-item_type.nesting_length);
+    }
+    Length sss_capacity = capacity - d_excluded + d_max;
+
+    subsetsumsolver::InstanceBuilder sss_instance_builder;
+    sss_instance_builder.set_capacity(sss_capacity);
+    Length length_sum = 0;
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < (ItemTypeId)reduction_item_types.size();
+            ++item_type_id) {
+        const ReductionItemType& item = reduction_item_types[item_type_id];
+        ItemPos copies = item.copies;
+        if (item_type_id == excluded_item_type_id)
+            --copies;
+        if (copies <= 0)
             continue;
-        // No subset within 'capacity' can ever use more copies than this.
-        copies = (std::min)(copies, (ItemPos)(capacity / length));
+        // An item type with a finite 'maximum_weight_after' counts at its
+        // length too: that constraint only ever rules combinations out.
+        const ItemType& item_type = original_instance_->item_type(item_type_id);
+        Length length = item.length - item_type.nesting_length;
+        if (length <= 0 || length > sss_capacity)
+            continue;
+        // No subset within 'sss_capacity' can ever use more copies than
+        // this.
+        copies = (std::min)(copies, (ItemPos)(sss_capacity / length));
         for (ItemPos copy = 0; copy < copies; ++copy)
             sss_instance_builder.add_item(length);
         length_sum += copies * length;
@@ -899,14 +936,15 @@ Length Reduction::max_achievable_length_sum(
     // (e.g. several GB for the volumes of the one-dimensional relaxation of
     // boxstacks): for large capacities, the sum of the lengths, a weaker but
     // still valid bound.
-    if (capacity > 100000000)
-        return (std::min)(capacity, length_sum);
-
-    subsetsumsolver::Instance sss_instance = sss_instance_builder.build();
-    subsetsumsolver::Parameters sss_parameters;
-    sss_parameters.verbosity_level = 0;
-    auto sss_output = subsetsumsolver::dynamic_programming_bellman_word_ram(sss_instance, sss_parameters);
-    return sss_output.bound;
+    Length sss_bound = length_sum;
+    if (sss_capacity <= 100000000) {
+        subsetsumsolver::Instance sss_instance = sss_instance_builder.build();
+        subsetsumsolver::Parameters sss_parameters;
+        sss_parameters.verbosity_level = 0;
+        auto sss_output = subsetsumsolver::dynamic_programming_bellman_word_ram(sss_instance, sss_parameters);
+        sss_bound = sss_output.bound;
+    }
+    return (std::max)((Length)0, (std::min)(capacity, sss_bound + d_excluded - d_min));
 }
 
 Length Reduction::shrunk_bin_length(

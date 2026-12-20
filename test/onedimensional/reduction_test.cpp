@@ -433,6 +433,30 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "tests" / "bin_packing_lift_item_length_nesting",
                 ReductionParameters(),
             }, {
+                // Bin length 14, copies 3. Item type 0 (length 9, 1 copy)
+                // leaves 14 - 9 = 5 beside it. Item type 2 (length 1,
+                // nesting length -2, 2 copies) takes 1 when it is first in
+                // its bin, but 1 + 2 = 3 otherwise: the bin 1, 9, 1 uses
+                // 1 + 9 + 3 = 13. Counting item type 2 at its length 1,
+                // 'lift_item_lengths' grew item type 0 to 14 - 2 = 12,
+                // which can't share a bin with both copies of item type 2
+                // anymore, so the solution had 3 bins instead of 2.
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_lift_item_length_negative_nesting",
+                ReductionParameters(),
+            }, {
+                // Bin length 14, copies 2. Item type 0 (length 9, 1 copy)
+                // leaves 14 - 9 = 5 beside it. Item type 1 (length 4,
+                // nesting length -2, 1 copy) takes 4 + 2 = 6 > 5 when it
+                // isn't first in its bin, but first, it takes 4 and fits
+                // beside item type 0: 'lift_item_lengths' must not grow
+                // item type 0 to 14 as if nothing could fit beside it.
+                // 'reduce_dominant_sets' and 'shrink_bin' are disabled so
+                // that 'lift_item_lengths' runs against the bin's length.
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_lift_item_length_negative_nesting_first_item",
+                parameters_without({
+                        &ReductionParameters::reduce_dominant_sets,
+                        &ReductionParameters::shrink_bin}),
+            }, {
                 // Bin length 10, copies 5. Item type 0 (length 7, 1 copy),
                 // item type 1 (length 2, 7 copies). 'reduce_dominant_sets',
                 // rule 1: beside item type 0 (10 - 7 = 3), no two copies of
