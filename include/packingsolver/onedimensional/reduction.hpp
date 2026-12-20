@@ -242,8 +242,9 @@ struct ReductionParameters: optimizationtools::Parameters
  *   growing a type with more than one final copy would be unsound) - and
  *   only ever applied to an item type with a neutral (zero/infinite)
  *   'nesting_length'/'maximum_weight_after' itself. Every other item type
- *   still counts towards the achievable-margin bound, a nesting one at its
- *   smallest possible footprint ('length - nesting_length'), so that the
+ *   still counts towards the achievable-margin bound, a nesting one with
+ *   'length - nesting_length', except for the first item of the bin,
+ *   which takes 'length' (see 'max_achievable_length_sum'), so that the
  *   bound never underestimates what could truly fill the margin. Runs *after*
  *   'merge_identical_items' - unlike the dedicated-bin reservations
  *   above, which run *before* it (see 'lift_item_lengths' for why the
@@ -599,13 +600,17 @@ private:
             bool shrink_bin);
 
     /**
-     * Largest length achievable by summing some subset of the current
+     * Upper bound on the length used in a bin by a subset of the current
      * copies of every item type - except, if 'excluded_item_type_id' is not
-     * '-1', one copy of that item type - without exceeding 'capacity'. An
-     * item type with a nonzero 'nesting_length' counts at its smallest
-     * possible footprint ('length - max(nesting_length, 0)'), so the result is
-     * always an upper bound on what is truly achievable. A thin
-     * wrapper around 'subsetsumsolver::dynamic_programming_bellman_word_ram'.
+     * '-1', one copy of that item type - when it doesn't exceed 'capacity'.
+     * If 'excluded_item_type_id' is not '-1', the bin also contains one
+     * copy of that item type, whose length doesn't count, neither in the
+     * length used nor in 'capacity'. Without nesting lengths, this is the
+     * largest subset sum of the lengths not exceeding 'capacity'; with
+     * nesting lengths, the item which is first in its bin takes its length
+     * while the others take 'length - nesting_length', which the bound
+     * accounts for. Computed with
+     * 'subsetsumsolver::dynamic_programming_bellman_word_ram'.
      */
     Length max_achievable_length_sum(
             const std::vector<ReductionItemType>& reduction_item_types,
