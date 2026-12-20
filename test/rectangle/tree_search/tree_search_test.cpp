@@ -210,6 +210,20 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path(""),
                 fs::path("data") / "rectangle" / "tests" / "bin_packing_with_leftovers_item_item_minimum_spacing" / "parameters.csv",
                 fs::path("data") / "rectangle" / "tests" / "bin_packing_with_leftovers_item_item_minimum_spacing" / "solution.csv",
+            }, {
+                // Eligibility has no CSV representation. A bin of 8 x 8, a
+                // bin of 8 x 2 with eligibility id 7, two items of 8 x 2
+                // with eligibility id 7 and profit 100, and an item of
+                // 7 x 7 with profit 50: only one 8 x 2 item can be packed,
+                // in the 8 x 2 bin, so the best profit is 150. The
+                // eligibility must also hold in the instance flipped for
+                // the bins packed along y (see 'InstanceFlipper').
+                fs::path(),
+                fs::path(),
+                fs::path(),
+                fs::path(),
+                fs::path("data") / "rectangle" / "tests" / "knapsack_eligibility" / "solution.csv",
+                fs::path("data") / "rectangle" / "tests" / "knapsack_eligibility" / "instance.json",
             }}));
 
 #include "rectangle/tree_search.hpp"

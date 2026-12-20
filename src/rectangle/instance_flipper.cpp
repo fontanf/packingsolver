@@ -47,6 +47,11 @@ Instance InstanceFlipper::flip(const Instance& instance)
         flipped_instance_builder.set_bin_type_semi_trailer_truck_parameters(
                 flipped_bin_type_id,
                 bin_type.semi_trailer_truck_data);
+        for (EligibilityId eligibility_id: bin_type.eligibility_ids) {
+            flipped_instance_builder.add_bin_type_eligibility(
+                    flipped_bin_type_id,
+                    eligibility_id);
+        }
         for (const Defect& defect: bin_type.defects) {
             flipped_instance_builder.add_defect(
                     flipped_bin_type_id,
@@ -86,12 +91,18 @@ Instance InstanceFlipper::flip(const Instance& instance)
         flipped_instance_builder.set_item_type_copies(
                 flipped_item_type_id,
                 item_type.copies);
+        flipped_instance_builder.set_item_type_copies_min(
+                flipped_item_type_id,
+                item_type.copies_min);
         flipped_instance_builder.set_item_type_group(
                 flipped_item_type_id,
                 item_type.group_id);
         flipped_instance_builder.set_item_type_weight(
                 flipped_item_type_id,
                 item_type.weight);
+        flipped_instance_builder.set_item_type_eligibility(
+                flipped_item_type_id,
+                item_type.eligibility_id);
     }
     // Copy resource consumptions, now that both bin and item types have
     // been added (bin type ids and item type ids line up 1:1 with
