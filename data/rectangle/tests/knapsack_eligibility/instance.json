@@ -1,0 +1,11 @@
+{
+    "objective": "knapsack",
+    "bin_types": [
+        { "x": 8, "y": 8, "copies": 1 },
+        { "x": 8, "y": 2, "copies": 1, "eligibility_ids": [7] }
+    ],
+    "item_types": [
+        { "x": 8, "y": 2, "profit": 100, "copies": 2, "eligibility_id": 7 },
+        { "x": 7, "y": 7, "profit": 50, "copies": 1 }
+    ]
+}
