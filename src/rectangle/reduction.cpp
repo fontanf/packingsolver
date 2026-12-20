@@ -1048,14 +1048,28 @@ bool Reduction::reduce_full_span_items(
                 bool rotate = false;
                 Length matched_width = 0;
 
+                // A non-oriented item type can only be pinned in an
+                // orientation if it can't be packed in the other one (or
+                // if both are the same): otherwise, every solution might
+                // need it in the other orientation, where it doesn't span
+                // the bin.
+                bool fits_not_rotated = (item.rect.x <= true_bin_rect_.x
+                        && item.rect.y <= true_bin_rect_.y);
+                bool fits_rotated = (!oriented
+                        && item.rect.y <= true_bin_rect_.x
+                        && item.rect.x <= true_bin_rect_.y);
+                bool square = (item.rect.x == item.rect.y);
+                bool pin_not_rotated = (!fits_rotated || square);
+                bool pin_rotated = (!oriented && !fits_not_rotated);
+
                 // Height match: spans the bin's current true height, so it
                 // can be pinned at the current origin and the bin shrunk
                 // on the width axis by its own width.
-                if (item.rect.y == true_bin_rect_.y) {
+                if (pin_not_rotated && item.rect.y == true_bin_rect_.y) {
                     matched = true;
                     rotate = false;
                     matched_width = item.rect.x;
-                } else if (!oriented && item.rect.x == true_bin_rect_.y) {
+                } else if (pin_rotated && item.rect.x == true_bin_rect_.y) {
                     matched = true;
                     rotate = true;
                     matched_width = item.rect.y;
@@ -1070,11 +1084,11 @@ bool Reduction::reduce_full_span_items(
                     // it can be pinned at the current origin and the bin
                     // shrunk on the height axis by its own height.
                     Length matched_height = 0;
-                    if (item.rect.x == true_bin_rect_.x) {
+                    if (pin_not_rotated && item.rect.x == true_bin_rect_.x) {
                         matched = true;
                         rotate = false;
                         matched_height = item.rect.y;
-                    } else if (!oriented && item.rect.y == true_bin_rect_.x) {
+                    } else if (pin_rotated && item.rect.y == true_bin_rect_.x) {
                         matched = true;
                         rotate = true;
                         matched_height = item.rect.x;
