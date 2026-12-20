@@ -1186,6 +1186,42 @@ INSTANTIATE_TEST_SUITE_P(
                 []() { ReductionParameters p; p.lift_item_dimensions = false; return p; }(),
             },
             {
+                // Bin 4x6, 1 copy (Feasibility). Item 1 (4x2, non-oriented)
+                // spans the bin's width, but it also fits rotated, and the
+                // only solution packs it rotated, next to item 0 (2x5),
+                // with item 2 (4x1) above them. So 'reduce_full_span_items'
+                // must not pin it: pinned as 4x2, the bin is shrunk to 4x4
+                // and item 0 doesn't fit anymore. Lifting is disabled so
+                // that the reduced instance keeps the item dimensions.
+                fs::path("data") / "rectangle" / "tests" / "feasibility_full_span_rotated_item_fits_other_orientation",
+                []() {
+                    ReductionParameters p;
+                    p.remove_redundant_rotations = false;
+                    p.enlarge_both_items = false;
+                    p.reduce_full_bin_items = false;
+                    p.reduce_perfect_pairs = false;
+                    p.lift_item_dimensions = false;
+                    return p;
+                }(),
+            },
+            {
+                // Bin 10x6, 1 copy (Feasibility). Item 0 (6x8,
+                // non-oriented) only fits rotated, as 8x6, where it spans
+                // the bin's height: 'reduce_full_span_items' still pins it,
+                // which shrinks the bin to 2x6. Lifting is disabled so that
+                // the reduced instance keeps the item dimensions.
+                fs::path("data") / "rectangle" / "tests" / "feasibility_full_span_rotated_item_doesnt_fit_other_orientation",
+                []() {
+                    ReductionParameters p;
+                    p.remove_redundant_rotations = false;
+                    p.enlarge_both_items = false;
+                    p.reduce_full_bin_items = false;
+                    p.reduce_perfect_pairs = false;
+                    p.lift_item_dimensions = false;
+                    return p;
+                }(),
+            },
+            {
                 // Bin 10x11, 1 copy (Feasibility). Item 0 (3x6, 2 copies)
                 // is tall: its companion bin is 3x4 (the bin height is
                 // shrunk to 6 + 4 = 10). Item 1 (3x4) fits in the

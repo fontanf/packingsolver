@@ -1420,6 +1420,11 @@ private:
      * (Proposition 1's own "if there exists such an item" framing, applied
      * iteratively).
      *
+     * A non-oriented item type is only pinned in an orientation in which
+     * it spans the bin if it doesn't fit in the remaining bin in the other
+     * orientation (or if it is a square): otherwise, every solution might
+     * pack it in the other orientation, where it doesn't span the bin.
+     *
      * "Current dimensions" deliberately includes an item type already
      * grown by 'lift_item_dimensions' or companion absorption earlier the
      * same round, not just an item still at its own original size:
