@@ -302,6 +302,12 @@ private:
          */
         bool against_inflated = false;
 
+        /**
+         * Type of the defect, '-1' for a border or a fixed item: the items
+         * whose quality rules allow them to overlap it ignore it.
+         */
+        DefectTypeId defect_type = -1;
+
         /** Bounding box. */
         AxisAlignedBoundingBox aabb;
 

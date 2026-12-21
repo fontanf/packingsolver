@@ -1,0 +1,47 @@
+{
+    "objective": "feasibility",
+    "parameters": {
+        "quality_rules": [
+            [
+                true
+            ],
+            [
+                false
+            ]
+        ]
+    },
+    "bin_types": [
+        {
+            "type": "rectangle",
+            "width": 10,
+            "height": 10,
+            "copies": 1,
+            "defects": [
+                {
+                    "type": "rectangle",
+                    "x": 0,
+                    "y": 0,
+                    "width": 10,
+                    "height": 5,
+                    "defect_type": 0
+                }
+            ]
+        }
+    ],
+    "item_types": [
+        {
+            "type": "rectangle",
+            "width": 10,
+            "height": 5,
+            "copies": 1,
+            "quality_rule": 1
+        },
+        {
+            "type": "rectangle",
+            "width": 10,
+            "height": 5,
+            "copies": 1,
+            "quality_rule": 0
+        }
+    ]
+}

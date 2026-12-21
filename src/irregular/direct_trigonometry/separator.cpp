@@ -379,6 +379,20 @@ std::shared_ptr<const Separator::ItemTypes> Separator::build_item_types(
         const SimplifiedItemType& simplified_item_type = simplified_instance.item_types[item_type_id];
         SeparatorItemType& separator_item_type = item_types[item_type_id];
 
+        // Defect types that all the shapes of the item can overlap.
+        DefectTypeId number_of_defect_types = 0;
+        for (const std::vector<uint8_t>& quality_rule: instance.parameters().quality_rules)
+            number_of_defect_types = (std::max)(number_of_defect_types, (DefectTypeId)quality_rule.size());
+        for (DefectTypeId defect_type = 0;
+                defect_type < number_of_defect_types;
+                ++defect_type) {
+            bool can_overlap = true;
+            for (const ItemShape& item_shape: item_type.shapes)
+                if (!instance.can_contain(item_shape.quality_rule, defect_type))
+                    can_overlap = false;
+            separator_item_type.overlappable_defect_types.push_back(can_overlap);
+        }
+
         // The items which are circles are handled exactly.
         bool is_circle = (item_type.shapes.size() == 1
                 && item_type.shapes.front().shape_scaled.holes.empty()
@@ -604,13 +618,19 @@ Separator::Separator(
         const SimplifiedBinType& simplified_bin_type = simplified_instance.bin_types[bin_type_id];
 
         // Borders and defects.
-        std::vector<const SimplifiedShape*> obstacles;
+        std::vector<std::pair<const SimplifiedShape*, DefectTypeId>> obstacles;
         for (const SimplifiedShape& border: simplified_bin_type.borders)
-            obstacles.push_back(&border);
-        for (const SimplifiedShape& defect: simplified_bin_type.defects)
-            obstacles.push_back(&defect);
-        for (const SimplifiedShape* obstacle: obstacles) {
+            obstacles.push_back({&border, -1});
+        for (DefectId defect_id = 0;
+                defect_id < (DefectId)simplified_bin_type.defects.size();
+                ++defect_id) {
+            obstacles.push_back({
+                    &simplified_bin_type.defects[defect_id],
+                    bin_type.defects[defect_id].type});
+        }
+        for (const auto& [obstacle, defect_type]: obstacles) {
             Hazard hazard;
+            hazard.defect_type = defect_type;
             hazard.polygons.push_back(build_polygon(obstacle->shape_inflated.shape));
             hazard.aabb = hazard.polygons.back().aabb;
             hazard.poles = compute_poles(hazard.polygons.back());
@@ -758,7 +778,12 @@ bool Separator::collide(
         const ItemState& item_state,
         const Hazard& hazard) const
 {
-    const Orientation& orientation = item_types_[items_item_type_id_[item_pos]].orientations[item_state.orientation_id];
+    const SeparatorItemType& item_type = item_types_[items_item_type_id_[item_pos]];
+    // The defects that the quality rules of the item allow it to overlap
+    // aren't hazards.
+    if (item_type.can_overlap(hazard.defect_type))
+        return false;
+    const Orientation& orientation = item_type.orientations[item_state.orientation_id];
     const std::vector<Polygon>& polygons = (hazard.against_inflated)?
         orientation.polygons_inflated:
         orientation.polygons;
@@ -771,7 +796,7 @@ bool Separator::collide(
     // Fail fast: overlapping poles.
     if (poles_overlap(
                 orientation.poles,
-                item_types_[items_item_type_id_[item_pos]].number_of_fail_fast_poles,
+                item_type.number_of_fail_fast_poles,
                 item_state.position,
                 hazard.poles,
                 hazard.number_of_fail_fast_poles,

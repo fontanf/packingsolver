@@ -26,7 +26,7 @@ The figure below shows the first 10 poles of a polygon, numbered in the order in
 
 Each pole is found with a quadtree search inspired by Mapbox's polylabel algorithm: a square cell is only split if the distance of its center to the boundary of the region, plus its half-diagonal, can improve the best circle found. All the searches of a polygon use the same quadtree, so the distance of the center of a cell to the boundary of the polygon is computed only once and kept, together with its distance to the poles already considered: a next search only accounts for the poles added since. Computing the poles is the most expensive part of the preprocessing, so the item types are processed in parallel by the workers of the separator.
 
-The *hazards* of a bin are the obstacles an item may collide with: its borders, its defects (inflated by the spacings), its fixed items, and its exterior.
+The *hazards* of a bin are the obstacles an item may collide with: its borders, its defects (inflated by the spacings), its fixed items, and its exterior. A defect isn't a hazard for an item if the :ref:`quality rules <irregular-quality-rules>` of all the shapes of the item allow them to overlap its type; an item of which only some shapes may overlap it is kept out of it, since the collision losses are computed on the whole item.
 
 Collision loss
 --------------
