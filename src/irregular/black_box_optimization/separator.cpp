@@ -208,14 +208,20 @@ BlackBoxOptimizationSeparator::BlackBoxOptimizationSeparator(
         const SimplifiedBinType& simplified_bin_type = simplified_instance.bin_types[bin_type_id];
 
         // Borders and defects.
-        std::vector<const SimplifiedShape*> simplified_shapes;
+        std::vector<std::pair<const SimplifiedShape*, DefectTypeId>> simplified_shapes;
         for (const SimplifiedShape& border: simplified_bin_type.borders)
-            simplified_shapes.push_back(&border);
-        for (const SimplifiedShape& defect: simplified_bin_type.defects)
-            simplified_shapes.push_back(&defect);
-        for (const SimplifiedShape* simplified_shape: simplified_shapes) {
+            simplified_shapes.push_back({&border, -1});
+        for (DefectId defect_id = 0;
+                defect_id < (DefectId)simplified_bin_type.defects.size();
+                ++defect_id) {
+            simplified_shapes.push_back({
+                    &simplified_bin_type.defects[defect_id],
+                    bin_type.defects[defect_id].type});
+        }
+        for (const auto& simplified_shape: simplified_shapes) {
             Obstacle obstacle;
-            obstacle.shapes.push_back(simplified_shape->shape_inflated);
+            obstacle.defect_type = simplified_shape.second;
+            obstacle.shapes.push_back(simplified_shape.first->shape_inflated);
             bin_type_data.obstacles.push_back(obstacle);
         }
 
@@ -345,9 +351,18 @@ bool BlackBoxOptimizationSeparator::obstacle_signed_distance(
 {
     const Separator::ItemTypes& item_types = *item_types_;
     ItemTypeId item_type_id = items_item_type_id_[item_pos];
+    // The defects that the quality rules of the item allow it to overlap
+    // aren't obstacles.
+    if (item_types[item_type_id].can_overlap(obstacle.defect_type))
+        return false;
     Counter orientation_id = items_state_[item_pos].orientation_id;
     const Separator::Orientation& orientation = item_types[item_type_id].orientations[orientation_id];
-    const AxisAlignedBoundingBox& item_aabb = (obstacle.against_inflated)?
+    // If the quality rules allow only some shapes of the item to overlap the
+    // defect, only the other ones collide with it.
+    const Separator::SeparatorItemPart* part = item_types[item_type_id].part(obstacle.defect_type);
+    const AxisAlignedBoundingBox& item_aabb = (part != nullptr)?
+        part->orientations[orientation_id].aabb:
+        (obstacle.against_inflated)?
         orientation.aabb_inflated:
         orientation.aabb;
     if (!aabbs_intersect(obstacle.aabb, translate(item_aabb, position), margin_))
@@ -358,9 +373,15 @@ bool BlackBoxOptimizationSeparator::obstacle_signed_distance(
         const std::vector<ShapeWithHoles>& item_shapes = (obstacle.against_inflated)?
             no_fit_polygons_->shapes_inflated(item_type_id, orientation_id):
             no_fit_polygons_->shapes(item_type_id, orientation_id);
+        std::vector<ShapeWithHoles> part_shapes;
+        if (part != nullptr)
+            for (ItemShapePos item_shape_pos: part->item_shape_positions)
+                part_shapes.push_back(item_shapes[item_shape_pos]);
         it = obstacle.no_fit_polygons.emplace(
                 key,
-                build_no_fit_polygon(obstacle.shapes, item_shapes)).first;
+                build_no_fit_polygon(
+                    obstacle.shapes,
+                    (part != nullptr)? part_shapes: item_shapes)).first;
     }
     return signed_distance(it->second, position, margin_, output);
 }

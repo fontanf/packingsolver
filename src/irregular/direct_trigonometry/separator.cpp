@@ -379,6 +379,44 @@ std::shared_ptr<const Separator::ItemTypes> Separator::build_item_types(
         const SimplifiedItemType& simplified_item_type = simplified_instance.item_types[item_type_id];
         SeparatorItemType& separator_item_type = item_types[item_type_id];
 
+        // For each defect type, the shapes of the item that can't overlap
+        // its defects: if it is none of them, the item can overlap them; if
+        // it is some of them, only these shapes collide with them.
+        DefectTypeId number_of_defect_types = 0;
+        for (const std::vector<uint8_t>& quality_rule: instance.parameters().quality_rules)
+            number_of_defect_types = (std::max)(number_of_defect_types, (DefectTypeId)quality_rule.size());
+        for (DefectTypeId defect_type = 0;
+                defect_type < number_of_defect_types;
+                ++defect_type) {
+            std::vector<ItemShapePos> item_shape_positions;
+            for (ItemShapePos item_shape_pos = 0;
+                    item_shape_pos < (ItemShapePos)item_type.shapes.size();
+                    ++item_shape_pos) {
+                if (!instance.can_contain(item_type.shapes[item_shape_pos].quality_rule, defect_type))
+                    item_shape_positions.push_back(item_shape_pos);
+            }
+            separator_item_type.overlappable_defect_types.push_back(item_shape_positions.empty());
+            Counter part_id = -1;
+            if (!item_shape_positions.empty()
+                    && item_shape_positions.size() < item_type.shapes.size()) {
+                for (Counter part_id_cur = 0;
+                        part_id_cur < (Counter)separator_item_type.parts.size();
+                        ++part_id_cur) {
+                    if (separator_item_type.parts[part_id_cur].item_shape_positions == item_shape_positions) {
+                        part_id = part_id_cur;
+                        break;
+                    }
+                }
+                if (part_id == -1) {
+                    part_id = separator_item_type.parts.size();
+                    SeparatorItemPart part;
+                    part.item_shape_positions = item_shape_positions;
+                    separator_item_type.parts.push_back(part);
+                }
+            }
+            separator_item_type.defect_types_part_ids.push_back(part_id);
+        }
+
         // The items which are circles are handled exactly.
         bool is_circle = (item_type.shapes.size() == 1
                 && item_type.shapes.front().shape_scaled.holes.empty()
@@ -392,12 +430,13 @@ std::shared_ptr<const Separator::ItemTypes> Separator::build_item_types(
 
         // Poles of the shapes, not transformed.
         std::vector<Polygon> polygons;
+        std::vector<std::vector<Pole>> shapes_poles;
         std::vector<Pole> poles;
         for (const SimplifiedShape& simplified_shape: simplified_item_type.shapes) {
             polygons.push_back(build_polygon(simplified_shape.shape.shape));
             if (!is_circle) {
-                std::vector<Pole> shape_poles = compute_poles(polygons.back());
-                poles.insert(poles.end(), shape_poles.begin(), shape_poles.end());
+                shapes_poles.push_back(compute_poles(polygons.back()));
+                poles.insert(poles.end(), shapes_poles.back().begin(), shapes_poles.back().end());
             }
         }
         if (is_circle) {
@@ -418,6 +457,27 @@ std::shared_ptr<const Separator::ItemTypes> Separator::build_item_types(
                     aabb.x_max - aabb.x_min,
                     aabb.y_max - aabb.y_min);
             separator_item_type.number_of_fail_fast_poles = compute_number_of_fail_fast_poles(poles, polygons);
+        }
+
+        // Poles of the parts, not transformed. An item which is a circle has
+        // a single shape, so it has no parts.
+        std::vector<std::vector<Pole>> parts_poles;
+        for (SeparatorItemPart& part: separator_item_type.parts) {
+            std::vector<Polygon> part_polygons;
+            std::vector<Pole> part_poles;
+            for (ItemShapePos item_shape_pos: part.item_shape_positions) {
+                part_polygons.push_back(polygons[item_shape_pos]);
+                part_poles.insert(
+                        part_poles.end(),
+                        shapes_poles[item_shape_pos].begin(),
+                        shapes_poles[item_shape_pos].end());
+            }
+            compute_convex_hull_area_and_diameter(
+                    part_polygons,
+                    part.convex_hull_area,
+                    part.diameter);
+            part.number_of_fail_fast_poles = compute_number_of_fail_fast_poles(part_poles, part_polygons);
+            parts_poles.push_back(part_poles);
         }
 
         // Orientations.
@@ -483,6 +543,23 @@ std::shared_ptr<const Separator::ItemTypes> Separator::build_item_types(
                         };
                         orientation.aabb = circle_aabb(orientation.circle);
                         orientation.aabb_inflated = circle_aabb(orientation.circle_inflated);
+                    }
+                    for (Counter part_id = 0;
+                            part_id < (Counter)separator_item_type.parts.size();
+                            ++part_id) {
+                        SeparatorItemPart& part = separator_item_type.parts[part_id];
+                        PartOrientation part_orientation;
+                        for (ItemShapePos item_shape_pos: part.item_shape_positions) {
+                            const Polygon& polygon = orientation.polygons[item_shape_pos];
+                            part_orientation.aabb = merge(part_orientation.aabb, polygon.aabb);
+                            part_orientation.polygons.push_back(polygon);
+                        }
+                        for (const Pole& pole: parts_poles[part_id]) {
+                            Pole pole_new = pole;
+                            pole_new.center = transform(pole.center, rotation.angle, rotation.mirror);
+                            part_orientation.poles.push_back(pole_new);
+                        }
+                        part.orientations.push_back(part_orientation);
                     }
                     separator_item_type.orientations.push_back(orientation);
                 }
@@ -604,14 +681,20 @@ Separator::Separator(
         const SimplifiedBinType& simplified_bin_type = simplified_instance.bin_types[bin_type_id];
 
         // Borders and defects.
-        std::vector<const SimplifiedShape*> obstacles;
+        std::vector<std::pair<const SimplifiedShape*, DefectTypeId>> obstacles;
         for (const SimplifiedShape& border: simplified_bin_type.borders)
-            obstacles.push_back(&border);
-        for (const SimplifiedShape& defect: simplified_bin_type.defects)
-            obstacles.push_back(&defect);
-        for (const SimplifiedShape* obstacle: obstacles) {
+            obstacles.push_back({&border, -1});
+        for (DefectId defect_id = 0;
+                defect_id < (DefectId)simplified_bin_type.defects.size();
+                ++defect_id) {
+            obstacles.push_back({
+                    &simplified_bin_type.defects[defect_id],
+                    bin_type.defects[defect_id].type});
+        }
+        for (const auto& obstacle: obstacles) {
             Hazard hazard;
-            hazard.polygons.push_back(build_polygon(obstacle->shape_inflated.shape));
+            hazard.defect_type = obstacle.second;
+            hazard.polygons.push_back(build_polygon(obstacle.first->shape_inflated.shape));
             hazard.aabb = hazard.polygons.back().aabb;
             hazard.poles = compute_poles(hazard.polygons.back());
             hazard.number_of_fail_fast_poles = compute_number_of_fail_fast_poles(hazard.poles, hazard.polygons);
@@ -758,20 +841,37 @@ bool Separator::collide(
         const ItemState& item_state,
         const Hazard& hazard) const
 {
-    const Orientation& orientation = item_types_[items_item_type_id_[item_pos]].orientations[item_state.orientation_id];
-    const std::vector<Polygon>& polygons = (hazard.against_inflated)?
-        orientation.polygons_inflated:
-        orientation.polygons;
-    const AxisAlignedBoundingBox& aabb = (hazard.against_inflated)?
-        orientation.aabb_inflated:
-        orientation.aabb;
-    if (!aabbs_intersect(translate(aabb, item_state.position), hazard.aabb))
+    const SeparatorItemType& item_type = item_types_[items_item_type_id_[item_pos]];
+    // The defects that the quality rules of the item allow it to overlap
+    // aren't hazards.
+    if (item_type.can_overlap(hazard.defect_type))
+        return false;
+    const Orientation& orientation = item_type.orientations[item_state.orientation_id];
+    const std::vector<Polygon>* polygons = (hazard.against_inflated)?
+        &orientation.polygons_inflated:
+        &orientation.polygons;
+    const AxisAlignedBoundingBox* aabb = (hazard.against_inflated)?
+        &orientation.aabb_inflated:
+        &orientation.aabb;
+    const std::vector<Pole>* poles = &orientation.poles;
+    Counter number_of_fail_fast_poles = item_type.number_of_fail_fast_poles;
+    // If the quality rules allow only some shapes of the item to overlap the
+    // defect, only the other ones collide with it.
+    const SeparatorItemPart* part = item_type.part(hazard.defect_type);
+    if (part != nullptr) {
+        const PartOrientation& part_orientation = part->orientations[item_state.orientation_id];
+        polygons = &part_orientation.polygons;
+        aabb = &part_orientation.aabb;
+        poles = &part_orientation.poles;
+        number_of_fail_fast_poles = part->number_of_fail_fast_poles;
+    }
+    if (!aabbs_intersect(translate(*aabb, item_state.position), hazard.aabb))
         return false;
     const Point origin = {0.0, 0.0};
     // Fail fast: overlapping poles.
     if (poles_overlap(
-                orientation.poles,
-                item_types_[items_item_type_id_[item_pos]].number_of_fail_fast_poles,
+                *poles,
+                number_of_fail_fast_poles,
                 item_state.position,
                 hazard.poles,
                 hazard.number_of_fail_fast_poles,
@@ -787,7 +887,7 @@ bool Separator::collide(
                 return true;
         return false;
     }
-    for (const Polygon& polygon: polygons) {
+    for (const Polygon& polygon: *polygons) {
         for (const Polygon& hazard_polygon: hazard.polygons) {
             if (intersect(polygon, item_state.position, hazard_polygon, origin))
                 return true;
@@ -837,6 +937,21 @@ double Separator::collision_loss(
 {
     const SeparatorItemType& item_type = item_types_[items_item_type_id_[item_pos]];
     const Point origin = {0.0, 0.0};
+    // If the quality rules allow only some shapes of the item to overlap the
+    // defect, the loss is the one of the other ones.
+    const SeparatorItemPart* part = item_type.part(hazard.defect_type);
+    if (part != nullptr) {
+        return collision_loss_from_poles(
+                part->orientations[item_state.orientation_id].poles,
+                item_state.position,
+                part->convex_hull_area,
+                part->diameter,
+                hazard.poles,
+                origin,
+                hazard.convex_hull_area,
+                hazard.diameter,
+                maximum_loss);
+    }
     return collision_loss_from_poles(
             item_type.orientations[item_state.orientation_id].poles,
             item_state.position,

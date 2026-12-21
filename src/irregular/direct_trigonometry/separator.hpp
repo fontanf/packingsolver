@@ -138,6 +138,44 @@ public:
         Pole circle_inflated;
     };
 
+    /** Part of an item in a given orientation. */
+    struct PartOrientation
+    {
+        /** Polygons of the shapes of the part. */
+        std::vector<Polygon> polygons;
+
+        /** Poles of the shapes of the part. */
+        std::vector<Pole> poles;
+
+        /** Bounding box of the polygons. */
+        AxisAlignedBoundingBox aabb;
+    };
+
+    /**
+     * Part of an item: the shapes of the item that can't overlap the defects
+     * of some types, when the other shapes can.
+     */
+    struct SeparatorItemPart
+    {
+        /** Positions of the shapes of the part in the item. */
+        std::vector<ItemShapePos> item_shape_positions;
+
+        /** Area of the convex hull of the part. */
+        AreaDbl convex_hull_area = 0.0;
+
+        /** Diameter of the part. */
+        LengthDbl diameter = 0.0;
+
+        /**
+         * Number of poles checked first to detect a collision quickly (see
+         * 'SeparatorItemType::number_of_fail_fast_poles').
+         */
+        Counter number_of_fail_fast_poles = 0;
+
+        /** For each orientation of the item, the part in this orientation. */
+        std::vector<PartOrientation> orientations;
+    };
+
     struct SeparatorItemType
     {
         /** Orientations. */
@@ -163,6 +201,47 @@ public:
          * largest ones, covering half of the area of the item.
          */
         Counter number_of_fail_fast_poles = 0;
+
+        /**
+         * For each defect type, '1' iff the quality rules of all the shapes
+         * of the item allow them to overlap the defects of this type (see
+         * 'Instance::can_contain').
+         */
+        std::vector<uint8_t> overlappable_defect_types;
+
+        /**
+         * Parts of the item: one for each set of shapes that can't overlap
+         * the defects of a type that the other shapes can overlap.
+         */
+        std::vector<SeparatorItemPart> parts;
+
+        /**
+         * For each defect type, the index in 'parts' of the shapes that can't
+         * overlap its defects, '-1' if it is none or all of them.
+         */
+        std::vector<Counter> defect_types_part_ids;
+
+        /** Return 'true' iff the item can overlap the defects of a type. */
+        inline bool can_overlap(DefectTypeId defect_type) const
+        {
+            return defect_type >= 0
+                && defect_type < (DefectTypeId)overlappable_defect_types.size()
+                && overlappable_defect_types[defect_type];
+        }
+
+        /**
+         * Return the part of the item that can't overlap the defects of a
+         * type, 'nullptr' if it is the whole item.
+         */
+        inline const SeparatorItemPart* part(DefectTypeId defect_type) const
+        {
+            if (defect_type < 0
+                    || defect_type >= (DefectTypeId)defect_types_part_ids.size()
+                    || defect_types_part_ids[defect_type] == -1) {
+                return nullptr;
+            }
+            return &parts[defect_types_part_ids[defect_type]];
+        }
     };
 
     /** Item types of the separator. */
@@ -419,6 +498,12 @@ private:
          * the items (fixed items).
          */
         bool against_inflated = false;
+
+        /**
+         * Type of the defect, '-1' for a border or a fixed item: the items
+         * whose quality rules allow them to overlap it ignore it.
+         */
+        DefectTypeId defect_type = -1;
 
         /** Poles. */
         std::vector<Pole> poles;

@@ -515,4 +515,17 @@ INSTANTIATE_TEST_SUITE_P(
             }, {
                 fs::path("data") / "irregular" / "tests" / "open_dimension_xy_1.json",
                 fs::path("data") / "irregular" / "tests" / "open_dimension_xy_1_solution.json"
+            }, {
+                // The bottom half of the bin is a defect that the quality rule
+                // of item type 1 allows it to overlap, but not the one of item
+                // type 0: item type 1 must be packed on the defect.
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_on_defect_solution.json"
+            }, {
+                // The bottom half of the bin is a defect. The quality rule of
+                // the bottom shape of item type 1 allows it to overlap it, but
+                // not the one of its top shape: item type 1 must be packed
+                // with its bottom shape on the defect.
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_shape_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_shape_on_defect_solution.json"
             }}));
