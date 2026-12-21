@@ -222,13 +222,30 @@ BranchingSchemeMaximalSpaces::BranchingSchemeMaximalSpaces(
     // convert them. The empty spaces span the bounding box of the bin: the
     // parts of it outside of the shape of the bin, the borders, are obstacles
     // too.
+    // The defects that the quality rule of an item shape allows it to
+    // overlap aren't obstacles: the empty spaces cover them, and the slides
+    // of the blocks avoid them for the other items.
     std::vector<shape::OuterApproximationByRectanglesInputShape> obstacles;
-    for (const std::vector<Defect>& defects: {bin_type.defects, bin_type.borders}) {
-        for (const Defect& defect: defects) {
-            shape::OuterApproximationByRectanglesInputShape obstacle;
-            obstacle.shape = defect.shape_inflated;
-            obstacles.push_back(obstacle);
+    for (const Defect& defect: bin_type.defects) {
+        bool can_be_overlapped = false;
+        for (ItemTypeId item_type_id = 0;
+                item_type_id < instance.number_of_item_types();
+                ++item_type_id) {
+            for (const ItemShape& item_shape: instance.item_type(item_type_id).shapes) {
+                if (instance.can_contain(item_shape.quality_rule, defect.type))
+                    can_be_overlapped = true;
+            }
         }
+        if (can_be_overlapped)
+            continue;
+        shape::OuterApproximationByRectanglesInputShape obstacle;
+        obstacle.shape = defect.shape_inflated;
+        obstacles.push_back(obstacle);
+    }
+    for (const Defect& border: bin_type.borders) {
+        shape::OuterApproximationByRectanglesInputShape obstacle;
+        obstacle.shape = border.shape_inflated;
+        obstacles.push_back(obstacle);
     }
     for (const FixedItem& fixed_item: bin_type.fixed_items) {
         const ItemType& item_type = instance.item_type(fixed_item.item_type_id);
@@ -545,6 +562,31 @@ void BranchingSchemeMaximalSpaces::build_block_trapezoid_set(
     }
     while ((ItemShapePos)block_trapezoid_set.shapes.size() > number_of_shapes)
         block_trapezoid_set.shapes.pop_back();
+
+    // Defects that the item shapes of the block can overlap.
+    block_trapezoid_set.overlappable_defects.clear();
+    DefectId number_of_defects = 0;
+    for (const BlockItem& item: block.items) {
+        const TrapezoidSet& trapezoid_set = corner_data.trapezoid_sets[item.trapezoid_set_id];
+        if (!trapezoid_set.overlappable_defects.empty())
+            number_of_defects = trapezoid_set.overlappable_defects.front().size();
+    }
+    if (number_of_defects > 0) {
+        for (const BlockItem& item: block.items) {
+            const TrapezoidSet& trapezoid_set = corner_data.trapezoid_sets[item.trapezoid_set_id];
+            for (ItemShapePos item_shape_pos = 0;
+                    item_shape_pos < (ItemShapePos)trapezoid_set.shapes.size();
+                    ++item_shape_pos) {
+                if (trapezoid_set.overlappable_defects.empty()) {
+                    block_trapezoid_set.overlappable_defects.push_back(
+                            std::vector<uint8_t>(number_of_defects, 0));
+                } else {
+                    block_trapezoid_set.overlappable_defects.push_back(
+                            trapezoid_set.overlappable_defects[item_shape_pos]);
+                }
+            }
+        }
+    }
 }
 
 BranchingSchemeMaximalSpaces::BlockGeometry BranchingSchemeMaximalSpaces::build_block_geometry(
@@ -679,10 +721,8 @@ const std::shared_ptr<BranchingSchemeMaximalSpaces::Node> BranchingSchemeMaximal
     node->id = node_id_++;
     node->item_number_of_copies.assign(instance().number_of_item_types(), 0);
 
-    auto defect_trapezoids = std::make_shared<std::vector<GeneralizedTrapezoid>>();
-    for (const DefectTrapezoid& defect: corners_[0].bin_type.defects)
-        defect_trapezoids->push_back(defect.trapezoid);
-    node->trapezoids.push_back(defect_trapezoids);
+    node->trapezoids.push_back(std::make_shared<std::vector<DefectTrapezoid>>(
+                corners_[0].bin_type.defects));
 
     EmptySpace space;
     const AxisAlignedBoundingBox& bin_aabb = corners_[0].bin_aabb;
@@ -955,7 +995,8 @@ void BranchingSchemeMaximalSpaces::select_empty_space(
         AxisAlignedBoundingBox aabb = supporting_shape.compute_min_max();
         generator.supporting_shapes_obstacles.push_back({});
         for (const auto& trapezoids: node.trapezoids) {
-            for (const GeneralizedTrapezoid& trapezoid: *trapezoids) {
+            for (const DefectTrapezoid& defect_trapezoid: *trapezoids) {
+                const GeneralizedTrapezoid& trapezoid = defect_trapezoid.trapezoid;
                 LengthDbl x_max = (mirror_x)? -trapezoid.x_min(): trapezoid.x_max();
                 LengthDbl y_top = (mirror_y)? -trapezoid.y_bottom(): trapezoid.y_top();
                 LengthDbl y_bottom = (mirror_y)? -trapezoid.y_top(): trapezoid.y_bottom();
@@ -965,8 +1006,9 @@ void BranchingSchemeMaximalSpaces::select_empty_space(
                     continue;
                 if (!shape::strictly_lesser(y_bottom, aabb.y_max + blocks_height))
                     continue;
-                generator.supporting_shapes_obstacles.back().push_back(
-                        mirrored(trapezoid, corner));
+                generator.supporting_shapes_obstacles.back().push_back(DefectTrapezoid(
+                        defect_trapezoid.defect_id,
+                        mirrored(trapezoid, corner)));
             }
         }
     }
@@ -1209,7 +1251,7 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
     node.placed_blocks.push_back(placed_block);
 
     const BlockGeometry& geometry = block_geometry(0, insertion.block_id);
-    auto block_trapezoids = std::make_shared<std::vector<GeneralizedTrapezoid>>();
+    auto block_trapezoids = std::make_shared<std::vector<DefectTrapezoid>>();
     for (const auto& item_shape_trapezoids: geometry.shapes_inflated) {
         for (const GeneralizedTrapezoid& trapezoid: item_shape_trapezoids) {
             GeneralizedTrapezoid shifted_trapezoid = shifted(trapezoid, position.x, position.y);
@@ -1218,7 +1260,7 @@ void BranchingSchemeMaximalSpaces::apply_insertion(
             // 'mirrored').
             if (!(shifted_trapezoid.y_bottom() < shifted_trapezoid.y_top()))
                 continue;
-            block_trapezoids->push_back(shifted_trapezoid);
+            block_trapezoids->push_back(DefectTrapezoid(-1, shifted_trapezoid));
         }
     }
     node.trapezoids.push_back(block_trapezoids);
@@ -1407,7 +1449,7 @@ void BranchingSchemeMaximalSpaces::release_expanded_node(Node& node) const
     if (node.next_child_pos == 0)
         node.next_child_pos = 1;
     node.insertion_generator = nullptr;
-    std::vector<std::shared_ptr<const std::vector<GeneralizedTrapezoid>>>().swap(node.trapezoids);
+    std::vector<std::shared_ptr<const std::vector<DefectTrapezoid>>>().swap(node.trapezoids);
     std::vector<EmptySpace>().swap(node.empty_spaces);
     std::vector<ItemPos>().swap(node.valid_block_ids);
 }

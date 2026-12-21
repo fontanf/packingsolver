@@ -38,6 +38,7 @@ Features:
 
   * Polygon, rectangle and circle shapes
   * Defects
+  * Quality rules: items allowed to overlap some types of defects
   * Item-bin minimum spacing
 
 * Spacing constraints
@@ -80,7 +81,7 @@ An instance is a JSON object with the following fields:
    * - ``knapsack_cutoff``
      - For the ``knapsack`` objective, the solutions whose profit is below this value are not useful: the search stops as soon as the bound proves that no solution reaches it. Default: none
    * - ``parameters``
-     - An object with the optional fields ``item_item_minimum_spacing`` (see :ref:`irregular-item-item-spacing`), ``open_dimension_xy_aspect_ratio`` (the ratio height / width of the bin for the ``open-dimension-xy`` objective), ``leftover_mode`` (the corner or side towards which the items are packed, which defines the shape of the leftover, for the ``bin-packing-with-leftovers`` objective (see :ref:`leftovers`): ``bottom-left`` (default), ``bottom-right``, ``top-left``, ``top-right``, ``left``, ``right``, ``bottom``, ``top``, and ``bottom-left-cut``, ``bottom-right-cut``, ``top-left-cut``, ``top-right-cut`` (the L-shape of the corner, cut into two rectangles), and ``bottom-left-staircase``, ``bottom-right-staircase``, ``top-left-staircase``, ``top-right-staircase`` (the bounding box of the bin minus the rectangles between the corner and the opposite corner of the bounding box of each item)), and ``leftover_value_type`` (how the value of the leftover is computed, for the ``bin-packing-with-leftovers`` objective: ``squared-area`` (default) or ``depth``; see :ref:`leftovers`)
+     - An object with the optional fields ``item_item_minimum_spacing`` (see :ref:`irregular-item-item-spacing`), ``open_dimension_xy_aspect_ratio`` (the ratio height / width of the bin for the ``open-dimension-xy`` objective), ``leftover_mode`` (the corner or side towards which the items are packed, which defines the shape of the leftover, for the ``bin-packing-with-leftovers`` objective (see :ref:`leftovers`): ``bottom-left`` (default), ``bottom-right``, ``top-left``, ``top-right``, ``left``, ``right``, ``bottom``, ``top``, and ``bottom-left-cut``, ``bottom-right-cut``, ``top-left-cut``, ``top-right-cut`` (the L-shape of the corner, cut into two rectangles), and ``bottom-left-staircase``, ``bottom-right-staircase``, ``top-left-staircase``, ``top-right-staircase`` (the bounding box of the bin minus the rectangles between the corner and the opposite corner of the bounding box of each item)),, ``leftover_value_type`` (how the value of the leftover is computed, for the ``bin-packing-with-leftovers`` objective: ``squared-area`` (default) or ``depth``; see :ref:`leftovers`), and ``quality_rules`` (see :ref:`irregular-quality-rules`)
    * - ``bin_types``
      - **Mandatory**. The bin types (array)
    * - ``item_types``
@@ -128,6 +129,8 @@ An **item type** is a shape (with optional ``holes``, see :ref:`irregular-holes`
      - The profit of an item of this type, for the knapsack objective. Default: the area of the item
    * - ``allowed_rotations``
      - See :ref:`irregular-rotations`. Default: no rotation
+   * - ``quality_rule``
+     - See :ref:`irregular-quality-rules`. Default: ``-1``. For an item type made of several shapes, it is set on each entry of ``shapes``
 
 In Python, the shapes are built with ``psi.build_rectangle``, ``psi.build_circle`` and ``psi.build_shape``; the optional fields of the bin types and of the item types are keyword arguments of ``InstanceBuilder.add_bin_type`` and ``InstanceBuilder.add_item_type``. In C++, the shapes are built with ``shape::build_rectangle``, ``shape::build_circle`` and ``shape::build_shape``, and the optional fields are set with the ``InstanceBuilder.set_bin_type_<field>`` and ``InstanceBuilder.set_item_type_<field>`` methods; the examples below show the exceptions.
 
@@ -335,7 +338,7 @@ Defects
 
 Defects are regions of a bin where items cannot be placed. They are given by the ``defects`` field of a bin type: a list of shapes (with optional ``holes``), placed in the bin, each with the optional fields:
 
-* ``defect_type``: a defect type identifier
+* ``defect_type``: a defect type identifier, used by the quality rules (see :ref:`irregular-quality-rules`)
 * ``item_defect_minimum_spacing``: the minimum distance between the defect and the items (default: ``0``; see :ref:`irregular-item-bin-spacing`)
 
 .. tab-set::
@@ -380,6 +383,40 @@ In the example below, 2 copies of an L-shaped item must be packed into 60 × 60 
      - |irregular_defects_yes|
 
 .. example-tabs:: irregular/defects_no irregular/defects_yes
+
+.. _irregular-quality-rules:
+
+Quality rules
+-------------
+
+By default, no item can overlap a defect. Quality rules allow some items to overlap some types of defects, for example the items cut from a material for which a flaw of a given type doesn't matter.
+
+* ``quality_rules``, in the ``parameters`` object: a list of quality rules. A quality rule is a list of booleans, one per defect type: ``quality_rules[r][k]`` is ``true`` if an item shape with quality rule ``r`` can overlap the defects of type ``k``.
+* ``quality_rule``, in an item type (or in each entry of its ``shapes``): the quality rule of the item shape. Default: ``-1``, no defect can be overlapped.
+
+A defect without a ``defect_type``, or with a type not covered by the quality rule, can't be overlapped.
+
+.. tab-set::
+   :sync-group: interface
+
+   .. tab-item:: JSON
+      :sync: json
+
+      ``"parameters": {"quality_rules": [[true], [false]]}``, and in an item type: ``"quality_rule": 0``.
+
+   .. tab-item:: Python
+      :sync: python
+
+      ``instance_builder.add_item_type(psi.ItemShape(psi.ShapeWithHoles(shape), quality_rule=0), ...)``. The quality rules themselves can only be read from a JSON file for now.
+
+   .. tab-item:: C++
+      :sync: cpp
+
+      ``QualityRule quality_rule = instance_builder.add_quality_rule({1});``, then ``item_shape.quality_rule = quality_rule;`` before ``instance_builder.add_item_type({item_shape});``.
+
+.. note::
+
+   For now, only the :ref:`tree search <internals_irregular_tree_search>` and the :ref:`tree search with maximal spaces <internals_irregular_tree_search_maximal_spaces>` let the items overlap the defects allowed by their quality rules. The other algorithms keep all the items out of all the defects: their solutions are feasible, but may be worse than necessary.
 
 .. _irregular-item-item-spacing:
 
