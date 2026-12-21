@@ -522,3 +522,41 @@ TEST(Irregular, WriteJsonRoundTripQualityRules)
     EXPECT_EQ(read_instance.parameters().quality_rules, instance.parameters().quality_rules);
     EXPECT_EQ(read_instance.item_type(0).shapes[0].quality_rule, quality_rule);
 }
+
+TEST(Irregular, WriteJsonRoundTripFixedItems)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.read((fs::path("data") / "irregular" / "tests" / "fixed_item.json").string());
+    const Instance instance = instance_builder.build();
+
+    fs::path path = fs::temp_directory_path() / fs::unique_path();
+    std::string json_path = path.string() + ".json";
+    instance.write(json_path);
+
+    InstanceBuilder read_instance_builder;
+    read_instance_builder.read(json_path);
+    const Instance read_instance = read_instance_builder.build();
+
+    fs::remove(json_path);
+
+    EXPECT_EQ(read_instance.number_of_fixed_items(), instance.number_of_fixed_items());
+    ASSERT_EQ(read_instance.number_of_bin_types(), instance.number_of_bin_types());
+    for (packingsolver::BinTypeId bin_type_id = 0;
+            bin_type_id < instance.number_of_bin_types();
+            ++bin_type_id) {
+        const std::vector<FixedItem>& fixed_items = instance.bin_type(bin_type_id).fixed_items;
+        const std::vector<FixedItem>& read_fixed_items = read_instance.bin_type(bin_type_id).fixed_items;
+        ASSERT_EQ(read_fixed_items.size(), fixed_items.size());
+        for (size_t fixed_item_pos = 0;
+                fixed_item_pos < fixed_items.size();
+                ++fixed_item_pos) {
+            const FixedItem& fixed_item = fixed_items[fixed_item_pos];
+            const FixedItem& read_fixed_item = read_fixed_items[fixed_item_pos];
+            EXPECT_EQ(read_fixed_item.item_type_id, fixed_item.item_type_id);
+            EXPECT_EQ(read_fixed_item.bl_corner.x, fixed_item.bl_corner.x);
+            EXPECT_EQ(read_fixed_item.bl_corner.y, fixed_item.bl_corner.y);
+            EXPECT_EQ(read_fixed_item.angle, fixed_item.angle);
+            EXPECT_EQ(read_fixed_item.mirror, fixed_item.mirror);
+        }
+    }
+}
