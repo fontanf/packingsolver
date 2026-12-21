@@ -2041,6 +2041,10 @@ Output column_generation(
     if (parameters.optimization_mode != OptimizationMode::Anytime
             && parameters.optimization_mode != OptimizationMode::Exact)
         cgslds_parameters.automatic_stop_factor = 4;
+    // The dual pricing is only called at the root node of the search: the
+    // other nodes are pruned on the value and the feasibility of their
+    // relaxation.
+    cgslds_parameters.bound = true;
     cgslds_parameters.new_solution_callback = [&instance, &algorithm_formatter](
             const columngenerationsolver::Output& cgs_output)
     {
