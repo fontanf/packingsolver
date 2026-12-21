@@ -202,9 +202,12 @@ elif benchmark == "rectangleguillotine_bin_packing_uo":
         out_fieldnames = reader.fieldnames
         for output_directory in output_directories:
             out_fieldnames.append(output_directory + " / Solution value")
+            out_fieldnames.append(output_directory + " / Bound")
 
         result_columns = [fieldname for fieldname in reader.fieldnames
                           if "Solution value" in fieldname]
+        bound_columns = [output_directory + " / Bound"
+                         for output_directory in output_directories]
 
         out_rows = []
 
@@ -230,7 +233,7 @@ elif benchmark == "rectangleguillotine_bin_packing_uo":
                         bksv_field: 0}]
         number_of_classes = len(instance_classes)
         class_row_offset = 5 * number_of_classes
-        for fieldname in [bksv_field] + result_columns:
+        for fieldname in [bksv_field] + result_columns + bound_columns:
             for row in extra_rows:
                 row[fieldname] = 0
 
@@ -250,6 +253,8 @@ elif benchmark == "rectangleguillotine_bin_packing_uo":
                 json_data = json.load(json_output_file)
                 row[output_directory + " / Solution value"] = (
                         json_data["Output"]["Solution"]["NumberOfBins"])
+                row[output_directory + " / Bound"] = (
+                        json_data["Output"].get("BinPackingBound", 0))
 
             # Get extra rows to update.
             instance_class = int(row["Path"].split('_')[1].split('.')[0])
@@ -269,6 +274,13 @@ elif benchmark == "rectangleguillotine_bin_packing_uo":
                 row[result_column] = number_of_bins
                 for row_id in extra_rows_to_update:
                     extra_rows[row_id][result_column] += number_of_bins
+
+            # Update bound columns of extra rows.
+            for bound_column in bound_columns:
+                bound = int(row[bound_column])
+                row[bound_column] = bound
+                for row_id in extra_rows_to_update:
+                    extra_rows[row_id][bound_column] += bound
 
             # Add current row.
             out_rows.append(row)
@@ -300,9 +312,12 @@ elif benchmark == "rectangleguillotine_bin_packing_ur":
         out_fieldnames = reader.fieldnames
         for output_directory in output_directories:
             out_fieldnames.append(output_directory + " / Solution value")
+            out_fieldnames.append(output_directory + " / Bound")
 
         result_columns = [fieldname for fieldname in reader.fieldnames
                           if "Solution value" in fieldname]
+        bound_columns = [output_directory + " / Bound"
+                         for output_directory in output_directories]
 
         out_rows = []
 
@@ -328,7 +343,7 @@ elif benchmark == "rectangleguillotine_bin_packing_ur":
                         bksv_field: 0}]
         number_of_classes = len(instance_classes)
         class_row_offset = 5 * number_of_classes
-        for fieldname in [bksv_field] + result_columns:
+        for fieldname in [bksv_field] + result_columns + bound_columns:
             for row in extra_rows:
                 row[fieldname] = 0
 
@@ -348,6 +363,8 @@ elif benchmark == "rectangleguillotine_bin_packing_ur":
                 json_data = json.load(json_output_file)
                 row[output_directory + " / Solution value"] = (
                         json_data["Output"]["Solution"]["NumberOfBins"])
+                row[output_directory + " / Bound"] = (
+                        json_data["Output"].get("BinPackingBound", 0))
 
             # Get extra rows to update.
             instance_class = int(row["Path"].split('_')[1].split('.')[0])
@@ -367,6 +384,13 @@ elif benchmark == "rectangleguillotine_bin_packing_ur":
                 row[result_column] = number_of_bins
                 for row_id in extra_rows_to_update:
                     extra_rows[row_id][result_column] += number_of_bins
+
+            # Update bound columns of extra rows.
+            for bound_column in bound_columns:
+                bound = int(row[bound_column])
+                row[bound_column] = bound
+                for row_id in extra_rows_to_update:
+                    extra_rows[row_id][bound_column] += bound
 
             # Add current row.
             out_rows.append(row)
@@ -398,9 +422,12 @@ elif benchmark == "rectangleguillotine_bin_packing_3nho":
         out_fieldnames = reader.fieldnames
         for output_directory in output_directories:
             out_fieldnames.append(output_directory + " / Solution value")
+            out_fieldnames.append(output_directory + " / Bound")
 
         result_columns = [fieldname for fieldname in reader.fieldnames
                           if "Solution value" in fieldname]
+        bound_columns = [output_directory + " / Bound"
+                         for output_directory in output_directories]
 
         out_rows = []
 
@@ -426,7 +453,7 @@ elif benchmark == "rectangleguillotine_bin_packing_3nho":
                         bksv_field: 0}]
         number_of_classes = len(instance_classes)
         class_row_offset = 5 * number_of_classes
-        for fieldname in [bksv_field] + result_columns:
+        for fieldname in [bksv_field] + result_columns + bound_columns:
             for row in extra_rows:
                 row[fieldname] = 0
 
@@ -446,6 +473,8 @@ elif benchmark == "rectangleguillotine_bin_packing_3nho":
                 json_data = json.load(json_output_file)
                 row[output_directory + " / Solution value"] = (
                         json_data["Output"]["Solution"]["NumberOfBins"])
+                row[output_directory + " / Bound"] = (
+                        json_data["Output"].get("BinPackingBound", 0))
 
             # Get extra rows to update.
             instance_class = int(row["Path"].split('_')[1].split('.')[0])
@@ -465,6 +494,13 @@ elif benchmark == "rectangleguillotine_bin_packing_3nho":
                 row[result_column] = number_of_bins
                 for row_id in extra_rows_to_update:
                     extra_rows[row_id][result_column] += number_of_bins
+
+            # Update bound columns of extra rows.
+            for bound_column in bound_columns:
+                bound = int(row[bound_column])
+                row[bound_column] = bound
+                for row_id in extra_rows_to_update:
+                    extra_rows[row_id][bound_column] += bound
 
             # Add current row.
             out_rows.append(row)
@@ -496,9 +532,12 @@ elif benchmark == "rectangleguillotine_bin_packing_3nhr":
         out_fieldnames = reader.fieldnames
         for output_directory in output_directories:
             out_fieldnames.append(output_directory + " / Solution value")
+            out_fieldnames.append(output_directory + " / Bound")
 
         result_columns = [fieldname for fieldname in reader.fieldnames
                           if "Solution value" in fieldname]
+        bound_columns = [output_directory + " / Bound"
+                         for output_directory in output_directories]
 
         out_rows = []
 
@@ -524,7 +563,7 @@ elif benchmark == "rectangleguillotine_bin_packing_3nhr":
                         bksv_field: 0}]
         number_of_classes = len(instance_classes)
         class_row_offset = 5 * number_of_classes
-        for fieldname in [bksv_field] + result_columns:
+        for fieldname in [bksv_field] + result_columns + bound_columns:
             for row in extra_rows:
                 row[fieldname] = 0
 
@@ -544,6 +583,8 @@ elif benchmark == "rectangleguillotine_bin_packing_3nhr":
                 json_data = json.load(json_output_file)
                 row[output_directory + " / Solution value"] = (
                         json_data["Output"]["Solution"]["NumberOfBins"])
+                row[output_directory + " / Bound"] = (
+                        json_data["Output"].get("BinPackingBound", 0))
 
             # Get extra rows to update.
             instance_class = int(row["Path"].split('_')[1].split('.')[0])
@@ -563,6 +604,13 @@ elif benchmark == "rectangleguillotine_bin_packing_3nhr":
                 row[result_column] = number_of_bins
                 for row_id in extra_rows_to_update:
                     extra_rows[row_id][result_column] += number_of_bins
+
+            # Update bound columns of extra rows.
+            for bound_column in bound_columns:
+                bound = int(row[bound_column])
+                row[bound_column] = bound
+                for row_id in extra_rows_to_update:
+                    extra_rows[row_id][bound_column] += bound
 
             # Add current row.
             out_rows.append(row)
@@ -594,15 +642,18 @@ elif benchmark == "rectangleguillotine_bin_packing_ur_cui2004":
         out_fieldnames = reader.fieldnames
         for output_directory in output_directories:
             out_fieldnames.append(output_directory + " / Solution value")
+            out_fieldnames.append(output_directory + " / Bound")
 
         result_columns = [fieldname for fieldname in reader.fieldnames
                           if "Solution value" in fieldname]
+        bound_columns = [output_directory + " / Bound"
+                         for output_directory in output_directories]
 
         out_rows = []
 
         # Initialize extra rows.
         extra_rows = [{"Path": "Total"}]
-        for fieldname in [bksv_field] + result_columns:
+        for fieldname in [bksv_field] + result_columns + bound_columns:
             for row in extra_rows:
                 row[fieldname] = 0
 
@@ -622,6 +673,8 @@ elif benchmark == "rectangleguillotine_bin_packing_ur_cui2004":
                 json_data = json.load(json_output_file)
                 row[output_directory + " / Solution value"] = (
                         json_data["Output"]["Solution"]["NumberOfBins"])
+                row[output_directory + " / Bound"] = (
+                        json_data["Output"].get("BinPackingBound", 0))
 
             # Update "Best known solution value" column of extra rows.
             extra_rows[-1][bksv_field] += row[bksv_field]
@@ -631,6 +684,12 @@ elif benchmark == "rectangleguillotine_bin_packing_ur_cui2004":
                 number_of_bins = int(row[result_column])
                 row[result_column] = number_of_bins
                 extra_rows[-1][result_column] += number_of_bins
+
+            # Update bound columns of extra rows.
+            for bound_column in bound_columns:
+                bound = int(row[bound_column])
+                row[bound_column] = bound
+                extra_rows[-1][bound_column] += bound
 
             # Add current row.
             out_rows.append(row)
@@ -714,15 +773,18 @@ elif benchmark == "rectangleguillotine_bin_packing_3hao_cintra2008":
         out_fieldnames = reader.fieldnames
         for output_directory in output_directories:
             out_fieldnames.append(output_directory + " / Solution value")
+            out_fieldnames.append(output_directory + " / Bound")
 
         result_columns = [fieldname for fieldname in out_fieldnames
                           if "Solution value" in fieldname]
+        bound_columns = [output_directory + " / Bound"
+                         for output_directory in output_directories]
 
         out_rows = []
 
         # Initialize extra rows.
         extra_rows = [{"Path": "Total", bksv_field: 0}]
-        for fieldname in [bksv_field] + result_columns:
+        for fieldname in [bksv_field] + result_columns + bound_columns:
             for row in extra_rows:
                 row[fieldname] = 0
 
@@ -740,6 +802,8 @@ elif benchmark == "rectangleguillotine_bin_packing_3hao_cintra2008":
                 json_data = json.load(json_output_file)
                 row[output_directory + " / Solution value"] = (
                         json_data["Output"]["Solution"]["NumberOfBins"])
+                row[output_directory + " / Bound"] = (
+                        json_data["Output"].get("BinPackingBound", 0))
 
             # Get extra rows to update.
             row_id = 0
@@ -752,6 +816,12 @@ elif benchmark == "rectangleguillotine_bin_packing_3hao_cintra2008":
                 number_of_bins = int(row[result_column])
                 row[result_column] = number_of_bins
                 extra_rows[row_id][result_column] += number_of_bins
+
+            # Update bound columns of extra rows.
+            for bound_column in bound_columns:
+                bound = int(row[bound_column])
+                row[bound_column] = bound
+                extra_rows[row_id][bound_column] += bound
 
             # Add current row.
             out_rows.append(row)
@@ -783,15 +853,18 @@ elif benchmark == "rectangleguillotine_bin_packing_3hao_imahori2005":
         out_fieldnames = reader.fieldnames
         for output_directory in output_directories:
             out_fieldnames.append(output_directory + " / Solution value")
+            out_fieldnames.append(output_directory + " / Bound")
 
         result_columns = [fieldname for fieldname in out_fieldnames
                           if "Solution value" in fieldname]
+        bound_columns = [output_directory + " / Bound"
+                         for output_directory in output_directories]
 
         out_rows = []
 
         # Initialize extra rows.
         extra_rows = [{"Path": "Total", bksv_field: 0}]
-        for fieldname in [bksv_field] + result_columns:
+        for fieldname in [bksv_field] + result_columns + bound_columns:
             for row in extra_rows:
                 row[fieldname] = 0
 
@@ -809,6 +882,8 @@ elif benchmark == "rectangleguillotine_bin_packing_3hao_imahori2005":
                 json_data = json.load(json_output_file)
                 row[output_directory + " / Solution value"] = (
                         json_data["Output"]["Solution"]["NumberOfBins"])
+                row[output_directory + " / Bound"] = (
+                        json_data["Output"].get("BinPackingBound", 0))
 
             # Get extra rows to update.
             row_id = 0
@@ -821,6 +896,12 @@ elif benchmark == "rectangleguillotine_bin_packing_3hao_imahori2005":
                 number_of_bins = int(row[result_column])
                 row[result_column] = number_of_bins
                 extra_rows[row_id][result_column] += number_of_bins
+
+            # Update bound columns of extra rows.
+            for bound_column in bound_columns:
+                bound = int(row[bound_column])
+                row[bound_column] = bound
+                extra_rows[row_id][bound_column] += bound
 
             # Add current row.
             out_rows.append(row)
@@ -852,15 +933,18 @@ elif benchmark == "rectangleguillotine_bin_packing_3hvo_alvarez2002":
         out_fieldnames = reader.fieldnames
         for output_directory in output_directories:
             out_fieldnames.append(output_directory + " / Solution value")
+            out_fieldnames.append(output_directory + " / Bound")
 
         result_columns = [fieldname for fieldname in out_fieldnames
                           if "Solution value" in fieldname]
+        bound_columns = [output_directory + " / Bound"
+                         for output_directory in output_directories]
 
         out_rows = []
 
         # Initialize extra rows.
         extra_rows = [{"Path": "Total", bksv_field: 0}]
-        for fieldname in [bksv_field] + result_columns:
+        for fieldname in [bksv_field] + result_columns + bound_columns:
             for row in extra_rows:
                 row[fieldname] = 0
 
@@ -878,6 +962,8 @@ elif benchmark == "rectangleguillotine_bin_packing_3hvo_alvarez2002":
                 json_data = json.load(json_output_file)
                 row[output_directory + " / Solution value"] = (
                         json_data["Output"]["Solution"]["NumberOfBins"])
+                row[output_directory + " / Bound"] = (
+                        json_data["Output"].get("BinPackingBound", 0))
 
             # Get extra rows to update.
             row_id = 0
@@ -890,6 +976,12 @@ elif benchmark == "rectangleguillotine_bin_packing_3hvo_alvarez2002":
                 number_of_bins = int(row[result_column])
                 row[result_column] = number_of_bins
                 extra_rows[row_id][result_column] += number_of_bins
+
+            # Update bound columns of extra rows.
+            for bound_column in bound_columns:
+                bound = int(row[bound_column])
+                row[bound_column] = bound
+                extra_rows[row_id][bound_column] += bound
 
             # Add current row.
             out_rows.append(row)
@@ -921,15 +1013,18 @@ elif benchmark == "rectangleguillotine_bin_packing_3hvo_others":
         out_fieldnames = reader.fieldnames
         for output_directory in output_directories:
             out_fieldnames.append(output_directory + " / Solution value")
+            out_fieldnames.append(output_directory + " / Bound")
 
         result_columns = [fieldname for fieldname in out_fieldnames
                           if "Solution value" in fieldname]
+        bound_columns = [output_directory + " / Bound"
+                         for output_directory in output_directories]
 
         out_rows = []
 
         # Initialize extra rows.
         extra_rows = [{"Path": "Total", bksv_field: 0}]
-        for fieldname in [bksv_field] + result_columns:
+        for fieldname in [bksv_field] + result_columns + bound_columns:
             for row in extra_rows:
                 row[fieldname] = 0
 
@@ -949,6 +1044,8 @@ elif benchmark == "rectangleguillotine_bin_packing_3hvo_others":
                 json_data = json.load(json_output_file)
                 row[output_directory + " / Solution value"] = (
                         json_data["Output"]["Solution"]["NumberOfBins"])
+                row[output_directory + " / Bound"] = (
+                        json_data["Output"].get("BinPackingBound", 0))
 
             # Get extra rows to update.
             row_id = 0
@@ -961,6 +1058,12 @@ elif benchmark == "rectangleguillotine_bin_packing_3hvo_others":
                 number_of_bins = int(row[result_column])
                 row[result_column] = number_of_bins
                 extra_rows[row_id][result_column] += number_of_bins
+
+            # Update bound columns of extra rows.
+            for bound_column in bound_columns:
+                bound = int(row[bound_column])
+                row[bound_column] = bound
+                extra_rows[row_id][bound_column] += bound
 
             # Add current row.
             out_rows.append(row)
