@@ -15,6 +15,7 @@ PackingSolver's documentation
    box
    boxstacks
    irregular
+   benchmarks
    internals/overview
 
 
