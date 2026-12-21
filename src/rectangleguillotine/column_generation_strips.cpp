@@ -2200,8 +2200,10 @@ void column_generation_strips_vertical(
     cgslds_parameters.internal_diving = columngenerationsolver::Activation::Never;
     cgslds_parameters.column_generation_parameters.solver_name = parameters.linear_programming_solver_name;
     if (parameters.optimization_mode != OptimizationMode::Anytime
-            && parameters.optimization_mode != OptimizationMode::Exact)
+            && parameters.optimization_mode != OptimizationMode::Exact) {
         cgslds_parameters.automatic_stop_factor = 4;
+        cgslds_parameters.automatic_stop_minimum_number_of_nodes = 128;
+    }
     cgslds_parameters.new_solution_callback = [&instance, &algorithm_formatter](
             const columngenerationsolver::Output& cgs_output)
     {
