@@ -898,6 +898,18 @@ void Instance::write(
             json["bin_types"][bin_type_id]["defects"][defect_id]["defect_type"] = defect.type;
             json["bin_types"][bin_type_id]["defects"][defect_id]["item_defect_minimum_spacing"] = defect.item_defect_minimum_spacing;
         }
+        // Bin fixed items.
+        for (Counter fixed_item_pos = 0;
+                fixed_item_pos < (Counter)bin_type.fixed_items.size();
+                ++fixed_item_pos) {
+            const FixedItem& fixed_item = bin_type.fixed_items[fixed_item_pos];
+            nlohmann::json& json_fixed_item = json["bin_types"][bin_type_id]["fixed_items"][fixed_item_pos];
+            json_fixed_item["item_type_id"] = fixed_item.item_type_id;
+            json_fixed_item["bl_corner"]["x"] = fixed_item.bl_corner.x;
+            json_fixed_item["bl_corner"]["y"] = fixed_item.bl_corner.y;
+            json_fixed_item["angle"] = fixed_item.angle;
+            json_fixed_item["mirror"] = fixed_item.mirror;
+        }
         // Bin resources.
         for (ResourceId resource_id = 0;
                 resource_id < bin_type.number_of_resources();
