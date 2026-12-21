@@ -264,7 +264,10 @@ public:
         /** Overlapping (item_pos, border_pos) pairs. */
         std::vector<std::pair<ItemPos, Counter>> item_border_pairs;
 
-        /** Overlapping (item_pos, defect_pos) pairs. */
+        /**
+         * Overlapping (item_pos, defect_pos) pairs, except the ones allowed by
+         * the quality rules of the item shapes.
+         */
         std::vector<std::pair<ItemPos, DefectId>> item_defect_pairs;
 
         /** Overlapping (item_1_pos, item_2_pos) pairs, with item_1_pos < item_2_pos. */

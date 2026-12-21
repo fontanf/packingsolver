@@ -48,6 +48,14 @@ TEST_P(IrregularTreeSearchTest, IrregularTreeSearch)
 
     EXPECT_EQ(!(output.solution_pool.best() < solution), true);
     EXPECT_EQ(!(solution < output.solution_pool.best()), true);
+    const Solution& best_solution = output.solution_pool.best();
+    for (packingsolver::BinPos bin_pos = 0; bin_pos < best_solution.number_of_different_bins(); ++bin_pos) {
+        Solution::OverlappingItems overlapping_items = best_solution.compute_overlapping_items(bin_pos);
+        EXPECT_TRUE(overlapping_items.item_item_pairs.empty());
+        EXPECT_TRUE(overlapping_items.item_border_pairs.empty());
+        EXPECT_TRUE(overlapping_items.item_defect_pairs.empty());
+        EXPECT_TRUE(overlapping_items.items_outside_bin.empty());
+    }
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -238,6 +246,14 @@ INSTANTIATE_TEST_SUITE_P(
                 // of skipping the defect, so nothing was packed.
                 fs::path("data") / "irregular" / "tests" / "quality_rule_defect_allowed.json",
                 fs::path("data") / "irregular" / "tests" / "quality_rule_defect_allowed_solution.json"
+            }, {
+                // A 10x10 bin with a 10x5 defect of type 0 at the bottom,
+                // and two 10x5 items: the quality rule of item type 1
+                // allows the defects of type 0, the one of item type 0
+                // doesn't. Item type 1 is packed on the defect and item
+                // type 0 above it.
+                fs::path("data") / "irregular" / "tests" / "knapsack_quality_rule_item_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "knapsack_quality_rule_item_on_defect_solution.json"
             }}));
 
 #include "irregular/tree_search.hpp"

@@ -659,6 +659,31 @@ TrapezoidBinType packingsolver::irregular::build_trapezoid_bin_type(
         }
     }
 
+    // Defects that the item shapes can overlap.
+    for (TrapezoidSet& trapezoid_set: trapezoid_bin_type.trapezoid_sets) {
+        const ItemType& item_type = instance.item_type(trapezoid_set.item_type_id);
+        std::vector<std::vector<uint8_t>> overlappable_defects(
+                item_type.shapes.size(),
+                std::vector<uint8_t>(bin_type.defects.size(), 0));
+        bool any_overlappable_defect = false;
+        for (ItemShapePos item_shape_pos = 0;
+                item_shape_pos < (ItemShapePos)item_type.shapes.size();
+                ++item_shape_pos) {
+            for (DefectId defect_id = 0;
+                    defect_id < (DefectId)bin_type.defects.size();
+                    ++defect_id) {
+                if (instance.can_contain(
+                            item_type.shapes[item_shape_pos].quality_rule,
+                            bin_type.defects[defect_id].type)) {
+                    overlappable_defects[item_shape_pos][defect_id] = 1;
+                    any_overlappable_defect = true;
+                }
+            }
+        }
+        if (any_overlappable_defect)
+            trapezoid_set.overlappable_defects = overlappable_defects;
+    }
+
     // Compute axis-aligned bounding boxes for all supports of this bin type.
     for (Support& support: trapezoid_bin_type.supporting_parts)
         support.aabb = support.shape.compute_min_max();

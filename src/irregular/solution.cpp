@@ -379,6 +379,12 @@ Solution::OverlappingItems Solution::compute_overlapping_items(
         if (info_2.shape_type == ShapeType::Border) {
             output.item_border_pairs.push_back(std::make_pair(info_1.item_id, info_2.border_id));
         } else if (info_2.shape_type == ShapeType::Defect) {
+            // An item shape can overlap the defects allowed by its quality
+            // rule.
+            const SolutionItem& solution_item = solution_bin.items[info_1.item_id];
+            const ItemShape& item_shape = instance().item_type(solution_item.item_type_id).shapes[info_1.item_shape_pos];
+            if (instance().can_contain(item_shape.quality_rule, bin_type.defects[info_2.defect_id].type))
+                continue;
             output.item_defect_pairs.push_back(std::make_pair(info_1.item_id, info_2.defect_id));
         } else {
             // Both are items.
