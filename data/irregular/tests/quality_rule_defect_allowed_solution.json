@@ -1,0 +1,310 @@
+{
+    "bins": [
+        {
+            "copies": 1,
+            "defects": [
+                {
+                    "shape": [
+                        {
+                            "type": "LineSegment",
+                            "xe": 10.0,
+                            "xs": 8.0,
+                            "ye": 5.0,
+                            "ys": 5.0
+                        },
+                        {
+                            "type": "LineSegment",
+                            "xe": 10.0,
+                            "xs": 10.0,
+                            "ye": 7.0,
+                            "ys": 5.0
+                        },
+                        {
+                            "type": "LineSegment",
+                            "xe": 8.0,
+                            "xs": 10.0,
+                            "ye": 7.0,
+                            "ys": 7.0
+                        },
+                        {
+                            "type": "LineSegment",
+                            "xe": 8.0,
+                            "xs": 8.0,
+                            "ye": 5.0,
+                            "ys": 7.0
+                        }
+                    ]
+                }
+            ],
+            "id": 0,
+            "items": [
+                {
+                    "angle": 0.0,
+                    "id": 1,
+                    "item_shapes": [
+                        {
+                            "shape": [
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 8.0,
+                                    "xs": 0.0,
+                                    "ye": 5.0,
+                                    "ys": 5.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 8.0,
+                                    "xs": 8.0,
+                                    "ye": 10.0,
+                                    "ys": 5.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 0.0,
+                                    "xs": 8.0,
+                                    "ye": 10.0,
+                                    "ys": 10.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 0.0,
+                                    "xs": 0.0,
+                                    "ye": 5.0,
+                                    "ys": 10.0
+                                }
+                            ]
+                        }
+                    ],
+                    "mirror": false,
+                    "x": 0.0,
+                    "y": 5.0
+                },
+                {
+                    "angle": 0.0,
+                    "fixed_item_pos": 0,
+                    "id": 0,
+                    "item_shapes": [
+                        {
+                            "shape": [
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 10.0,
+                                    "xs": 0.0,
+                                    "ye": 0.0,
+                                    "ys": 0.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 10.0,
+                                    "xs": 10.0,
+                                    "ye": 5.0,
+                                    "ys": 0.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 0.0,
+                                    "xs": 10.0,
+                                    "ye": 5.0,
+                                    "ys": 5.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 0.0,
+                                    "xs": 0.0,
+                                    "ye": 0.0,
+                                    "ys": 5.0
+                                }
+                            ]
+                        }
+                    ],
+                    "mirror": false,
+                    "x": 0.0,
+                    "y": 0.0
+                }
+            ],
+            "shape": [
+                {
+                    "type": "LineSegment",
+                    "xe": 10.0,
+                    "xs": 0.0,
+                    "ye": 0.0,
+                    "ys": 0.0
+                },
+                {
+                    "type": "LineSegment",
+                    "xe": 10.0,
+                    "xs": 10.0,
+                    "ye": 10.0,
+                    "ys": 0.0
+                },
+                {
+                    "type": "LineSegment",
+                    "xe": 0.0,
+                    "xs": 10.0,
+                    "ye": 10.0,
+                    "ys": 10.0
+                },
+                {
+                    "type": "LineSegment",
+                    "xe": 0.0,
+                    "xs": 0.0,
+                    "ye": 0.0,
+                    "ys": 10.0
+                }
+            ]
+        },
+        {
+            "copies": 1,
+            "defects": [
+                {
+                    "shape": [
+                        {
+                            "type": "LineSegment",
+                            "xe": 10.0,
+                            "xs": 8.0,
+                            "ye": 5.0,
+                            "ys": 5.0
+                        },
+                        {
+                            "type": "LineSegment",
+                            "xe": 10.0,
+                            "xs": 10.0,
+                            "ye": 7.0,
+                            "ys": 5.0
+                        },
+                        {
+                            "type": "LineSegment",
+                            "xe": 8.0,
+                            "xs": 10.0,
+                            "ye": 7.0,
+                            "ys": 7.0
+                        },
+                        {
+                            "type": "LineSegment",
+                            "xe": 8.0,
+                            "xs": 8.0,
+                            "ye": 5.0,
+                            "ys": 7.0
+                        }
+                    ]
+                }
+            ],
+            "id": 0,
+            "items": [
+                {
+                    "angle": 0.0,
+                    "id": 1,
+                    "item_shapes": [
+                        {
+                            "shape": [
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 8.0,
+                                    "xs": 0.0,
+                                    "ye": 5.0,
+                                    "ys": 5.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 8.0,
+                                    "xs": 8.0,
+                                    "ye": 10.0,
+                                    "ys": 5.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 0.0,
+                                    "xs": 8.0,
+                                    "ye": 10.0,
+                                    "ys": 10.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 0.0,
+                                    "xs": 0.0,
+                                    "ye": 5.0,
+                                    "ys": 10.0
+                                }
+                            ]
+                        }
+                    ],
+                    "mirror": false,
+                    "x": 0.0,
+                    "y": 5.0
+                },
+                {
+                    "angle": 0.0,
+                    "fixed_item_pos": 0,
+                    "id": 0,
+                    "item_shapes": [
+                        {
+                            "shape": [
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 10.0,
+                                    "xs": 0.0,
+                                    "ye": 0.0,
+                                    "ys": 0.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 10.0,
+                                    "xs": 10.0,
+                                    "ye": 5.0,
+                                    "ys": 0.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 0.0,
+                                    "xs": 10.0,
+                                    "ye": 5.0,
+                                    "ys": 5.0
+                                },
+                                {
+                                    "type": "LineSegment",
+                                    "xe": 0.0,
+                                    "xs": 0.0,
+                                    "ye": 0.0,
+                                    "ys": 5.0
+                                }
+                            ]
+                        }
+                    ],
+                    "mirror": false,
+                    "x": 0.0,
+                    "y": 0.0
+                }
+            ],
+            "shape": [
+                {
+                    "type": "LineSegment",
+                    "xe": 10.0,
+                    "xs": 0.0,
+                    "ye": 0.0,
+                    "ys": 0.0
+                },
+                {
+                    "type": "LineSegment",
+                    "xe": 10.0,
+                    "xs": 10.0,
+                    "ye": 10.0,
+                    "ys": 0.0
+                },
+                {
+                    "type": "LineSegment",
+                    "xe": 0.0,
+                    "xs": 10.0,
+                    "ye": 10.0,
+                    "ys": 10.0
+                },
+                {
+                    "type": "LineSegment",
+                    "xe": 0.0,
+                    "xs": 0.0,
+                    "ye": 0.0,
+                    "ys": 10.0
+                }
+            ]
+        }
+    ]
+}

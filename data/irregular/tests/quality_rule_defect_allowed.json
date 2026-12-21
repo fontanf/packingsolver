@@ -1,0 +1,45 @@
+{
+    "objective": "bin-packing",
+    "parameters": {
+        "quality_rules": [[true]]
+    },
+    "bin_types": [
+        {
+            "type": "rectangle",
+            "width": 10,
+            "height": 10,
+            "copies": 2,
+            "defects": [
+                {
+                    "type": "rectangle",
+                    "x": 8,
+                    "y": 5,
+                    "width": 2,
+                    "height": 2,
+                    "defect_type": 0
+                }
+            ],
+            "fixed_items": [
+                {
+                    "item_type_id": 0,
+                    "bl_corner": {"x": 0, "y": 0}
+                }
+            ]
+        }
+    ],
+    "item_types": [
+        {
+            "type": "rectangle",
+            "width": 10,
+            "height": 5,
+            "copies": 2
+        },
+        {
+            "type": "rectangle",
+            "width": 8,
+            "height": 5,
+            "copies": 2,
+            "quality_rule": 0
+        }
+    ]
+}

@@ -495,3 +495,30 @@ TEST(Irregular, WriteJsonRoundTripGoals)
     EXPECT_EQ(read_instance.knapsack_goal(), 1.0445144262560912);
     EXPECT_EQ(read_instance.knapsack_cutoff(), 0.98765432101234567);
 }
+
+TEST(Irregular, WriteJsonRoundTripQualityRules)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::Knapsack);
+    instance_builder.add_quality_rule({1, 0});
+    packingsolver::QualityRule quality_rule = instance_builder.add_quality_rule({0, 1});
+    ItemShape item_shape;
+    item_shape.shape_orig.shape = build_rectangle(0, 10, 0, 10);
+    item_shape.quality_rule = quality_rule;
+    instance_builder.add_bin_type(build_rectangle(0, 100, 0, 100));
+    instance_builder.add_item_type({item_shape});
+    const Instance instance = instance_builder.build();
+
+    fs::path path = fs::temp_directory_path() / fs::unique_path();
+    std::string json_path = path.string() + ".json";
+    instance.write(json_path);
+
+    InstanceBuilder read_instance_builder;
+    read_instance_builder.read(json_path);
+    const Instance read_instance = read_instance_builder.build();
+
+    fs::remove(json_path);
+
+    EXPECT_EQ(read_instance.parameters().quality_rules, instance.parameters().quality_rules);
+    EXPECT_EQ(read_instance.item_type(0).shapes[0].quality_rule, quality_rule);
+}
