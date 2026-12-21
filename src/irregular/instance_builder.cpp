@@ -653,6 +653,14 @@ void InstanceBuilder::read(
         }
         if (json_parameters.contains("leftover_all_bins"))
             set_leftover_all_bins(json_parameters["leftover_all_bins"]);
+        if (json_parameters.contains("quality_rules")) {
+            for (const auto& json_quality_rule: json_parameters["quality_rules"]) {
+                std::vector<uint8_t> quality_rule;
+                for (const auto& json_value: json_quality_rule)
+                    quality_rule.push_back((json_value.is_boolean())? (uint8_t)json_value.get<bool>(): json_value.get<uint8_t>());
+                add_quality_rule(quality_rule);
+            }
+        }
     }
 
     // Read bin types.
@@ -770,6 +778,8 @@ void InstanceBuilder::read(
                     ++it_shape) {
                 ItemShape item_shape;
                 item_shape.shape_orig = ShapeWithHoles::from_json(*it_shape);
+                if (it_shape->contains("quality_rule"))
+                    item_shape.quality_rule = (*it_shape)["quality_rule"];
                 item_shapes.push_back(item_shape);
             }
 
@@ -777,6 +787,8 @@ void InstanceBuilder::read(
             // Single item shape.
             ItemShape item_shape;
             item_shape.shape_orig = ShapeWithHoles::from_json(json_item);
+            if (json_item.contains("quality_rule"))
+                item_shape.quality_rule = json_item["quality_rule"];
             item_shapes.push_back(item_shape);
         }
 

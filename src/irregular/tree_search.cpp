@@ -1144,7 +1144,7 @@ void BranchingScheme::insertions(
                         if (instance().can_contain(
                                     item_shape.quality_rule,
                                     bin_type.defects[supporting_part.defect_id].type)) {
-                            return;
+                            continue;
                         }
                     }
 

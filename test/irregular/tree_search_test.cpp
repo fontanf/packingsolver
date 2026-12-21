@@ -228,6 +228,16 @@ INSTANTIATE_TEST_SUITE_P(
             }, {
                 fs::path("data") / "irregular" / "tests" / "circular_bin.json",
                 fs::path("data") / "irregular" / "tests" / "circular_bin_solution.json"
+            }, {
+                // Two 10x10 bins with a 10x5 item fixed at the bottom and a
+                // 2x2 defect of type 0 at the right of the free top half,
+                // and two 8x5 items whose quality rule allows the defects
+                // of type 0: one fits on top of the fixed item of each bin.
+                // The check of the quality rule on the supporting parts of
+                // a new bin used to stop generating the insertions instead
+                // of skipping the defect, so nothing was packed.
+                fs::path("data") / "irregular" / "tests" / "quality_rule_defect_allowed.json",
+                fs::path("data") / "irregular" / "tests" / "quality_rule_defect_allowed_solution.json"
             }}));
 
 #include "irregular/tree_search.hpp"

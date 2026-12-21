@@ -947,6 +947,8 @@ void Instance::write(
                 ++item_shape_pos) {
             const ItemShape& item_shape = item_type.shapes[item_shape_pos];
             json["item_types"][item_type_id]["shapes"][item_shape_pos] = item_shape.shape_orig.to_json();
+            if (item_shape.quality_rule != -1)
+                json["item_types"][item_type_id]["shapes"][item_shape_pos]["quality_rule"] = item_shape.quality_rule;
         }
     }
 
@@ -960,6 +962,12 @@ void Instance::write(
     leftover_value_type_ss << parameters().leftover_value_type;
     json["parameters"]["leftover_value_type"] = leftover_value_type_ss.str();
     json["parameters"]["leftover_all_bins"] = parameters().leftover_all_bins;
+    for (const std::vector<uint8_t>& quality_rule: parameters().quality_rules) {
+        nlohmann::json json_quality_rule = nlohmann::json::array();
+        for (uint8_t value: quality_rule)
+            json_quality_rule.push_back((bool)value);
+        json["parameters"]["quality_rules"].push_back(json_quality_rule);
+    }
 
     file << std::setw(4) << json << std::endl;
 }
