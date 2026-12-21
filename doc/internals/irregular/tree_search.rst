@@ -53,7 +53,7 @@ The bins before the current one are closed: no item can be added to them anymore
 Insertions
 ----------
 
-To insert an item in the current bin, a supported part of the item, in one of its orientations, is put on a supporting part of the last inserted item. The item then slides along the supporting part, following the slopes of both chains, to the right, until it doesn't overlap the skyline and the extra trapezoids anymore. The insertion is discarded if the item then sticks out of the bin.
+To insert an item in the current bin, a supported part of the item, in one of its orientations, is put on a supporting part of the last inserted item. The item then slides along the supporting part, following the slopes of both chains, to the right, until it doesn't overlap the skyline and the extra trapezoids anymore. The defects that the :ref:`quality rule <irregular-quality-rules>` of a shape of the item allows it to overlap are skipped. The insertion is discarded if the item then sticks out of the bin.
 
 The supporting and supported parts are convex chains of edges: a supporting part goes from left to right, a supported part from right to left. At the start, the first point of the supported part, its rightmost point, is put on the first point of the supporting part, its leftmost point. Then, at each step, the item moves along the current edge of the supporting part or along the current edge of the supported part, the one with the larger slope, so that the two parts stay in contact without crossing; when it reaches the end of an edge, it goes on with the next edge of the same part. So the reference point of the item (black dot) follows the edges of both parts by decreasing slope. In a real insertion, the slide stops at the first position without overlap; the figure below shows the whole slide, the supporting part in green and the supported part in red:
 
@@ -67,7 +67,7 @@ In the example below, the root node has one insertion per item, at the bottom le
 .. image:: ../../img/irregular_tree_search_insertions.svg
    :align: center
 
-If no item can be inserted in the current bin, the items are inserted in a new bin, resting on the supporting parts of the bin itself: its bottom border, and the tops of its defects. Bins in which no item fits are skipped.
+If no item can be inserted in the current bin, the items are inserted in a new bin, resting on the supporting parts of the bin itself: its bottom border, and the tops of its defects, except the defects that the item may overlap. Bins in which no item fits are skipped.
 
 Guides
 ------

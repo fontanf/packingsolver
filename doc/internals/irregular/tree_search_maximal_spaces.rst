@@ -80,7 +80,7 @@ The blocks which exceed the capacity of a resource which is not *penalize* on th
 
 **Rectangles.** Each item, in each orientation, is covered by rectangles: its inflated simplified shape, in the frame of the direction, is given to :code:`shape::outer_approximation_by_rectangles`, with a maximum waste (area of the rectangles minus the area of the shape) of 10% of the area of the shape. While this gives more than 8 rectangles, the maximum waste is doubled and the rectangles are computed again: the number of maximal empty spaces grows quickly with the number of rectangles, and so does the time needed to update them. For example, a frame whose hole represents 20% of its area is covered by 4 rectangles, which keeps its hole free, but it would be covered by its bounding box alone with a maximum waste of 30%.
 
-The obstacles of the bin are covered by rectangles too, in the original frame and with a maximum waste of 10% of the smallest of the area of the bin and of the total area of the items, then converted into the frame of the direction.
+The obstacles of the bin are covered by rectangles too, in the original frame and with a maximum waste of 10% of the smallest of the area of the bin and of the total area of the items, then converted into the frame of the direction. The defects that the :ref:`quality rule <irregular-quality-rules>` of an item shape allows it to overlap are not covered: otherwise, the empty spaces wouldn't contain them, and such an item couldn't be inserted on a defect covering, for example, the bottom of the bin. The other items are kept out of these defects by the slides.
 
 Nodes
 -----
@@ -136,7 +136,7 @@ The insertions are then computed in the frame of the selected corner.
 
 * the block is put on the supporting part: the first point of the supported part is put on the first point of the supporting part;
 * it is slid to the right of a vertical *wall*, at the left side of the empty space minus the width of the block (and at least at the left side of the bin). The wall lets the block stick out of the empty space on the left by at most its own width, but prevents it from going back to the gaps further left, which belong to other empty spaces;
-* it is slid until it doesn't overlap the obstacles of the supporting part.
+* it is slid until it doesn't overlap the obstacles of the supporting part. The trapezoids of the obstacles keep the id of their defect, so that the trapezoids of an item shape skip the defects that its quality rule allows it to overlap.
 
 A slide is the one of the tree search (see :code:`TrapezoidSetSlider`): the block moves to the right along the supporting part, its supported part staying in contact with it, following the larger of the slopes of the two current edges (the supporting edge and the supported edge), and changing edge when it reaches the end of one of them. When a trapezoid of the block overlaps an obstacle, the block moves by the smallest distance getting it out of the obstacle; this is repeated until it overlaps no obstacle. Each move is the smallest one, so the final position is the first position along the supporting part, at or after the initial one, without overlap.
 
@@ -211,7 +211,7 @@ The parameters of the branching scheme (:code:`BranchingSchemeMaximalSpaces::Par
 Limitations
 -----------
 
-* The defects are always obstacles, whatever the quality rules of the items.
+* A defect that the quality rule of an item shape allows it to overlap doesn't cut the empty spaces, also for the other items: they may select empty spaces mostly covered by this defect, in which they don't fit.
 * The empty spaces are approximations of the free space: a block which only fits across several empty spaces, or whose core rectangle is too large for the empty spaces of a concavity, may be missed.
 * Summing the consumptions of the blocks is exact for the uniform consumption schedules. For a non-increasing schedule, such as the ones of the cuts of the Benders decomposition, it overestimates the consumption when the copies of an item type are in several blocks: this is conservative for the resources which are not *penalize*, and may charge a penalty which the solution doesn't.
 * The slides dominate the running time: to generate the children of a node, the candidate blocks whose score bound isn't below the score of the last child are slid. When the bounds don't discriminate the blocks, for example with many different item types of similar sizes and fill rates, or with periodic blocks of items with many edges, most of them are slid, and the algorithm gets slow.

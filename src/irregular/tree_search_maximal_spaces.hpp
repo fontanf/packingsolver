@@ -245,7 +245,7 @@ public:
          * For each supporting part, the trapezoids a block resting on it may
          * overlap.
          */
-        std::vector<std::vector<GeneralizedTrapezoid>> supporting_shapes_obstacles;
+        std::vector<std::vector<DefectTrapezoid>> supporting_shapes_obstacles;
 
         /** Left limit of the walls of the slides. */
         LengthDbl x_wall_min = 0.0;
@@ -299,8 +299,12 @@ public:
          * They are stored by group, the obstacles of the bin, then the
          * trapezoids of each packed block: the groups are never modified,
          * so a child shares those of its parent instead of copying them.
+         *
+         * The id of the defect of a trapezoid is '-1' if it isn't the
+         * trapezoid of a defect: the quality rules of the items may allow
+         * them to overlap the defects.
          */
-        std::vector<std::shared_ptr<const std::vector<GeneralizedTrapezoid>>> trapezoids;
+        std::vector<std::shared_ptr<const std::vector<DefectTrapezoid>>> trapezoids;
 
         /** Maximal empty spaces, in the frame of corner 0. */
         std::vector<EmptySpace> empty_spaces;

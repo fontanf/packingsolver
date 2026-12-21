@@ -121,6 +121,15 @@ TEST_P(IrregularTreeSearchMaximalSpacesSolutionTest, IrregularTreeSearchMaximalS
 
     EXPECT_EQ(!(output.solution_pool.best() < solution), true);
     EXPECT_EQ(!(solution < output.solution_pool.best()), true);
+
+    const Solution& best_solution = output.solution_pool.best();
+    for (packingsolver::BinPos bin_pos = 0; bin_pos < best_solution.number_of_different_bins(); ++bin_pos) {
+        Solution::OverlappingItems overlapping_items = best_solution.compute_overlapping_items(bin_pos);
+        EXPECT_TRUE(overlapping_items.item_item_pairs.empty());
+        EXPECT_TRUE(overlapping_items.item_border_pairs.empty());
+        EXPECT_TRUE(overlapping_items.item_defect_pairs.empty());
+        EXPECT_TRUE(overlapping_items.items_outside_bin.empty());
+    }
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -156,6 +165,13 @@ INSTANTIATE_TEST_SUITE_P(
                 // parts are: the second row of items rests on them.
                 fs::path("data") / "irregular" / "tests" / "knapsack_item_item_minimum_spacing.json",
                 fs::path("data") / "irregular" / "tests" / "knapsack_item_item_minimum_spacing_solution.json"
+            }, {
+                // The bottom half of the bin is a defect that the quality rule
+                // of item type 1 allows it to overlap, but not the one of item
+                // type 0: item type 1 is packed on the defect and item type 0
+                // above it.
+                fs::path("data") / "irregular" / "tests" / "knapsack_quality_rule_item_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "knapsack_quality_rule_item_on_defect_solution.json"
             }}));
 
 struct IrregularTreeSearchMaximalSpacesRootTestParams
