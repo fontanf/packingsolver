@@ -107,6 +107,25 @@ struct TrapezoidSet
      */
     AxisAlignedBoundingBox item_type_aabb_orig;
 
+    /**
+     * For each item shape and each defect of the bin type, '1' iff the
+     * quality rule of the item shape allows it to overlap the defect (see
+     * 'Instance::can_contain').
+     *
+     * Empty if no item shape can overlap any defect.
+     */
+    std::vector<std::vector<uint8_t>> overlappable_defects;
+
+    /** Return 'true' iff an item shape can overlap a defect. */
+    inline bool can_overlap(
+            ItemShapePos item_shape_pos,
+            DefectId defect_id) const
+    {
+        return defect_id >= 0
+            && !overlappable_defects.empty()
+            && overlappable_defects[item_shape_pos][defect_id];
+    }
+
     void write_svg(
             const std::string& file_path) const;
 };

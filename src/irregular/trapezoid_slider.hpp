@@ -59,6 +59,24 @@ inline const GeneralizedTrapezoid& obstacle_trapezoid(
     return obstacle.trapezoid;
 }
 
+/** Defect of an obstacle: none. */
+inline DefectId obstacle_defect_id(
+        const GeneralizedTrapezoid&)
+{
+    return -1;
+}
+
+/**
+ * Defect of an obstacle storing it in a 'defect_id' attribute, '-1' if the
+ * obstacle is not a defect.
+ */
+template <typename Obstacle>
+inline DefectId obstacle_defect_id(
+        const Obstacle& obstacle)
+{
+    return obstacle.defect_id;
+}
+
 /**
  * Class to slide a trapezoid set, whose supported part rests on a supporting
  * part, along the supporting part, to the right, until it doesn't overlap a
@@ -202,12 +220,21 @@ private:
             const std::vector<Obstacle>& obstacles,
             bool& moved) const
     {
-        for (const auto& item_shape_trapezoids: trapezoid_set_.shapes) {
-            for (const GeneralizedTrapezoid& item_shape_trapezoid: item_shape_trapezoids) {
+        for (ItemShapePos item_shape_pos = 0;
+                item_shape_pos < (ItemShapePos)trapezoid_set_.shapes.size();
+                ++item_shape_pos) {
+            for (const GeneralizedTrapezoid& item_shape_trapezoid: trapezoid_set_.shapes[item_shape_pos]) {
                 GeneralizedTrapezoid current_trapezoid = item_shape_trapezoid;
                 current_trapezoid.shift_right(position.x);
                 current_trapezoid.shift_top(position.y);
                 for (const Obstacle& obstacle: obstacles) {
+                    // The defects that the quality rule of the item shape
+                    // allows it to overlap are not obstacles.
+                    if (trapezoid_set_.can_overlap(
+                                item_shape_pos,
+                                obstacle_defect_id(obstacle))) {
+                        continue;
+                    }
                     bool updated = slide_trapezoid(
                             position,
                             supporting_shape_,
