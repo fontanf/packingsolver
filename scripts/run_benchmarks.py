@@ -356,7 +356,7 @@ if __name__ == "__main__":
                         + " --predefined UR"
                         + " --cut-type exact"
                         + " --first-stage-orientation any"
-                        + "  --time-limit 60"
+                        + "  --time-limit 120"
                         + "  --output \"" + json_output_path + "\""
                         + " --certificate \"" + certificate_path + "\""
                         + "  --column-generation-messages \"" + column_generation_messages_path + "\"")
