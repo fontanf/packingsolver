@@ -7,9 +7,9 @@ This page reports the results of the :ref:`rectangle-guillotine <rectangleguillo
 
 Summary:
 
-* **8 of the 10 instances are solved to optimality** within the time limit of 60 seconds, most of them in a few seconds.
-* The solutions use **37465 sheets** in total, with a material usage between 96.78% and 99.67%.
-* On the 9 instances where the data match, PackingSolver uses fewer sheets than the corner-occupying patterns of Pan (2026) on 6 instances, as many on 2, and more on 1 (instance 10, where the best known solution, also found by PackingSolver, uses 2 sheets fewer than Pan's).
+* **9 of the 10 instances are solved to optimality** within the time limit of 120 seconds, most of them in a few seconds.
+* The solutions use **37454 sheets** in total, with a material usage between 96.78% and 99.67%.
+* On the 9 instances where the data match, PackingSolver uses fewer sheets than the corner-occupying patterns of Pan (2026) on 7 instances, and as many on 2.
 
 Problem
 -------
@@ -94,7 +94,7 @@ The 10 instances are the test problems of Table 7 of Cui (2004):
      - 15
      - 124184
      - 1240 – 17994
-     - 40.5
+     - 40.6
 
 The items per sheet are the number of items divided by the number of sheets of the best known solution.
 
@@ -115,11 +115,11 @@ Each instance is solved with the following command (see :code:`scripts/run_bench
             --predefined UR \
             --cut-type exact \
             --first-stage-orientation any \
-            --time-limit 60
+            --time-limit 120
 
 * **Optimization mode:** :ref:`anytime <optimization_modes>` (the default). The solver stops as soon as the best solution is proven optimal.
-* **Time limit:** 60 seconds per instance.
-* **Version:** commit :code:`c289c6f52` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
+* **Time limit:** 120 seconds per instance.
+* **Version:** commit :code:`f1ceadf6b` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
 * **Machine:** Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.
 
 The item types have many copies and many items fit in a sheet. With this configuration, the :ref:`algorithm selection <internals_algorithm_selection>` runs:
@@ -131,7 +131,7 @@ The item types have many copies and many items fit in a sheet. With this configu
 Results
 -------
 
-The results are given for the run :code:`2026-12-22_12-58-15`.
+The results are given for the run :code:`2026-12-22_13-38-19`.
 
 .. list-table::
    :header-rows: 1
@@ -156,75 +156,77 @@ The results are given for the run :code:`2026-12-22_12-58-15`.
      - 7227
      - 7227
      - 98.73
-     - 1.3
-     - 1.3
+     - 1.2
+     - 1.2
    * - 3
      - 2524
      - 2524
      - 2524
      - 99.42
-     - 12.6
-     - 12.6
+     - 12.4
+     - 12.4
    * - 4
      - 3446
      - 3446
      - 3446
      - 98.90
-     - 1.1
-     - 1.1
+     - 1.2
+     - 1.2
    * - 5
      - 4352
      - 4352
      - 4352
      - 99.57
-     - 22.7
-     - 22.7
+     - 21.5
+     - 21.5
    * - 6
      - 1998
      - 1998
      - 1998
      - 96.78
      - 0.3
-     - 0.4
+     - 0.3
    * - 7
      - 2992
      - 2992
      - 2983
      - 99.67
-     - 50.6
-     - 60.0
+     - 44.6
+     - 120.0
    * - 8
      - 3218
      - 3218
      - 3218
      - 99.46
-     - 24.3
-     - 24.3
+     - 20.7
+     - 20.7
    * - 9
      - 6704
      - 6704
      - 6704
      - 99.19
-     - 5.5
-     - 5.5
+     - 4.6
+     - 4.6
    * - 10
-     - 3058
-     - 3068
-     - 3049
-     - 99.36
-     - 49.3
-     - 60.0
+     - 3057
+     - 3057
+     - 3057
+     - 99.72
+     - 70.2
+     - 70.2
    * - **Total**
-     - **37455**
-     - **37465**
-     - **37437**
+     - **37454**
+     - **37454**
+     - **37445**
      -
      -
      -
 
 The material usage is the area of the items divided by the area of the sheets of the solution.
 
-On the 8 instances solved to optimality, the bound is the bound of the root node of the column generation, which is equal to the optimal value, and the optimal solution is found by the column generation. On instances 7 and 10, the bound of the column generation doesn't improve the trivial bound: the gap is 9 sheets (0.3%) on instance 7 and 19 sheets (0.6%) on instance 10. On instance 10, the best known solution, 10 sheets fewer than the solution of this run, was found by PackingSolver with other parameters.
+On the 9 instances solved to optimality, the bound is the bound of the root node of the column generation, which is equal to the optimal value, and the optimal solution is found by the column generation. On instance 7, the bound of the column generation doesn't improve the trivial bound, and the gap is 9 sheets (0.3%).
+
+Instance 10 is the longest to solve: the root relaxation of the column generation, rounded up, is 3057, but the solutions found at the root use more sheets, so the column generation must converge and its limited discrepancy search must find a solution with 3057 sheets.
 
 Comparison with the literature
 ------------------------------
@@ -272,17 +274,17 @@ PackingSolver is compared with the algorithm of Pan (2026), a heuristic which so
      - **6704**
      - 6704
    * - 10
-     - **3060**
-     - 3068
-     - 3058
+     - 3060
+     - **3057**
+     - 3057
    * - **Total**
      - **33117**
-     - **33113**
-     - **33103**
+     - **33102**
+     - **33102**
 
 Instance 5 is left out: Pan (2026) reports 4023 sheets with a material usage of 99.54%, but with the data of Table 7 of Cui (2004), 4023 sheets can't hold the area of the items. The data of instance 5 used by Pan (2026) thus differ from those of Cui (2004).
 
-PackingSolver uses 1 to 3 sheets fewer than Pan (2026) on instances 2, 3, 4, 7, 8 and 9, as many on instances 1 and 6, and 8 sheets more on instance 10. Its solutions are proven optimal on all these instances except 7 and 10.
+PackingSolver uses 1 to 3 sheets fewer than Pan (2026) on instances 2, 3, 4, 7, 8, 9 and 10, and as many on instances 1 and 6. Its solutions are proven optimal on all these instances except 7.
 
 Reproducing the results
 -----------------------
