@@ -56,6 +56,8 @@ The multipliers are the dual values of the linear relaxation of the flow formula
 
 It is solved by column generation (parameter :code:`linear_programming_solver_name`), the pricing problem being :math:`\text{dp}` with the reduced profits. Each pricing gives the bound :math:`\text{dp}(\text{bin}) + \Lambda` for its multipliers, and the multipliers of the best one are kept. This is the bound reported at the start.
 
+With the :code:`feasibility` objective, if the linear relaxation packs all the items, even fractionally, the multipliers equal to the profits are optimal: all the reduced profits are zero, and so are :math:`\text{dp}` and :math:`\text{rdp}`, and the threshold of the search below prunes no label. The search is exact with any non-negative multipliers, so they are then dropped: the reduced profits are the areas of the items, and the area lost by a label brings it closer to the threshold. For example, on the feasibility problem with a single bin of the instance :code:`Class_06.2bp_40_2` of Berkey and Wang (1987), the search then proves the infeasibility in a few seconds, instead of not finishing in a minute.
+
 Bidirectional search
 --------------------
 

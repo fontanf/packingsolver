@@ -2292,9 +2292,29 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
     }
     if (parameters.use_lagrangian_relaxation)
         compute_multipliers(data, parameters);
+    if (!compute_dp(data, parameters.timer)) {
+        algorithm_formatter.end();
+        return output;
+    }
+    // With an objective other than 'Knapsack', if the linear relaxation
+    // packs all the items, even fractionally, the multipliers equal to the
+    // profits are optimal: all the reduced profits are zero, and so are 'dp'
+    // and 'rdp', and the thresholds of the search don't prune any label. The
+    // search is exact with any multipliers, so they are dropped: the reduced
+    // profits are then the areas of the items, and the area lost by a label
+    // brings it closer to the threshold.
+    if (feasibility
+            && data.lagrangian_constant != 0
+            && data.dp[hypergraph.goal()] <= 1e-9 * std::max((Profit)1, total_profit)) {
+        data.reduced_profits = data.profits;
+        data.lagrangian_constant = 0;
+        if (!compute_dp(data, parameters.timer)) {
+            algorithm_formatter.end();
+            return output;
+        }
+    }
     Profit lagrangian_constant = data.lagrangian_constant;
-    if (!compute_dp(data, parameters.timer)
-            || !compute_rdp(data, parameters.timer)) {
+    if (!compute_rdp(data, parameters.timer)) {
         algorithm_formatter.end();
         return output;
     }
