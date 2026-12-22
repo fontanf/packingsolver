@@ -152,6 +152,7 @@ int main(int argc, char *argv[])
             ("column-generation-intensified-subproblem-tree-search-maximal-spaces-queue-size,", po::value<NodeId>(), "set column generation intensified subproblem maximal spaces queue size")
             ("column-generation-intensified-subproblem-use-milp-three-spaces,", po::value<bool>(), "use the MILP three spaces algorithm in the column generation intensified subproblems")
             ("column-generation-intensified-subproblem-tree-search-hypergraph-number-of-operations-per-item,", po::value<Counter>(), "set column generation intensified subproblem tree search hypergraph number of operations per item")
+            ("column-generation-intensified-subproblem-tree-search-hypergraph-infinite-copies-maximum-array-size,", po::value<Counter>(), "set column generation intensified subproblem tree search hypergraph infinite copies maximum array size")
             ("column-generation-subproblem-use-tree-search-hypergraph,", po::value<bool>(), "use the tree search hypergraph algorithm in the column generation subproblems")
             ("column-generation-maximum-number-of-node-cutting-plane-iterations,", po::value<Counter>(), "set the maximum number of cutting-plane iterations at the nodes of the column generation other than the root")
             ("column-generation-subproblem-tree-search-hypergraph-number-of-operations-per-item,", po::value<Counter>(), "")
@@ -381,6 +382,8 @@ int main(int argc, char *argv[])
             parameters.column_generation_intensified_subproblem_use_milp_three_spaces = vm["column-generation-intensified-subproblem-use-milp-three-spaces"].as<bool>();
         if (vm.count("column-generation-intensified-subproblem-tree-search-hypergraph-number-of-operations-per-item"))
             parameters.column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item = vm["column-generation-intensified-subproblem-tree-search-hypergraph-number-of-operations-per-item"].as<Counter>();
+        if (vm.count("column-generation-intensified-subproblem-tree-search-hypergraph-infinite-copies-maximum-array-size"))
+            parameters.column_generation_intensified_subproblem_tree_search_hypergraph_infinite_copies_maximum_array_size = vm["column-generation-intensified-subproblem-tree-search-hypergraph-infinite-copies-maximum-array-size"].as<Counter>();
         if (vm.count("column-generation-subproblem-use-tree-search-hypergraph"))
             parameters.column_generation_subproblem_use_tree_search_hypergraph = vm["column-generation-subproblem-use-tree-search-hypergraph"].as<bool>();
         if (vm.count("column-generation-maximum-number-of-node-cutting-plane-iterations"))

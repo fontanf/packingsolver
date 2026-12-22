@@ -420,6 +420,19 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     Counter column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item = 1000000;
 
     /**
+     * Maximum size of the array of the dynamic program of the tree search
+     * hypergraph infinite copies algorithm for the pricing knapsack
+     * subproblem of the column generation algorithm, in the
+     * 'PricingType::Intensified' calls, when it is the algorithm of the
+     * 'PricingType::Primal' calls (knapsacks with "high" numbers of copies);
+     * it then runs alone in these calls (see
+     * 'not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size').
+     *
+     * If negative, no maximum size.
+     */
+    Counter column_generation_intensified_subproblem_tree_search_hypergraph_infinite_copies_maximum_array_size = -1;
+
+    /**
      * Maximum number of elementary operations of the 'tree_search_hypergraph'
      * algorithm, per item, for the pricing knapsack subproblem of the column
      * generation algorithm (see

@@ -539,7 +539,18 @@ PricingOutput ColumnGenerationPricingSolver<Instance, InstanceBuilder, Solution,
             kp_instance_builder.set_item_type_profit(kp_item_type_id, profit);
             kp_instance_builder.set_item_type_copies(kp_item_type_id, copies);
             kp2vbpp.push_back(item_type_id);
-            kp_item_type_copies.push_back(copies);
+            // The numbers of copies of the subset-row cut resources below:
+            // at most the number of copies which fit in the bin, since a
+            // column can't contain more. Otherwise, with item types with
+            // many copies, the cuts would have as many resources, with as
+            // long consumption schedules, as the copies of their item types.
+            ItemPos copies_in_bin = copies;
+            if (item_type.space() > 0) {
+                copies_in_bin = (std::min)(
+                        copies,
+                        (ItemPos)(instance_.bin_type(bin_type_id).space() / item_type.space()));
+            }
+            kp_item_type_copies.push_back(copies_in_bin);
         }
         // Map from vbpp item type id to this round's kp item type id ('-1'
         // for a vbpp item type excluded from this round's kp instance -

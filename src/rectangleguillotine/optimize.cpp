@@ -558,6 +558,45 @@ bool tree_search_maximal_spaces_supported(
 }
 
 /**
+ * Return true iff the tree search hypergraph infinite copies supports
+ * 'instance': a knapsack with a single bin, not too large, and the parameters
+ * supported by the tree search maximal spaces.
+ */
+bool tree_search_hypergraph_infinite_copies_supported(
+        const Instance& instance,
+        const OptimizeParameters& parameters)
+{
+    if (instance.objective() != Objective::Knapsack
+            || instance.number_of_bins() != 1) {
+        return false;
+    }
+    Area bin_area = 0;
+    if (instance.number_of_bin_types() == 1) {
+        const BinType& bin_type = instance.bin_type(0);
+        bin_area = (Area)(bin_type.rect.w - bin_type.left_trim - bin_type.right_trim)
+            * (bin_type.rect.h - bin_type.bottom_trim - bin_type.top_trim);
+    }
+    return bin_area <= parameters.tree_search_hypergraph_infinite_copies_maximum_bin_area
+        && tree_search_maximal_spaces_supported(instance);
+}
+
+/**
+ * Return true iff the item types of 'instance' have "high" numbers of copies:
+ * more, on average, than 'many_item_type_copies_factor' times the mean number
+ * of items in a bin.
+ */
+bool many_item_type_copies(
+        const Instance& instance,
+        const OptimizeParameters& parameters)
+{
+    ItemPos mean_number_of_items_in_bins
+        = largest_bin_space(instance) / mean_item_space(instance);
+    return mean_item_type_copies(instance)
+        > parameters.many_item_type_copies_factor
+        * mean_number_of_items_in_bins;
+}
+
+/**
  * Compute the blocks of the tree search maximal spaces of 'instance' if this
  * algorithm may solve its sub-instances, so that they are computed once for
  * all the subproblems of the algorithms which solve sub-instances, instead
@@ -759,8 +798,14 @@ void optimize_column_generation(
     // (see 'Parameters::dual_pricing_instances_prefix').
     std::shared_ptr<std::atomic<Counter>> dual_pricing_instance_number
         = std::make_shared<std::atomic<Counter>>(0);
+    // With "high" numbers of copies, the pricing subproblems are knapsacks
+    // with "high" numbers of copies too, at least at the root node: their
+    // remaining copies decrease as the columns are fixed, in the other nodes.
+    bool instance_many_item_type_copies = many_item_type_copies(instance, parameters);
     ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, rectangleguillotine::Output> pricing_function
-        = [&algorithm_formatter, &parameters, dual_pricing_instance_number](const Instance& kp_instance, PricingType pricing_type)
+        = [&algorithm_formatter, &parameters, dual_pricing_instance_number, instance_many_item_type_copies](
+                const Instance& kp_instance,
+                PricingType pricing_type)
         {
             if (pricing_type == PricingType::Dual
                     && !parameters.dual_pricing_instances_prefix.empty()) {
@@ -828,6 +873,31 @@ void optimize_column_generation(
                     kp_parameters.optimization_mode = OptimizationMode::Exact;
                 kp_parameters.use_benders_decomposition = true;
             }
+            // With "high" numbers of copies, the 'PricingType::Primal' calls
+            // run the tree search hypergraph infinite copies (automatic
+            // selection), whose dynamic programs only consider the item
+            // types of largest profit per unit area (see
+            // 'not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size').
+            // The 'PricingType::Intensified' calls run it alone, with a larger
+            // array (see
+            // 'column_generation_intensified_subproblem_tree_search_hypergraph_infinite_copies_maximum_array_size'),
+            // also in the nodes where the remaining copies of the pricing
+            // subproblem are not "high" anymore, and the 'PricingType::Primal'
+            // calls run the other algorithms: in these nodes, the remaining
+            // items often fit in one or two bins, and the blocks of the tree
+            // search maximal spaces, generated for each
+            // 'PricingType::Intensified' call, take long to generate (almost
+            // all the pairs of blocks fit next to each other) and to search
+            // (most blocks use copies already used after a few insertions).
+            bool intensified_infinite_copies
+                = pricing_type == PricingType::Intensified
+                && instance_many_item_type_copies
+                && tree_search_hypergraph_infinite_copies_supported(kp_instance, parameters);
+            if (intensified_infinite_copies) {
+                kp_parameters.use_tree_search_hypergraph_infinite_copies = true;
+                kp_parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size
+                    = parameters.column_generation_intensified_subproblem_tree_search_hypergraph_infinite_copies_maximum_array_size;
+            }
             // 'PricingType::Intensified' calls happen once the
             // 'PricingType::Primal' calls have converged, with the same duals
             // as the last one: the blocks of the tree search maximal spaces
@@ -837,6 +907,7 @@ void optimize_column_generation(
             // tree search maximal spaces runs alone, the other algorithms
             // having already run with these duals.
             if (pricing_type == PricingType::Intensified
+                    && !intensified_infinite_copies
                     && tree_search_maximal_spaces_supported(kp_instance)) {
                 kp_parameters.use_tree_search_maximal_spaces = true;
                 kp_parameters.not_anytime_tree_search_maximal_spaces_queue_size
@@ -847,6 +918,7 @@ void optimize_column_generation(
             // the 'PricingType::Primal' calls: with these, it finds many of
             // the columns that the tree search maximal spaces misses.
             if (pricing_type == PricingType::Intensified
+                    && !intensified_infinite_copies
                     && parameters.column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item >= 0
                     && tree_search_hypergraph_supported(kp_instance)
                     && tree_search_hypergraph_number_of_states(kp_instance)
@@ -869,6 +941,7 @@ void optimize_column_generation(
             // find solutions above it, and they take a significant part of
             // the time.
             if (pricing_type == PricingType::Intensified
+                    && !intensified_infinite_copies
                     && parameters.column_generation_intensified_subproblem_use_milp_three_spaces
                     && milp_three_spaces_supported(kp_instance)
                     && !kp_output.is_proven_optimal()) {
@@ -906,11 +979,7 @@ void optimize_column_generation(
     // With many copies per item type, the internal diving and the rounding
     // heuristic fix the columns a few copies at a time, each step calling the
     // pricing solver: too slow when the solutions use many bins.
-    ItemPos mean_number_of_items_in_bins
-        = largest_bin_space(instance) / mean_item_space(instance);
-    if (mean_item_type_copies(instance)
-            > parameters.many_item_type_copies_factor
-            * mean_number_of_items_in_bins) {
+    if (instance_many_item_type_copies) {
         cg_parameters.internal_diving = columngenerationsolver::Activation::Never;
         cg_parameters.rounding_heuristic = columngenerationsolver::Activation::Never;
     }
@@ -1132,29 +1201,8 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
             // algorithms): the dynamic programming algorithm which ignores
             // the copies. It gives a bound, and a solution which is often
             // optimal.
-            Area bin_area = 0;
-            if (instance.number_of_bin_types() == 1) {
-                const BinType& bin_type = instance.bin_type(0);
-                bin_area = (Area)(bin_type.rect.w - bin_type.left_trim - bin_type.right_trim)
-                    * (bin_type.rect.h - bin_type.bottom_trim - bin_type.top_trim);
-            }
-            if (instance.objective() == Objective::Knapsack
-                    && instance.number_of_bins() == 1
-                    && mean_item_type_copies(instance)
-                    > parameters.many_item_type_copies_factor
-                    * mean_number_of_items_in_bins
-                    && bin_area <= parameters.tree_search_hypergraph_infinite_copies_maximum_bin_area
-                    && instance.number_of_stages_unlimited()
-                    && instance.number_of_defects() == 0
-                    && instance.number_of_non_empty_stacks() == instance.number_of_item_types()
-                    && instance.parameters().minimum_waste_length == 0
-                    && instance.parameters().minimum_distance_1_cuts == 0
-                    && instance.parameters().maximum_distance_1_cuts == -1
-                    && instance.parameters().minimum_distance_2_cuts == 0
-                    && instance.parameters().maximum_distance_2_cuts == -1
-                    && instance.parameters().maximum_number_1_cuts == -1
-                    && instance.parameters().maximum_number_2_cuts == -1
-                    ) {
+            if (many_item_type_copies(instance, parameters)
+                    && tree_search_hypergraph_infinite_copies_supported(instance, parameters)) {
                 use_tree_search_hypergraph_infinite_copies = true;
             } else if ((instance.objective() == Objective::Knapsack
                         || instance.objective() == Objective::Feasibility
@@ -1211,11 +1259,16 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
             // all the items or proves that there is none.
             // Without operations, in the not-anytime modes, it doesn't run
             // (see 'not_anytime_tree_search_hypergraph_number_of_operations_per_item').
+            // With "high" numbers of copies, it doesn't run either: the tree
+            // search hypergraph infinite copies already gives the bound, and
+            // the work of the tree search hypergraph, proportional to the
+            // number of items, would be too large.
             bool tree_search_hypergraph_has_operations
                 = parameters.optimization_mode == OptimizationMode::Anytime
                 || parameters.optimization_mode == OptimizationMode::Exact
                 || parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item != 0;
-            if (tree_search_hypergraph_supported(instance)
+            if (!use_tree_search_hypergraph_infinite_copies
+                    && tree_search_hypergraph_supported(instance)
                     && tree_search_hypergraph_number_of_states(instance)
                     <= parameters.tree_search_hypergraph_maximum_number_of_states
                     && tree_search_hypergraph_has_operations) {
