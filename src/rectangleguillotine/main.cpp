@@ -139,6 +139,7 @@ int main(int argc, char *argv[])
             ("use-milp-two-staged,", po::value<bool>(), "enable MILP two-staged algorithm")
             ("milp-two-staged-disable-heuristics,", po::value<bool>(), "disable the heuristics of the MILP solver in the MILP two-staged algorithm")
             ("use-benders-decomposition,", po::value<bool>(), "enable Benders decomposition algorithm")
+            ("use-single-bin-feasibility,", po::value<bool>(), "enable the single bin feasibility algorithm")
             ("use-sequential-value-correction,", po::value<bool>(), "enable sequential-value-correction")
             ("use-column-generation,", po::value<bool>(), "enable column-generation")
             ("use-dichotomic-search,", po::value<bool>(), "enable dichotomic search")
@@ -355,6 +356,8 @@ int main(int argc, char *argv[])
             parameters.milp_two_staged_disable_heuristics = vm["milp-two-staged-disable-heuristics"].as<bool>();
         if (vm.count("use-benders-decomposition"))
             parameters.use_benders_decomposition = vm["use-benders-decomposition"].as<bool>();
+        if (vm.count("use-single-bin-feasibility"))
+            parameters.use_single_bin_feasibility = vm["use-single-bin-feasibility"].as<bool>();
         if (vm.count("use-sequential-value-correction"))
             parameters.use_sequential_value_correction = vm["use-sequential-value-correction"].as<bool>();
         if (vm.count("use-column-generation"))

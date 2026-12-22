@@ -787,6 +787,41 @@ void optimize_dichotomic_search(
     }
 }
 
+void optimize_single_bin_feasibility(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    // The feasibility instance with the first bin only: its solutions are
+    // solutions with a single bin, and its infeasibility proves the bound 2.
+    Instance sub_instance = build_sequential_feasibility_sub_instance<Instance, InstanceBuilder>(
+            instance, 1);
+
+    OptimizeParameters sub_parameters;
+    sub_parameters.verbosity_level = 0;
+    sub_parameters.timer = parameters.timer;
+    sub_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    sub_parameters.optimization_mode = parameters.optimization_mode;
+    sub_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+    sub_parameters.new_solution_callback = [&instance, &algorithm_formatter](
+            const rectangleguillotine::Output& sub_output)
+    {
+        if (!sub_output.solution_pool.best().feasible())
+            return;
+        Solution solution(instance);
+        solution.append_bins(packingsolver::enforce_bin_type_order(sub_output.solution_pool.best()), {}, {});
+        algorithm_formatter.update_solution(
+                solution,
+                prefix_label("SB", sub_output.solution_pool.best_label()));
+    };
+    auto sub_output = optimize(sub_instance, sub_parameters);
+    if (sub_output.is_proven_infeasible) {
+        algorithm_formatter.update_bin_packing_bound(
+                2,
+                prefix_label("SB", sub_output.is_proven_infeasible_label));
+    }
+}
+
 void optimize_column_generation(
         const Instance& instance,
         const OptimizeParameters& parameters,
@@ -1175,6 +1210,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     bool use_dichotomic_search = parameters.use_dichotomic_search;
     bool use_column_generation = parameters.use_column_generation;
     bool use_benders_decomposition = parameters.use_benders_decomposition;
+    bool use_single_bin_feasibility = parameters.use_single_bin_feasibility;
     bool use_milp_three_spaces = parameters.use_milp_three_spaces;
     if (!milp_three_spaces_supported(instance))
         use_milp_three_spaces = false;
@@ -1348,7 +1384,8 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                 && !use_sequential_value_correction
                 && !use_sequential_strips_onedimensional
                 && !use_column_generation
-                && !use_benders_decomposition) {
+                && !use_benders_decomposition
+                && !use_single_bin_feasibility) {
             if (mean_item_type_copies(instance)
                     > parameters.many_item_type_copies_factor
                     * mean_number_of_items_in_bins) {
@@ -1387,6 +1424,18 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
             // time. Only run it when the column generation doesn't run.
             if (use_column_generation)
                 use_tree_search = false;
+            // With the bound 1, the other algorithms are not suited to find
+            // a solution with a single bin: the sequential value correction
+            // stops as soon as it finds a solution with 2 bins, and the
+            // column generation would have to find a single column with all
+            // the items. The feasibility problem with a single bin is solved
+            // instead, with the algorithms selected for it, and the column
+            // generation starts its sequential feasibility scheme at 2 bins.
+            if (instance.objective() == Objective::BinPacking
+                    && output.bin_packing_bound <= 1
+                    && instance.number_of_bins() >= 2) {
+                use_single_bin_feasibility = true;
+            }
         }
     } else if (is_variable_sized_bin_packing(instance.objective())) {
         // Disable algorithms which are not available for this objective.
@@ -1444,6 +1493,8 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         use_column_generation = false;
         use_benders_decomposition = false;
     }
+    if (instance.objective() != Objective::BinPacking)
+        use_single_bin_feasibility = false;
 
     // Run selected algorithms.
     // In 'NotAnytimeDeterministic' mode, algorithms still run in parallel, but
@@ -1632,6 +1683,19 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                     *context.second);
         });
     }
+    // Single bin feasibility.
+    if (use_single_bin_feasibility) {
+        exception_ptr_list.push_front(std::exception_ptr());
+        std::exception_ptr& exception_ptr = exception_ptr_list.front();
+        auto context = task_context();
+        tasks.push_back([&exception_ptr, &instance, context]() {
+            wrapper<decltype(&optimize_single_bin_feasibility), optimize_single_bin_feasibility>(
+                    exception_ptr,
+                    instance,
+                    *context.first,
+                    *context.second);
+        });
+    }
     // Column generation.
     if (use_column_generation) {
         exception_ptr_list.push_front(std::exception_ptr());
@@ -1639,8 +1703,11 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         // Snapshot the bound established so far (only used by the
         // sequential feasibility scheme of 'column_generation', for the
         // 'BinPacking' objective): it seeds its starting number of bins
-        // instead of starting from scratch.
+        // instead of starting from scratch. A single bin is left to the
+        // single bin feasibility algorithm.
         BinPos column_generation_lower_bound = output.bin_packing_bound;
+        if (use_single_bin_feasibility)
+            column_generation_lower_bound = (std::max)(column_generation_lower_bound, (BinPos)2);
         auto context = task_context();
         tasks.push_back([&exception_ptr, &instance, context, column_generation_lower_bound]() {
             wrapper<decltype(&optimize_column_generation), optimize_column_generation>(

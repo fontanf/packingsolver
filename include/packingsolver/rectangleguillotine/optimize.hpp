@@ -275,6 +275,16 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     /** Use Benders decomposition algorithm. */
     bool use_benders_decomposition = false;
 
+    /**
+     * Solve the feasibility problem with a single bin ('BinPacking' objective
+     * only).
+     *
+     * It is selected automatically when the bound is 1: the other algorithms
+     * look for solutions with several bins, and the column generation then
+     * starts its sequential feasibility scheme at 2 bins.
+     */
+    bool use_single_bin_feasibility = false;
+
     /** Guides used in the tree search algorithm. */
     std::vector<GuideId> tree_search_guides;
 
