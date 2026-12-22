@@ -419,15 +419,39 @@ packingsolver::rectangleguillotine::tree_search_hypergraph_infinite_copies(
     // the dynamic program: they only restrict the solutions further.
     bool interrupted = false;
 
+    // The item types whose copies can't run out in a bin (more copies than
+    // the number of items of this type which fit in it): the solutions of
+    // the dynamic programs with only these item types satisfy the copies.
+    std::vector<bool> infinite_item_types(instance.number_of_item_types(), false);
+    bool all_infinite = true;
+    bool none_infinite = true;
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        const ItemType& item_type = instance.item_type(item_type_id);
+        infinite_item_types[item_type_id] = (item_type.copies >= eff_area / item_type.area());
+        if (infinite_item_types[item_type_id])
+            none_infinite = false;
+        else
+            all_infinite = false;
+    }
+
     // First, the dynamic programs with only the item types of largest profit
     // per unit area (see 'TreeSearchHypergraphInfiniteCopiesParameters::
-    // maximum_array_size').
+    // maximum_array_size'). If some item types are "infinite", only among
+    // them: the item types of largest profit per unit area may have few
+    // copies, e.g. in the subproblems of the sequential value correction,
+    // whose profits are corrected, and the solutions of these dynamic
+    // programs, which ignore the copies, wouldn't satisfy them.
+    bool restricted_to_infinite = !none_infinite && !all_infinite;
     std::vector<ItemTypeId> sorted_item_types;
     for (ItemTypeId item_type_id = 0;
             item_type_id < instance.number_of_item_types();
             ++item_type_id) {
-        if (instance.item_type(item_type_id).profit > 0)
+        if (instance.item_type(item_type_id).profit > 0
+                && (!restricted_to_infinite || infinite_item_types[item_type_id])) {
             sorted_item_types.push_back(item_type_id);
+        }
     }
     std::sort(
             sorted_item_types.begin(),
@@ -483,8 +507,17 @@ packingsolver::rectangleguillotine::tree_search_hypergraph_infinite_copies(
             last = true;
         }
         ItemTypeId number_of_item_types = number_of_item_types_fitting(maximum_array_size);
-        if (number_of_item_types == number_of_sorted_item_types)
+        if (number_of_item_types == number_of_sorted_item_types) {
+            // With only the "infinite" item types, it is not the dynamic
+            // program with all the item types.
+            if (restricted_to_infinite
+                    && number_of_item_types > 0
+                    && (numbers_of_item_types.empty()
+                        || number_of_item_types > numbers_of_item_types.back())) {
+                numbers_of_item_types.push_back(number_of_item_types);
+            }
             break;
+        }
         if (number_of_item_types > 0
                 && (numbers_of_item_types.empty()
                     || number_of_item_types > numbers_of_item_types.back())) {
@@ -494,6 +527,17 @@ packingsolver::rectangleguillotine::tree_search_hypergraph_infinite_copies(
             all = false;
             break;
         }
+    }
+    // With only the "infinite" item types, the array with all the item types
+    // may not fit even if the array with all the "infinite" ones fits.
+    if (all
+            && restricted_to_infinite
+            && parameters.maximum_array_size >= 0) {
+        std::vector<bool> all_item_types(instance.number_of_item_types(), true);
+        auto positions = compute_positions(instance, all_item_types);
+        all = ((Counter)positions.first.positions.size()
+                * (Counter)positions.second.positions.size()
+                <= parameters.maximum_array_size);
     }
     for (ItemTypeId number_of_item_types: numbers_of_item_types) {
         std::vector<bool> item_types_used(instance.number_of_item_types(), false);
@@ -541,23 +585,8 @@ packingsolver::rectangleguillotine::tree_search_hypergraph_infinite_copies(
         return output;
     }
 
-    // Otherwise, a feasible solution: only the item types whose copies can't
-    // run out in a bin (more copies than the number of items of this type
-    // which fit in it), so that the copies of the solution are always
-    // satisfied.
-    std::vector<bool> infinite_item_types(instance.number_of_item_types(), false);
-    bool all_infinite = true;
-    bool none_infinite = true;
-    for (ItemTypeId item_type_id = 0;
-            item_type_id < instance.number_of_item_types();
-            ++item_type_id) {
-        const ItemType& item_type = instance.item_type(item_type_id);
-        infinite_item_types[item_type_id] = (item_type.copies >= eff_area / item_type.area());
-        if (infinite_item_types[item_type_id])
-            none_infinite = false;
-        else
-            all_infinite = false;
-    }
+    // Otherwise, a feasible solution: only the "infinite" item types, so that
+    // the copies of the solution are always satisfied.
     // If all the item types are "infinite", the solution of the bound
     // satisfies the copies: it is infeasible because of another constraint,
     // and so would be the solution of the same dynamic program.
