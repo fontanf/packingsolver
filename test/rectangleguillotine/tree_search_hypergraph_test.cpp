@@ -365,3 +365,35 @@ TEST(RectangleGuillotineTreeSearchHypergraph, KnapsackGoalFarBelowBound)
     EXPECT_TRUE(output.solution_pool.best().feasible());
     EXPECT_GE(output.solution_pool.best().profit(), instance.knapsack_goal());
 }
+
+TEST(RectangleGuillotineTreeSearchHypergraph, SubsetRowCutPenaltiesInLabels)
+{
+    // Pricing problems of the column generation of Class_10.2bp_80_2 and
+    // Class_10.2bp_100_4 (with unlimited stages, oriented items), with the
+    // penalized resources of the subset-row cuts: subtracting their penalties
+    // from the profits of the labels keeps fewer labels, but the best pattern
+    // and the bound are the same.
+    for (const std::string& test_name: {
+            "knapsack_subset_row_cuts_intensified_pricing",
+            "knapsack_subset_row_cuts_dual_pricing"}) {
+        InstanceBuilder instance_builder;
+        instance_builder.read((fs::path("data") / "rectangleguillotine" / "tests" / test_name / "instance.json").string());
+        Instance instance = instance_builder.build();
+        TreeSearchHypergraphParameters tree_search_hypergraph_parameters;
+        tree_search_hypergraph_parameters.start_at_knapsack_goal = true;
+        TreeSearchHypergraphOutput output = tree_search_hypergraph(
+                instance,
+                tree_search_hypergraph_parameters);
+        tree_search_hypergraph_parameters.use_label_penalties = false;
+        TreeSearchHypergraphOutput output_without = tree_search_hypergraph(
+                instance,
+                tree_search_hypergraph_parameters);
+        EXPECT_TRUE(output.solution_pool.best().feasible());
+        EXPECT_NEAR(
+                output.solution_pool.best().profit(),
+                output_without.solution_pool.best().profit(),
+                1e-9);
+        EXPECT_NEAR(output.knapsack_bound, output_without.knapsack_bound, 1e-9);
+        EXPECT_LT(output.number_of_backward_labels, output_without.number_of_backward_labels);
+    }
+}

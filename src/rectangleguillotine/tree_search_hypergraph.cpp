@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <map>
 #include <numeric>
 #include <tuple>
 
@@ -630,19 +631,110 @@ private:
 //////////////////////////////////// Labels ////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
+/**
+ * A group of penalized resources whose total penalty is
+ * 'penalty * floor(n / 2)', where 'n' is the number of copies of the item
+ * types of the group in the pattern: the resources of a subset-row cut of the
+ * column generation (see 'build_subset_row_cut' in
+ * 'algorithms/column_generation.hpp'), with capacities 1, 3, 5, ... and the
+ * same penalty, each copy consuming 1.
+ *
+ * This penalty is superadditive: the penalty of the sum of two patterns is at
+ * least the sum of their penalties. So it can be subtracted from the profits
+ * of the labels without changing the result of the search (see 'merge').
+ */
+struct ParityPenalty
+{
+    /** Penalty for each pair of copies of the item types of the group. */
+    Profit penalty;
+
+    /** Item types of the group. */
+    std::vector<ItemTypeId> item_type_ids;
+};
+
+/**
+ * Compute the groups of penalized resources of the bin whose total penalty is
+ * 'penalty * floor(n / 2)' (see 'ParityPenalty').
+ */
+std::vector<ParityPenalty> compute_parity_penalties(
+        const Instance& instance,
+        const std::vector<ItemPos>& copies)
+{
+    const BinType& bin_type = instance.bin_type(0);
+    // The capacities of the resources with the same penalty and the same
+    // item types, each copy of which consumes 1.
+    std::map<std::pair<Profit, std::vector<ItemTypeId>>, std::vector<double>> capacities;
+    for (ResourceId resource_id = 0;
+            resource_id < bin_type.number_of_resources();
+            ++resource_id) {
+        const Resource& resource = bin_type.resource(resource_id);
+        if (!resource.penalize || resource.penalty <= 0)
+            continue;
+        std::vector<ItemTypeId> item_type_ids;
+        bool unit_consumptions = true;
+        for (const auto& item_consumption: resource.item_consumptions) {
+            ItemTypeId item_type_id = item_consumption.first;
+            for (ItemPos copy = 0; copy < copies[item_type_id]; ++copy) {
+                if (schedule_consumption(item_consumption.second, copy) != 1.0) {
+                    unit_consumptions = false;
+                    break;
+                }
+            }
+            item_type_ids.push_back(item_type_id);
+        }
+        if (!unit_consumptions)
+            continue;
+        std::sort(item_type_ids.begin(), item_type_ids.end());
+        capacities[{resource.penalty, item_type_ids}].push_back(resource.capacity);
+    }
+    std::vector<ParityPenalty> parity_penalties;
+    for (auto& group: capacities) {
+        std::vector<double>& group_capacities = group.second;
+        std::sort(group_capacities.begin(), group_capacities.end());
+        // The resources of capacity 1, 3, ..., 2 m - 1: the number of them
+        // whose capacity is exceeded is 'min(floor(n / 2), m)'.
+        bool odd_capacities = true;
+        for (Counter pos = 0; pos < (Counter)group_capacities.size(); ++pos)
+            if (group_capacities[pos] != 2.0 * pos + 1.0)
+                odd_capacities = false;
+        if (!odd_capacities)
+            continue;
+        // It is 'floor(n / 2)' if 'n' can't exceed '2 m + 1'.
+        ItemPos maximum_number_of_copies = 0;
+        for (ItemTypeId item_type_id: group.first.second)
+            maximum_number_of_copies += copies[item_type_id];
+        if (maximum_number_of_copies / 2 > (ItemPos)group_capacities.size())
+            continue;
+        ParityPenalty parity_penalty;
+        parity_penalty.penalty = group.first.first;
+        parity_penalty.item_type_ids = group.first.second;
+        parity_penalties.push_back(parity_penalty);
+    }
+    return parity_penalties;
+}
+
 /*
  * The labels are vectors of numbers of copies of the item types, packed into
  * 64-bit words, with one more bit than needed for the number of copies of
  * each item type. The sum of two labels is computed with an addition of the
  * words, and it is feasible iff adding the complement of the numbers of
  * copies doesn't set any of these extra bits.
+ *
+ * They are followed by the parities of the numbers of copies of the groups
+ * of 'ParityPenalty', one bit per group: the parity of the sum of two labels
+ * is the exclusive or of their parities, and its penalty is the sum of the
+ * penalties of the two labels, plus the penalty of each group which is odd in
+ * both of them.
  */
 class Encoder
 {
 
 public:
 
-    Encoder(const std::vector<ItemPos>& copies)
+    Encoder(
+            const std::vector<ItemPos>& copies,
+            const std::vector<ParityPenalty>& parity_penalties):
+        item_parity_groups_(copies.size())
     {
         Counter offset = 64;
         for (ItemPos item_copies: copies) {
@@ -666,20 +758,43 @@ public:
             remainders_.push_back(0);
             masks_.push_back(0);
         }
+        number_of_copy_words_ = remainders_.size();
+        for (Counter group_id = 0;
+                group_id < (Counter)parity_penalties.size();
+                ++group_id) {
+            parity_penalties_.push_back(parity_penalties[group_id].penalty);
+            for (ItemTypeId item_type_id: parity_penalties[group_id].item_type_ids)
+                item_parity_groups_[item_type_id].push_back(group_id);
+        }
+        number_of_parity_words_ = (parity_penalties.size() + 63) / 64;
     }
 
-    Counter number_of_words() const { return remainders_.size(); }
+    Counter number_of_words() const { return number_of_copy_words_ + number_of_parity_words_; }
 
-    /** Add item type 'item_type_id' to a label; return 'false' if infeasible. */
+    /** Return 'true' iff the labels have parities. */
+    bool has_parities() const { return number_of_parity_words_ > 0; }
+
+    /**
+     * Add item type 'item_type_id' to a label, and its penalty to 'penalty';
+     * return 'false' if infeasible.
+     */
     bool add_item(
             uint64_t* label,
-            ItemTypeId item_type_id) const
+            ItemTypeId item_type_id,
+            Profit& penalty) const
     {
         Counter word = words_[item_type_id];
         uint64_t value = label[word] + ((uint64_t)1 << shifts_[item_type_id]);
         if ((value + remainders_[word]) & masks_[word])
             return false;
         label[word] = value;
+        for (Counter group_id: item_parity_groups_[item_type_id]) {
+            uint64_t& parity_word = label[number_of_copy_words_ + group_id / 64];
+            uint64_t bit = (uint64_t)1 << (group_id % 64);
+            if (parity_word & bit)
+                penalty += parity_penalties_[group_id];
+            parity_word ^= bit;
+        }
         return true;
     }
 
@@ -689,13 +804,34 @@ public:
             const uint64_t* label_2,
             uint64_t* out) const
     {
-        for (Counter word = 0; word < number_of_words(); ++word) {
+        for (Counter word = 0; word < number_of_copy_words_; ++word) {
             uint64_t value = label_1[word] + label_2[word];
             if ((value + remainders_[word]) & masks_[word])
                 return false;
             out[word] = value;
         }
+        for (Counter word = number_of_copy_words_; word < number_of_words(); ++word)
+            out[word] = label_1[word] ^ label_2[word];
         return true;
+    }
+
+    /**
+     * Penalty added by the sum of two labels: the penalties of the groups
+     * which are odd in both of them.
+     */
+    Profit sum_penalty(
+            const uint64_t* label_1,
+            const uint64_t* label_2) const
+    {
+        Profit penalty = 0;
+        for (Counter word = number_of_copy_words_; word < number_of_words(); ++word) {
+            uint64_t odd = label_1[word] & label_2[word];
+            Counter group_id = (word - number_of_copy_words_) * 64;
+            for (; odd != 0; odd >>= 1, ++group_id)
+                if (odd & 1)
+                    penalty += parity_penalties_[group_id];
+        }
+        return penalty;
     }
 
     ItemPos get(
@@ -717,6 +853,18 @@ private:
     std::vector<uint64_t> remainders_;
 
     std::vector<uint64_t> masks_;
+
+    /** Number of words of the numbers of copies. */
+    Counter number_of_copy_words_ = 0;
+
+    /** Number of words of the parities. */
+    Counter number_of_parity_words_ = 0;
+
+    /** Penalties of the groups of 'ParityPenalty'. */
+    std::vector<Profit> parity_penalties_;
+
+    /** For each item type, the groups of 'ParityPenalty' it belongs to. */
+    std::vector<std::vector<Counter>> item_parity_groups_;
 
 };
 
@@ -929,8 +1077,18 @@ bool merge(
             Profit profit = profit_1 + label_set_2.profits[pos_2];
             if (profit < threshold)
                 break;
-            if (encoder.add(label_1, label_set_2.label(pos_2), out))
-                function(pos_1, pos_2, profit);
+            if (encoder.add(label_1, label_set_2.label(pos_2), out)) {
+                // The penalty of the sum is at least the sum of the
+                // penalties: the profit is only known to be at least the
+                // threshold once it is subtracted. Since the profit of the
+                // sum is at most the sum of the profits, the labels are
+                // still enumerated by decreasing profit, and the breaks
+                // above remain valid.
+                if (encoder.has_parities())
+                    profit -= encoder.sum_penalty(label_1, label_set_2.label(pos_2));
+                if (profit >= threshold)
+                    function(pos_1, pos_2, profit);
+            }
             ++number_of_pairs;
             if (number_of_pairs >= (1 << 16)) {
                 if (timer.needs_to_end())
@@ -955,11 +1113,12 @@ struct TreeSearchHypergraphData
             const Instance& instance,
             const Hypergraph& hypergraph,
             const std::vector<ItemPos>& copies,
-            const std::vector<Profit>& profits):
+            const std::vector<Profit>& profits,
+            const std::vector<ParityPenalty>& parity_penalties):
         instance(instance),
         hypergraph(hypergraph),
         copies(copies),
-        encoder(copies),
+        encoder(copies, parity_penalties),
         profits(profits),
         reduced_profits(profits)
     {
@@ -1066,14 +1225,20 @@ Profit leaf_profit(
     return profit;
 }
 
+/**
+ * Encode the label of a leaf, and compute its penalty (see 'ParityPenalty');
+ * return 'false' if infeasible.
+ */
 bool encode_leaf(
         const TreeSearchHypergraphData& data,
         const Leaf& leaf,
-        uint64_t* label)
+        uint64_t* label,
+        Profit& penalty)
 {
     std::fill(label, label + data.encoder.number_of_words(), 0);
+    penalty = 0;
     for (Counter pos = 0; pos < leaf.number_of_items; ++pos)
-        if (!data.encoder.add_item(label, leaf.item_type_ids[pos]))
+        if (!data.encoder.add_item(label, leaf.item_type_ids[pos], penalty))
             return false;
     return true;
 }
@@ -1546,9 +1711,10 @@ bool forward_pass(
                     Counter k,
                     const Leaf& leaf)
                 {
-                    if (!encode_leaf(data, leaf, buffer.data()))
+                    Profit penalty = 0;
+                    if (!encode_leaf(data, leaf, buffer.data(), penalty))
                         return;
-                    Profit profit = leaf_profit(data, leaf);
+                    Profit profit = leaf_profit(data, leaf) - penalty;
                     if (profit < state_threshold)
                         return;
                     Pred pred;
@@ -1790,14 +1956,21 @@ bool merge_phase(
                 state_id,
                 [&](Counter k, const Leaf& leaf)
                 {
-                    if (!encode_leaf(data, leaf, leaf_label.data()))
+                    Profit penalty = 0;
+                    if (!encode_leaf(data, leaf, leaf_label.data(), penalty))
                         return;
-                    Profit profit = leaf_profit(data, leaf);
+                    Profit profit = leaf_profit(data, leaf) - penalty;
                     for (Counter pos = 0; pos < backward_set.size(); ++pos) {
                         if (profit + backward_set.profits[pos] < threshold)
                             break;
                         if (!data.encoder.add(leaf_label.data(), backward_set.label(pos), buffer.data()))
                             continue;
+                        if (data.encoder.has_parities()
+                                && profit + backward_set.profits[pos]
+                                - data.encoder.sum_penalty(leaf_label.data(), backward_set.label(pos))
+                                < threshold) {
+                            continue;
+                        }
                         update_best(data, best, buffer.data(), state_id, -1 - k, -1, -1, pos);
                     }
                 });
@@ -2279,11 +2452,17 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
         return output;
     }
 
+    // The penalties of the subset-row cuts are only subtracted with the
+    // 'Knapsack' objective (see 'TreeSearchHypergraphData::use_penalties').
+    std::vector<ParityPenalty> parity_penalties;
+    if (!feasibility && parameters.use_label_penalties)
+        parity_penalties = compute_parity_penalties(instance, copies);
     TreeSearchHypergraphData data(
             instance,
             hypergraph,
             copies,
-            profits);
+            profits,
+            parity_penalties);
     data.work.maximum_number_of_operations = parameters.maximum_number_of_operations;
     data.use_resources = (instance.bin_type(0).number_of_resources() > 0);
     if (!feasibility) {

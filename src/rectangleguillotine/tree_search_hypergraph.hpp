@@ -56,6 +56,15 @@ struct TreeSearchHypergraphParameters: packingsolver::Parameters<Instance, Solut
     bool use_lagrangian_relaxation = true;
 
     /**
+     * Subtract the penalties of the subset-row cuts of the column generation
+     * from the profits of the labels (see 'ParityPenalty'), instead of only
+     * from the profits of the patterns found.
+     *
+     * The result of the search is the same, but fewer labels are kept.
+     */
+    bool use_label_penalties = true;
+
+    /**
      * Start the thresholds at the knapsack goal of the instance (see
      * 'Instance::knapsack_goal') when it is below the bound, instead of at
      * the bound.
