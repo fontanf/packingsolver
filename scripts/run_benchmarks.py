@@ -2,14 +2,22 @@ import os
 import csv
 import argparse
 import sys
+import signal
 import datetime
 
 
 def run_command(command):
     print(command)
     status = os.system(command)
-    if status != 0:
+    # Stop the benchmark if it is interrupted (Ctrl+C); otherwise, a failed
+    # instance (e.g. which exceeds the memory limit) doesn't prevent running
+    # the next ones.
+    if os.WIFSIGNALED(status) and os.WTERMSIG(status) == signal.SIGINT:
         sys.exit(1)
+    if os.WIFEXITED(status) and os.WEXITSTATUS(status) == 128 + signal.SIGINT:
+        sys.exit(1)
+    if status != 0:
+        print("Command failed with status " + str(status) + ".")
     print()
 
 
@@ -60,7 +68,21 @@ if __name__ == "__main__":
             default="benchmark_results")
     parser.add_argument('--name', help='output directory', default=None)
     parser.add_argument('--options', help='options', default="")
+    parser.add_argument(
+            '--memory-limit',
+            type=float,
+            help='memory limit of each command, in GB (0: no limit)',
+            default=16)
     args = parser.parse_args()
+
+    # The limit of the address space of this process is inherited by the
+    # commands it runs: a command which exceeds it fails with
+    # 'std::bad_alloc' instead of being killed by the OOM killer, which may
+    # also kill other processes.
+    if args.memory_limit > 0:
+        import resource
+        memory_limit = int(args.memory_limit * 1024 ** 3)
+        resource.setrlimit(resource.RLIMIT_AS, (memory_limit, memory_limit))
 
     benchmark = args.benchmark
     options = args.options
@@ -320,6 +342,10 @@ if __name__ == "__main__":
                 if not os.path.exists(os.path.dirname(certificate_path)):
                     os.makedirs(os.path.dirname(certificate_path))
 
+                column_generation_messages_path = os.path.join(
+                        output_directory,
+                        row["Path"] + "_column_generation.log")
+
                 command = (
                         rectangleguillotine_main
                         + "  --verbosity-level 1"
@@ -332,7 +358,8 @@ if __name__ == "__main__":
                         + " --first-stage-orientation any"
                         + "  --time-limit 60"
                         + "  --output \"" + json_output_path + "\""
-                        + " --certificate \"" + certificate_path + "\"")
+                        + " --certificate \"" + certificate_path + "\""
+                        + "  --column-generation-messages \"" + column_generation_messages_path + "\"")
                 run_command(command)
 
 
