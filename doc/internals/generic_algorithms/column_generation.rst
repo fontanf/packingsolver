@@ -122,17 +122,17 @@ This scheme is used with several bin types, and with a single bin type for the r
 Subset-row cuts
 ---------------
 
-For the rectangle problem type, subset-row cuts (Jepsen et al., 2008) tighten the linear relaxation. For a subset :math:`S` of item types with an odd number of item types, of which each pattern contains :math:`|S \cap k|`:
+Subset-row cuts (Jepsen et al., 2008) tighten the linear relaxation. They are generic: they only rely on the rows of the model, so they are used by every problem type (for onedimensional, only when the instance has extra constraints, since the dynamic programming pricing algorithm doesn't support them). For a subset :math:`S` of item types, summing the rows of its item types with multiplier :math:`1/2` and rounding down gives:
 
 .. math::
 
-   \sum_i \sum_k \left\lfloor \frac{|S \cap k|}{2} \right\rfloor y_i^k \le \left\lfloor \frac{|S|}{2} \right\rfloor
+   \sum_i \sum_k \left\lfloor \frac{1}{2} \sum_{j \in S} x_{j,i}^k \right\rfloor y_i^k \le \left\lfloor \frac{1}{2} \sum_{j \in S} q_j \right\rfloor
 
-For :math:`|S| = 3`, at most one pattern contains two of the three item types. The cut is valid when each item type of :math:`S` has a single copy to pack, so only these item types are considered.
+When the total number of copies :math:`\sum_{j \in S} q_j` is even, the cut is the sum of the rows divided by 2 and is never violated, so only the subsets with an odd total number of copies are considered. With item types of a single copy and :math:`|S| = 3`, at most one pattern contains two of the three item types.
 
-**Separation.** After the column generation converges, the violated cuts are searched in the solution: the subsets of 3 item types built from two item types which appear together in a pattern of the solution and a third one appearing with one of them; then, from each such pair, subsets of 5 and 7 item types, grown greedily by adding the item type which increases the violation the most. The violated cuts are added, and the column generation runs again.
+**Separation.** After the column generation converges, the violated cuts are searched in the solution: the subsets of 1 and 2 item types containing item types with several copies (the item types with an odd number of copies, and the pairs of item types which appear together in a pattern of the solution); the subsets of 3 item types built from two item types which appear together in a pattern of the solution and a third one appearing with one of them; then, from each such pair, subsets of 5 and 7 item types, grown greedily by adding the item type which increases the violation the most. The violated cuts are added, and the column generation runs again.
 
-**Pricing.** A cut only helps if the pricing problem accounts for its dual value :math:`\sigma \le 0`: a pattern containing 2 or 3 of the item types of :math:`S` gets the penalty :math:`-\sigma`. It is modeled with *penalize* resources of the bin: for a cut, resources of capacities 1, 3, 5, …, each consumed 1 by the first copy of each item type of :math:`S` and with the penalty :math:`-\sigma`: a pattern with :math:`2t` or :math:`2t + 1` item types of :math:`S` exceeds :math:`t` capacities. The tree searches of rectangle handle these resources.
+**Pricing.** A cut only helps if the pricing problem accounts for its dual value :math:`\sigma \le 0`: a pattern containing :math:`n` copies of the item types of :math:`S` gets the penalty :math:`-\sigma \lfloor n / 2 \rfloor`. It is modeled with *penalize* resources of the bin: for a cut, resources of capacities 1, 3, 5, …, each consumed 1 by each copy of an item type of :math:`S` and with the penalty :math:`-\sigma`: a pattern with :math:`2t` or :math:`2t + 1` copies of the item types of :math:`S` exceeds :math:`t` capacities. The pricing algorithms of each problem type handle these resources.
 
 Automatic selection
 -------------------
