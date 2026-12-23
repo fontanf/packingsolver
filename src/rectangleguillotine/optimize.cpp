@@ -491,6 +491,10 @@ void optimize_column_generation_strips(
         = parameters.linear_programming_solver_name;
     cg_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     cg_parameters.optimization_mode = parameters.optimization_mode;
+    cg_parameters.automatic_stop_factor
+        = parameters.not_anytime_column_generation_strips_automatic_stop_factor;
+    cg_parameters.automatic_stop_minimum_number_of_nodes
+        = parameters.not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes;
     cg_parameters.new_solution_callback = [&instance, &algorithm_formatter](
             const rectangleguillotine::Output& ps_output)
     {
@@ -555,6 +559,44 @@ bool tree_search_maximal_spaces_supported(
         && instance.parameters().maximum_distance_2_cuts == -1
         && instance.parameters().maximum_number_1_cuts == -1
         && instance.parameters().maximum_number_2_cuts == -1;
+}
+
+/**
+ * Return true iff the automatic algorithm selection may select the column
+ * generation strips for 'instance'.
+ */
+bool column_generation_strips_supported(
+        const Instance& instance)
+{
+    return (instance.objective() == Objective::Knapsack
+            || instance.objective() == Objective::OpenDimensionX
+            || instance.objective() == Objective::OpenDimensionY)
+        && (instance.parameters().number_of_stages <= 2
+            || instance.parameters().number_of_stages == 3 && instance.parameters().cut_type == CutType::Homogenous)
+        && instance.number_of_defects() == 0
+        && instance.number_of_non_empty_stacks() == instance.number_of_item_types()
+        && instance.parameters().minimum_waste_length == 0
+        && instance.parameters().maximum_number_1_cuts == -1
+        && instance.parameters().maximum_number_2_cuts == -1
+        // 'column_generation_strips''s pricing solver
+        // (ColumnGenerationPricingSolver::solve_pricing) falls
+        // back to 'generate_lower_stage_patterns' whenever
+        // rotation is allowed (!all_item_types_oriented())
+        // for these exact (number_of_stages, cut_type)
+        // combinations. That fallback issues a full recursive
+        // 'column_generation_strips' call - its own
+        // from-scratch limited discrepancy search - per
+        // candidate first-level strip width, at every node
+        // where the cheap pattern generators
+        // (generate_1e/1n/1ro/2ho_patterns) found no improving
+        // column, and dominates run time (see issue #522) -
+        // don't default into it.
+        && !(instance.parameters().number_of_stages == 3
+                && instance.parameters().cut_type == CutType::Homogenous
+                && !instance.all_item_types_oriented())
+        && !(instance.parameters().number_of_stages == 2
+                && instance.parameters().cut_type == CutType::Roadef2018
+                && !instance.all_item_types_oriented());
 }
 
 /**
@@ -627,9 +669,16 @@ void optimize_sequential_value_correction(
     // profits can't improve the solution anymore: the queue sizes of the tree
     // searches start at 1, and the efforts of the tree search hypergraph
     // algorithms at their not-anytime values.
+    // The column generation strips algorithm only runs once the queue size
+    // of the tree search reaches
+    // 'sequential_value_correction_column_generation_strips_minimum_queue_size'
+    // (see 'column_generation_strips_automatic_stop_factor' below): before,
+    // the tree search alone finds solutions as good in less time.
     Counter growth_factor = 1;
     NodeId queue_size = 1;
     NodeId queue_size_ms = 1;
+    double column_generation_strips_automatic_stop_factor = 0;
+    Counter column_generation_strips_automatic_stop_minimum_number_of_nodes = 0;
     Counter tree_search_hypergraph_number_of_operations_per_item
         = parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item;
     Counter tree_search_hypergraph_infinite_copies_maximum_array_size
@@ -637,12 +686,18 @@ void optimize_sequential_value_correction(
     if (!anytime) {
         queue_size = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size;
         queue_size_ms = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size;
+        column_generation_strips_automatic_stop_factor
+            = parameters.not_anytime_column_generation_strips_automatic_stop_factor;
+        column_generation_strips_automatic_stop_minimum_number_of_nodes
+            = parameters.not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes;
     }
 
     SequentialValueCorrectionFunction<Instance, rectangleguillotine::Output> kp_solve
         = [&algorithm_formatter, &parameters,
         &queue_size,
         &queue_size_ms,
+        &column_generation_strips_automatic_stop_factor,
+        &column_generation_strips_automatic_stop_minimum_number_of_nodes,
         &tree_search_hypergraph_number_of_operations_per_item,
         &tree_search_hypergraph_infinite_copies_maximum_array_size](const Instance& kp_instance)
         {
@@ -656,6 +711,10 @@ void optimize_sequential_value_correction(
                 OptimizationMode::NotAnytimeDeterministic;
             kp_parameters.not_anytime_tree_search_queue_size = queue_size;
             kp_parameters.not_anytime_tree_search_maximal_spaces_queue_size = queue_size_ms;
+            kp_parameters.not_anytime_column_generation_strips_automatic_stop_factor
+                = column_generation_strips_automatic_stop_factor;
+            kp_parameters.not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes
+                = column_generation_strips_automatic_stop_minimum_number_of_nodes;
             kp_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
             kp_parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
                 = tree_search_hypergraph_number_of_operations_per_item;
@@ -684,6 +743,7 @@ void optimize_sequential_value_correction(
             &growth_factor,
             &queue_size,
             &queue_size_ms,
+            &column_generation_strips_automatic_stop_factor,
             &tree_search_hypergraph_number_of_operations_per_item,
             &tree_search_hypergraph_infinite_copies_maximum_array_size]()
             {
@@ -692,6 +752,14 @@ void optimize_sequential_value_correction(
                         (Counter)(growth_factor * 2));
                 queue_size = growth_factor;
                 queue_size_ms = growth_factor;
+                // The automatic stop factor starts at 1, without minimum
+                // number of nodes (the limited discrepancy search stops after
+                // its first dive), and then grows as the queue size.
+                if (queue_size >= parameters.sequential_value_correction_column_generation_strips_minimum_queue_size) {
+                    column_generation_strips_automatic_stop_factor
+                        = (double)queue_size
+                        / parameters.sequential_value_correction_column_generation_strips_minimum_queue_size;
+                }
                 // A negative value means no maximum.
                 if (parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item >= 0) {
                     tree_search_hypergraph_number_of_operations_per_item
@@ -871,6 +939,12 @@ void optimize_column_generation(
                     && !parameters.column_generation_subproblem_use_tree_search_hypergraph) {
                 kp_parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item = 0;
             }
+            // The automatic algorithm selection doesn't select the
+            // 'column_generation_strips' algorithm: it is much slower than
+            // the tree search, which usually finds the same columns. It only
+            // runs in the 'PricingType::Intensified' calls (see
+            // 'column_generation_intensified_subproblem_use_column_generation_strips').
+            kp_parameters.not_anytime_column_generation_strips_automatic_stop_factor = 0;
             kp_parameters.tree_search_hypergraph_maximum_number_of_states
                 = parameters.tree_search_hypergraph_maximum_number_of_states;
             // 'PricingType::Dual' calls are rare and exist to prove a bound:
@@ -947,6 +1021,22 @@ void optimize_column_generation(
                 kp_parameters.use_tree_search_maximal_spaces = true;
                 kp_parameters.not_anytime_tree_search_maximal_spaces_queue_size
                     = parameters.column_generation_intensified_subproblem_tree_search_maximal_spaces_queue_size;
+            }
+            // On the instances that the tree search maximal spaces doesn't
+            // support (e.g. with a limited number of stages), the column
+            // generation strips runs instead in the
+            // 'PricingType::Intensified' calls, with the tree search, which
+            // otherwise would only repeat the last 'PricingType::Primal'
+            // call.
+            if (pricing_type == PricingType::Intensified
+                    && !intensified_infinite_copies
+                    && parameters.column_generation_intensified_subproblem_use_column_generation_strips
+                    && !tree_search_maximal_spaces_supported(kp_instance)
+                    && column_generation_strips_supported(kp_instance)) {
+                kp_parameters.use_column_generation_strips = true;
+                kp_parameters.use_tree_search = true;
+                kp_parameters.not_anytime_column_generation_strips_automatic_stop_factor
+                    = parameters.not_anytime_column_generation_strips_automatic_stop_factor;
             }
             // The tree search hypergraph also runs in the
             // 'PricingType::Intensified' calls, with more operations than in
@@ -1249,37 +1339,21 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                     //&& mean_number_of_items_in_bins > parameters.many_items_in_bins_threshold_2
                     && tree_search_maximal_spaces_supported(instance)) {
                 use_tree_search_maximal_spaces = true;
-            } else if ((instance.objective() == Objective::Knapsack
-                        || instance.objective() == Objective::OpenDimensionX
-                        || instance.objective() == Objective::OpenDimensionY)
-                    && (instance.parameters().number_of_stages <= 2
-                        || instance.parameters().number_of_stages == 3 && instance.parameters().cut_type == CutType::Homogenous)
-                    && instance.number_of_defects() == 0
-                    && instance.number_of_non_empty_stacks() == instance.number_of_item_types()
-                    && instance.parameters().minimum_waste_length == 0
-                    && instance.parameters().maximum_number_1_cuts == -1
-                    && instance.parameters().maximum_number_2_cuts == -1
-                    // 'column_generation_strips''s pricing solver
-                    // (ColumnGenerationPricingSolver::solve_pricing) falls
-                    // back to 'generate_lower_stage_patterns' whenever
-                    // rotation is allowed (!all_item_types_oriented())
-                    // for these exact (number_of_stages, cut_type)
-                    // combinations. That fallback issues a full recursive
-                    // 'column_generation_strips' call - its own
-                    // from-scratch limited discrepancy search - per
-                    // candidate first-level strip width, at every node
-                    // where the cheap pattern generators
-                    // (generate_1e/1n/1ro/2ho_patterns) found no improving
-                    // column, and dominates run time (see issue #522) -
-                    // don't default into it.
-                    && !(instance.parameters().number_of_stages == 3
-                            && instance.parameters().cut_type == CutType::Homogenous
-                            && !instance.all_item_types_oriented())
-                    && !(instance.parameters().number_of_stages == 2
-                            && instance.parameters().cut_type == CutType::Roadef2018
-                            && !instance.all_item_types_oriented())
+            } else if (column_generation_strips_supported(instance)
+                    // See 'not_anytime_column_generation_strips_automatic_stop_factor'.
+                    && (parameters.optimization_mode == OptimizationMode::Anytime
+                        || parameters.optimization_mode == OptimizationMode::Exact
+                        || parameters.not_anytime_column_generation_strips_automatic_stop_factor > 0)
                     ) {
                 use_column_generation_strips = true;
+                // In the not-anytime modes (e.g. the subproblems of the
+                // sequential value correction and of the column generation
+                // algorithms), the tree search also runs: it is much faster,
+                // and often finds the same solution.
+                if (parameters.optimization_mode != OptimizationMode::Anytime
+                        && parameters.optimization_mode != OptimizationMode::Exact) {
+                    use_tree_search = true;
+                }
             } else {
                 use_tree_search = true;
             }

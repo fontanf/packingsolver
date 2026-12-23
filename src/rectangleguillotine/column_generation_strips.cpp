@@ -1765,6 +1765,8 @@ void ColumnGenerationPricingSolver::generate_lower_stage_patterns(
         ColumnGenerationStripsParameters sub_params;
         sub_params.verbosity_level = 0;
         sub_params.optimization_mode = OptimizationMode::NotAnytimeSequential;
+        sub_params.automatic_stop_factor = parameters_.automatic_stop_factor;
+        sub_params.automatic_stop_minimum_number_of_nodes = parameters_.automatic_stop_minimum_number_of_nodes;
         sub_params.linear_programming_solver_name = parameters_.linear_programming_solver_name;
         sub_params.timer = parameters_.timer;
         sub_params.timer.add_end_boolean(&algorithm_formatter_.end_boolean());
@@ -2201,8 +2203,8 @@ void column_generation_strips_vertical(
     cgslds_parameters.column_generation_parameters.solver_name = parameters.linear_programming_solver_name;
     if (parameters.optimization_mode != OptimizationMode::Anytime
             && parameters.optimization_mode != OptimizationMode::Exact) {
-        cgslds_parameters.automatic_stop_factor = 4;
-        cgslds_parameters.automatic_stop_minimum_number_of_nodes = 128;
+        cgslds_parameters.automatic_stop_factor = parameters.automatic_stop_factor;
+        cgslds_parameters.automatic_stop_minimum_number_of_nodes = parameters.automatic_stop_minimum_number_of_nodes;
     }
     cgslds_parameters.new_solution_callback = [&instance, &algorithm_formatter](
             const columngenerationsolver::Output& cgs_output)
@@ -2335,6 +2337,8 @@ void column_generation_strips_horizontal(
     ColumnGenerationStripsParameters flipped_parameters;
     flipped_parameters.verbosity_level = parameters.verbosity_level;
     flipped_parameters.optimization_mode = parameters.optimization_mode;
+    flipped_parameters.automatic_stop_factor = parameters.automatic_stop_factor;
+    flipped_parameters.automatic_stop_minimum_number_of_nodes = parameters.automatic_stop_minimum_number_of_nodes;
     flipped_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
     flipped_parameters.timer = parameters.timer;
     flipped_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
