@@ -95,6 +95,21 @@ bool has_extra_constraints(const Instance& instance)
 }
 
 /**
+ * Return true iff the profits of all the item types of the instance are
+ * positive.
+ */
+bool has_only_positive_profits(const Instance& instance)
+{
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        if (!strictly_greater(instance.item_type(item_type_id).profit, 0.0))
+            return false;
+    }
+    return true;
+}
+
+/**
  * Return true iff the MILP assignment models all the constraints of the
  * instance: it doesn't model the nesting lengths, the maximum stackabilities
  * and the maximum weights after.
@@ -645,6 +660,26 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         optimize_knapsack_with_leftovers(instance, parameters, algorithm_formatter);
         algorithm_formatter.end();
         return output;
+    }
+
+    // Classical knapsack problem, with a single bin, positive profits and
+    // without constraints other than the lengths (e.g. the subproblems of the
+    // column generation strips algorithm of rectangleguillotine): the
+    // dynamic programming algorithm usually solves it and proves its
+    // optimality alone, the reduction and the bounds would only add their
+    // cost. They only run if it doesn't.
+    if (instance.number_of_bins() == 1
+            && instance.objective() == Objective::Knapsack
+            && !has_extra_constraints(instance)
+            && has_only_positive_profits(instance)) {
+        optimize_dynamic_programming(
+                instance,
+                parameters,
+                algorithm_formatter);
+        if (algorithm_formatter.end_boolean()) {
+            algorithm_formatter.end();
+            return output;
+        }
     }
 
     // Over-production allowed ('copies_min' < 'copies', see
