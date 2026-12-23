@@ -71,10 +71,9 @@ using StateId = int64_t;
 
 /**
  * The numbers of copies of the item types, at most the number of copies which
- * fit in the bin; 0 for the item types of non-positive profit with the
- * 'Knapsack' objective.
+ * fit in the bin.
  */
-std::vector<ItemPos> compute_copies(const Instance& instance)
+std::vector<ItemPos> compute_fitting_copies(const Instance& instance)
 {
     const BinType& bin_type = instance.bin_type(0);
     Length usable_width = bin_type.rect.w - bin_type.left_trim - bin_type.right_trim;
@@ -91,6 +90,22 @@ std::vector<ItemPos> compute_copies(const Instance& instance)
                     && item_type.rect.w <= usable_height);
         ItemPos maximum_copies = (fits)? usable_area / item_type.area(): 0;
         copies[item_type_id] = std::min(item_type.copies, maximum_copies);
+    }
+    return copies;
+}
+
+/**
+ * The numbers of copies of the item types, at most the number of copies which
+ * fit in the bin; 0 for the item types of non-positive profit with the
+ * 'Knapsack' objective.
+ */
+std::vector<ItemPos> compute_copies(const Instance& instance)
+{
+    std::vector<ItemPos> copies = compute_fitting_copies(instance);
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        const ItemType& item_type = instance.item_type(item_type_id);
         if (instance.objective() == Objective::Knapsack && item_type.profit <= 0)
             copies[item_type_id] = 0;
     }
@@ -2389,6 +2404,15 @@ Counter packingsolver::rectangleguillotine::tree_search_hypergraph_number_of_sta
     std::vector<ItemPos> copies = compute_copies(instance);
     Hypergraph hypergraph(instance, copies);
     return hypergraph.number_of_states();
+}
+
+Counter packingsolver::rectangleguillotine::tree_search_hypergraph_number_of_items(
+        const Instance& instance)
+{
+    Counter number_of_items = 0;
+    for (ItemPos copies: compute_fitting_copies(instance))
+        number_of_items += copies;
+    return number_of_items;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
