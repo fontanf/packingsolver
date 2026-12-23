@@ -669,11 +669,15 @@ void optimize_sequential_value_correction(
     // profits can't improve the solution anymore: the queue sizes of the tree
     // searches start at 1, and the efforts of the tree search hypergraph
     // algorithms at their not-anytime values.
-    // The column generation strips algorithm only runs once the queue size
-    // of the tree search reaches
+    // The column generation strips and the tree search hypergraph algorithms
+    // only run once the queue size of the tree search reaches
     // 'sequential_value_correction_column_generation_strips_minimum_queue_size'
-    // (see 'column_generation_strips_automatic_stop_factor' below): before,
-    // the tree search alone finds solutions as good in less time.
+    // and
+    // 'sequential_value_correction_tree_search_hypergraph_minimum_queue_size'
+    // (see 'set_anytime_efforts' below): before, a single run takes much
+    // longer than the tree search, which finds solutions as good. The tree
+    // search hypergraph also prunes less, without a good solution of the
+    // other algorithms to start from.
     Counter growth_factor = 1;
     NodeId queue_size = 1;
     NodeId queue_size_ms = 1;
@@ -683,7 +687,43 @@ void optimize_sequential_value_correction(
         = parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item;
     Counter tree_search_hypergraph_infinite_copies_maximum_array_size
         = parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size;
-    if (!anytime) {
+    auto set_anytime_efforts = [&parameters,
+         &growth_factor,
+         &queue_size,
+         &queue_size_ms,
+         &column_generation_strips_automatic_stop_factor,
+         &tree_search_hypergraph_number_of_operations_per_item,
+         &tree_search_hypergraph_infinite_copies_maximum_array_size]()
+    {
+        queue_size = growth_factor;
+        queue_size_ms = growth_factor;
+        // The automatic stop factor starts at 1, without minimum number of
+        // nodes (the limited discrepancy search stops after its first dive),
+        // and then grows as the queue size.
+        column_generation_strips_automatic_stop_factor = 0;
+        if (queue_size >= parameters.sequential_value_correction_column_generation_strips_minimum_queue_size) {
+            column_generation_strips_automatic_stop_factor
+                = (double)queue_size
+                / parameters.sequential_value_correction_column_generation_strips_minimum_queue_size;
+        }
+        // A negative value means no maximum.
+        if (parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item >= 0) {
+            tree_search_hypergraph_number_of_operations_per_item = 0;
+            if (queue_size >= parameters.sequential_value_correction_tree_search_hypergraph_minimum_queue_size) {
+                tree_search_hypergraph_number_of_operations_per_item
+                    = parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
+                    * growth_factor;
+            }
+        }
+        if (parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size >= 0) {
+            tree_search_hypergraph_infinite_copies_maximum_array_size
+                = parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size
+                * growth_factor;
+        }
+    };
+    if (anytime) {
+        set_anytime_efforts();
+    } else {
         queue_size = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_queue_size;
         queue_size_ms = parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size;
         column_generation_strips_automatic_stop_factor
@@ -739,38 +779,13 @@ void optimize_sequential_value_correction(
         = parameters.sequential_value_correction_maximum_number_of_iterations_without_improvement;
     if (anytime) {
         svc_parameters.increase_subproblem_effort = [
-            &parameters,
             &growth_factor,
-            &queue_size,
-            &queue_size_ms,
-            &column_generation_strips_automatic_stop_factor,
-            &tree_search_hypergraph_number_of_operations_per_item,
-            &tree_search_hypergraph_infinite_copies_maximum_array_size]()
+            &set_anytime_efforts]()
             {
                 growth_factor = std::max(
                         growth_factor + 1,
                         (Counter)(growth_factor * 2));
-                queue_size = growth_factor;
-                queue_size_ms = growth_factor;
-                // The automatic stop factor starts at 1, without minimum
-                // number of nodes (the limited discrepancy search stops after
-                // its first dive), and then grows as the queue size.
-                if (queue_size >= parameters.sequential_value_correction_column_generation_strips_minimum_queue_size) {
-                    column_generation_strips_automatic_stop_factor
-                        = (double)queue_size
-                        / parameters.sequential_value_correction_column_generation_strips_minimum_queue_size;
-                }
-                // A negative value means no maximum.
-                if (parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item >= 0) {
-                    tree_search_hypergraph_number_of_operations_per_item
-                        = parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
-                        * growth_factor;
-                }
-                if (parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size >= 0) {
-                    tree_search_hypergraph_infinite_copies_maximum_array_size
-                        = parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size
-                        * growth_factor;
-                }
+                set_anytime_efforts();
                 return true;
             };
     } else {
