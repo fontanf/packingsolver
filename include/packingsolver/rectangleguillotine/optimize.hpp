@@ -569,7 +569,9 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      * Maximum number of elementary operations of the 'tree_search_hypergraph'
      * algorithm (see
      * 'TreeSearchHypergraphParameters::maximum_number_of_operations'), per
-     * item of the instance (if negative: no maximum).
+     * item of the instance, counting for each item type at most the number
+     * of copies which fit in the bin (see
+     * 'tree_search_hypergraph_number_of_items') (if negative: no maximum).
      *
      * As for the queue sizes of the other tree search algorithms, the work
      * is proportional to the number of items.

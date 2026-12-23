@@ -104,6 +104,18 @@ bool tree_search_hypergraph_supported(const Instance& instance);
 Counter tree_search_hypergraph_number_of_states(const Instance& instance);
 
 /**
+ * Get the number of items of an instance supported by the tree search
+ * hypergraph algorithm, counting for each item type at most the number of
+ * copies which fit in the bin.
+ *
+ * The work of the algorithm is proportional to this number rather than to the
+ * number of items of the instance: with many copies per item type (e.g. the
+ * pricing subproblems of cutting stock problems), only a few of them fit in
+ * the bin.
+ */
+Counter tree_search_hypergraph_number_of_items(const Instance& instance);
+
+/**
  * Tree search hypergraph algorithm for the guillotine 2-dimensional knapsack
  * problem with a single bin.
  *

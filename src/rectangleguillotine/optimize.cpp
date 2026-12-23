@@ -415,7 +415,7 @@ void optimize_tree_search_hypergraph(
             && parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item >= 0) {
         tsh_parameters.maximum_number_of_operations
             = parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
-            * instance.number_of_items();
+            * tree_search_hypergraph_number_of_items(instance);
     }
     tsh_parameters.best_known_profit = [&algorithm_formatter]()
     {
