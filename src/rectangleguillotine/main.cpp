@@ -152,6 +152,7 @@ int main(int argc, char *argv[])
             ("column-generation-subproblem-tree-search-maximal-spaces-queue-size,", po::value<NodeId>(), "set column generation subproblem maximal spaces queue size")
             ("column-generation-intensified-subproblem-tree-search-maximal-spaces-queue-size,", po::value<NodeId>(), "set column generation intensified subproblem maximal spaces queue size")
             ("column-generation-intensified-subproblem-use-milp-three-spaces,", po::value<bool>(), "use the MILP three spaces algorithm in the column generation intensified subproblems")
+            ("column-generation-intensified-subproblem-use-column-generation-strips,", po::value<bool>(), "use the column generation strips algorithm in the column generation intensified subproblems")
             ("column-generation-intensified-subproblem-tree-search-hypergraph-number-of-operations-per-item,", po::value<Counter>(), "set column generation intensified subproblem tree search hypergraph number of operations per item")
             ("column-generation-intensified-subproblem-tree-search-hypergraph-infinite-copies-maximum-array-size,", po::value<Counter>(), "set column generation intensified subproblem tree search hypergraph infinite copies maximum array size")
             ("column-generation-subproblem-use-tree-search-hypergraph,", po::value<bool>(), "use the tree search hypergraph algorithm in the column generation subproblems")
@@ -162,6 +163,9 @@ int main(int argc, char *argv[])
             ("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size,", po::value<Counter>(), "")
             ("not-anytime-sequential-value-correction-number-of-iterations,", po::value<Counter>(), "")
+            ("not-anytime-column-generation-strips-automatic-stop-factor,", po::value<double>(), "")
+            ("sequential-value-correction-column-generation-strips-minimum-queue-size,", po::value<NodeId>(), "")
+            ("not-anytime-column-generation-strips-automatic-stop-minimum-number-of-nodes,", po::value<Counter>(), "")
             ("not-anytime-tree-search-hypergraph-infinite-copies-maximum-array-size,", po::value<Counter>(), "")
             ("not-anytime-dichotomic-search-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-tree-search-hypergraph-number-of-operations-per-item,", po::value<Counter>(), "")
@@ -383,6 +387,8 @@ int main(int argc, char *argv[])
             parameters.column_generation_intensified_subproblem_tree_search_maximal_spaces_queue_size = vm["column-generation-intensified-subproblem-tree-search-maximal-spaces-queue-size"].as<NodeId>();
         if (vm.count("column-generation-intensified-subproblem-use-milp-three-spaces"))
             parameters.column_generation_intensified_subproblem_use_milp_three_spaces = vm["column-generation-intensified-subproblem-use-milp-three-spaces"].as<bool>();
+        if (vm.count("column-generation-intensified-subproblem-use-column-generation-strips"))
+            parameters.column_generation_intensified_subproblem_use_column_generation_strips = vm["column-generation-intensified-subproblem-use-column-generation-strips"].as<bool>();
         if (vm.count("column-generation-intensified-subproblem-tree-search-hypergraph-number-of-operations-per-item"))
             parameters.column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item = vm["column-generation-intensified-subproblem-tree-search-hypergraph-number-of-operations-per-item"].as<Counter>();
         if (vm.count("column-generation-intensified-subproblem-tree-search-hypergraph-infinite-copies-maximum-array-size"))
@@ -395,6 +401,12 @@ int main(int argc, char *argv[])
             parameters.column_generation_subproblem_tree_search_hypergraph_number_of_operations_per_item = vm["column-generation-subproblem-tree-search-hypergraph-number-of-operations-per-item"].as<Counter>();
         if (vm.count("not-anytime-tree-search-queue-size"))
             parameters.not_anytime_tree_search_queue_size = vm["not-anytime-tree-search-queue-size"].as<Counter>();
+        if (vm.count("sequential-value-correction-column-generation-strips-minimum-queue-size"))
+            parameters.sequential_value_correction_column_generation_strips_minimum_queue_size = vm["sequential-value-correction-column-generation-strips-minimum-queue-size"].as<NodeId>();
+        if (vm.count("not-anytime-column-generation-strips-automatic-stop-factor"))
+            parameters.not_anytime_column_generation_strips_automatic_stop_factor = vm["not-anytime-column-generation-strips-automatic-stop-factor"].as<double>();
+        if (vm.count("not-anytime-column-generation-strips-automatic-stop-minimum-number-of-nodes"))
+            parameters.not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes = vm["not-anytime-column-generation-strips-automatic-stop-minimum-number-of-nodes"].as<Counter>();
         if (vm.count("not-anytime-tree-search-maximal-spaces-queue-size"))
             parameters.not_anytime_tree_search_maximal_spaces_queue_size = vm["not-anytime-tree-search-maximal-spaces-queue-size"].as<Counter>();
         if (vm.count("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size"))

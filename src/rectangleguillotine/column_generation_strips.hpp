@@ -75,6 +75,19 @@ struct ColumnGenerationStripsParameters: packingsolver::Parameters<Instance, Sol
 {
     OptimizationMode optimization_mode = OptimizationMode::Anytime;
 
+    /**
+     * In the not-anytime modes, the limited discrepancy search stops once it
+     * has explored at least 'automatic_stop_minimum_number_of_nodes' nodes
+     * and more than 'automatic_stop_factor' times the maximum depth reached
+     * (see 'columngenerationsolver::LimitedDiscrepancySearchParameters::
+     * automatic_stop_factor'). With a factor of 1 and no minimum number of
+     * nodes, it stops after its first dive.
+     */
+    double automatic_stop_factor = 4;
+
+    /** See 'automatic_stop_factor'. */
+    Counter automatic_stop_minimum_number_of_nodes = 128;
+
     /** Linear programming solver. */
     columngenerationsolver::SolverName linear_programming_solver_name
         = columngenerationsolver::SolverName::CLP;
