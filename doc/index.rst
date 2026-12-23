@@ -16,6 +16,7 @@ PackingSolver's documentation
    boxstacks
    irregular
    benchmarks
+   datasets
    internals/overview
 
 

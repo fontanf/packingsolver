@@ -1,9 +1,9 @@
-.. _benchmarks_rectangleguillotine_bin_packing_ur_cui2004:
+.. _benchmarks_rectangleguillotine_cutting_stock_ur_cui2004:
 
-Bin packing with many copies, unlimited stages, rotated items
-=============================================================
+Cutting stock, unlimited stages, rotated items
+==============================================
 
-This page reports the results of the :ref:`rectangle-guillotine <rectangleguillotine>` solver on the 10 test problems of Cui (2004), also used by Pan (2026). They are two-dimensional guillotine bin packing problems with few item types and many copies per item type (tens of thousands of items), as in cutting stock problems.
+This page reports the results of the :ref:`rectangle-guillotine <rectangleguillotine>` solver on the 10 test problems of Cui (2004), also used by Pan (2026). They are two-dimensional guillotine cutting stock problems: few item types, with many copies per item type (tens of thousands of items in total).
 
 Summary:
 
@@ -23,82 +23,9 @@ Problem
 Instances
 ---------
 
-The 10 instances are the test problems of Table 7 of Cui (2004):
+The benchmark uses the 10 instances of :ref:`Cui (2004) <datasets_rectangle_cui2004>`. With the best known solutions, a sheet holds from 16.6 (instance 2) to 47.9 (instance 7) items on average.
 
-.. list-table::
-   :header-rows: 1
-   :align: center
-
-   * - Instance
-     - Sheet
-     - Item types
-     - Items
-     - Copies per item type
-     - Items per sheet
-   * - 1
-     - 2048 × 1735
-     - 5
-     - 48047
-     - 2075 – 16943
-     - 24.8
-   * - 2
-     - 1511 × 1574
-     - 10
-     - 119652
-     - 3107 – 18656
-     - 16.6
-   * - 3
-     - 2128 × 2486
-     - 9
-     - 90331
-     - 3265 – 15290
-     - 35.8
-   * - 4
-     - 1834 × 1819
-     - 7
-     - 92474
-     - 7857 – 19317
-     - 26.8
-   * - 5
-     - 1683 × 2435
-     - 15
-     - 135775
-     - 2751 – 16866
-     - 31.2
-   * - 6
-     - 1660 × 1678
-     - 4
-     - 35089
-     - 2723 – 14884
-     - 17.6
-   * - 7
-     - 2363 × 2358
-     - 16
-     - 143250
-     - 1274 – 19141
-     - 47.9
-   * - 8
-     - 1836 × 2127
-     - 13
-     - 113450
-     - 1686 – 19682
-     - 35.3
-   * - 9
-     - 1819 × 1948
-     - 14
-     - 141734
-     - 2594 – 17660
-     - 21.1
-   * - 10
-     - 2363 × 2474
-     - 15
-     - 124184
-     - 1240 – 17994
-     - 40.6
-
-The items per sheet are the number of items divided by the number of sheets of the best known solution.
-
-The instances are in the :code:`data/rectangle/cui2004` directory, and the best known values in :code:`data/rectangle/data_bin_packing_ur_cui2004.csv`. The best known values are from PackingSolver.
+The best known values are in :code:`data/rectangle/data_bin_packing_ur_cui2004.csv`. They are from PackingSolver.
 
 Solver configuration
 --------------------

@@ -23,48 +23,7 @@ Problem
 Instances
 ---------
 
-The benchmark contains 500 instances, divided into 10 classes. Each class contains 10 instances for each number of items: 20, 40, 60, 80 and 100.
-
-In classes 1 to 6 (Berkey and Wang, 1987), the widths and the heights of the items are drawn uniformly in the same interval:
-
-.. list-table::
-   :header-rows: 1
-   :align: center
-
-   * - Class
-     - Bin
-     - Item widths and heights
-   * - 1
-     - 10 × 10
-     - [1, 10]
-   * - 2
-     - 30 × 30
-     - [1, 10]
-   * - 3
-     - 40 × 40
-     - [1, 35]
-   * - 4
-     - 100 × 100
-     - [1, 35]
-   * - 5
-     - 100 × 100
-     - [1, 100]
-   * - 6
-     - 300 × 300
-     - [1, 100]
-
-In classes 7 to 10 (Martello and Vigo, 1998), the bins are 100 × 100, and the items are of four types:
-
-* type 1: width in [67, 100], height in [1, 50] (wide items);
-* type 2: width in [1, 50], height in [67, 100] (high items);
-* type 3: width in [50, 100], height in [50, 100] (large items);
-* type 4: width in [1, 50], height in [1, 50] (small items).
-
-In class 7 (resp. 8, 9, 10), about 70% of the items are of type 1 (resp. 2, 3, 4), and 10% of each of the other types.
-
-In classes 2, 4 and 6, the bins are large compared to the items: many items fit in a bin, and the instances need few bins. In class 9, most of the items are large, and most of the bins contain a single item.
-
-The instances are in the :code:`data/rectangle/berkey1987` and :code:`data/rectangle/martello1998` directories, and the best known values and bounds in :code:`data/rectangle/data_bin_packing_uo.csv`.
+The benchmark uses the 500 instances of :ref:`Berkey and Wang (1987) and Martello and Vigo (1998) <datasets_rectangle_berkey1987_martello1998>`, divided into 10 classes of 50 instances. The best known values and bounds are in :code:`data/rectangle/data_bin_packing_uo.csv`.
 
 Solver configuration
 --------------------
