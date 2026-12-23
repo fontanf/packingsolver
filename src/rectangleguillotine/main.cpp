@@ -165,6 +165,7 @@ int main(int argc, char *argv[])
             ("not-anytime-sequential-value-correction-number-of-iterations,", po::value<Counter>(), "")
             ("not-anytime-column-generation-strips-automatic-stop-factor,", po::value<double>(), "")
             ("sequential-value-correction-column-generation-strips-minimum-queue-size,", po::value<NodeId>(), "")
+            ("sequential-value-correction-tree-search-hypergraph-minimum-queue-size,", po::value<NodeId>(), "")
             ("not-anytime-column-generation-strips-automatic-stop-minimum-number-of-nodes,", po::value<Counter>(), "")
             ("not-anytime-tree-search-hypergraph-infinite-copies-maximum-array-size,", po::value<Counter>(), "")
             ("not-anytime-dichotomic-search-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
@@ -403,6 +404,8 @@ int main(int argc, char *argv[])
             parameters.not_anytime_tree_search_queue_size = vm["not-anytime-tree-search-queue-size"].as<Counter>();
         if (vm.count("sequential-value-correction-column-generation-strips-minimum-queue-size"))
             parameters.sequential_value_correction_column_generation_strips_minimum_queue_size = vm["sequential-value-correction-column-generation-strips-minimum-queue-size"].as<NodeId>();
+        if (vm.count("sequential-value-correction-tree-search-hypergraph-minimum-queue-size"))
+            parameters.sequential_value_correction_tree_search_hypergraph_minimum_queue_size = vm["sequential-value-correction-tree-search-hypergraph-minimum-queue-size"].as<NodeId>();
         if (vm.count("not-anytime-column-generation-strips-automatic-stop-factor"))
             parameters.not_anytime_column_generation_strips_automatic_stop_factor = vm["not-anytime-column-generation-strips-automatic-stop-factor"].as<double>();
         if (vm.count("not-anytime-column-generation-strips-automatic-stop-minimum-number-of-nodes"))
