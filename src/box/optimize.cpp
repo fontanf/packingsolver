@@ -673,8 +673,8 @@ packingsolver::box::Output packingsolver::box::optimize(
     }
 
     // Select algorithms to run.
-    ItemPos mean_number_of_items_in_bins
-        = largest_bin_space(instance) / mean_item_space(instance);
+    double mean_number_of_items_in_bins
+        = packingsolver::mean_number_of_items_in_bins(instance);
     double mean_number_of_items_in_x_section = 0;
     double mean_number_of_items_in_y_section = 0;
     double mean_number_of_items_in_z_section = 0;

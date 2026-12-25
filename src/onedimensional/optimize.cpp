@@ -812,8 +812,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     }
 
     // Select algorithms to run.
-    ItemPos mean_number_of_items_in_bins
-        = largest_bin_space(instance) / mean_item_space(instance);
+    double mean_number_of_items_in_bins
+        = packingsolver::mean_number_of_items_in_bins(instance);
     bool use_tree_search = parameters.use_tree_search;
     bool use_sequential_value_correction = parameters.use_sequential_value_correction;
     bool use_dichotomic_search = parameters.use_dichotomic_search;

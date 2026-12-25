@@ -36,6 +36,21 @@ double mean_item_space(const Instance& instance)
     return space;
 }
 
+/**
+ * Return the mean number of items in a bin: the space of the largest bin
+ * divided by the mean space of the items.
+ *
+ * It is not rounded down: with large items, e.g. in the pricing subproblems
+ * of the bin packing instances of class 10 of Martello and Vigo (1998), where
+ * it is between 1 and 2, the item types with 2 copies would otherwise have
+ * "high" numbers of copies compared to it.
+ */
+template <typename Instance>
+double mean_number_of_items_in_bins(const Instance& instance)
+{
+    return largest_bin_space(instance) / mean_item_space(instance);
+}
+
 template <typename Instance>
 double mean_item_type_copies(const Instance& instance)
 {
