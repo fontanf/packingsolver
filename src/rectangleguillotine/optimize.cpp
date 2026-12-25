@@ -625,22 +625,15 @@ bool tree_search_hypergraph_infinite_copies_supported(
 /**
  * Return true iff the item types of 'instance' have "high" numbers of copies:
  * more, on average, than 'many_item_type_copies_factor' times the mean number
- * of items in a bin.
- *
- * The mean number of items in a bin is not rounded down: with large items,
- * e.g. in the pricing subproblems of the bin packing instances of class 10
- * of Martello and Vigo (1998), where it is between 1 and 2, the item types
- * with 2 copies would otherwise have "high" numbers of copies.
+ * of items in a bin (see 'mean_number_of_items_in_bins').
  */
 bool many_item_type_copies(
         const Instance& instance,
         const OptimizeParameters& parameters)
 {
-    double mean_number_of_items_in_bins
-        = largest_bin_space(instance) / mean_item_space(instance);
     return mean_item_type_copies(instance)
         > parameters.many_item_type_copies_factor
-        * mean_number_of_items_in_bins;
+        * mean_number_of_items_in_bins(instance);
 }
 
 /**
@@ -1306,8 +1299,8 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         return output;
     }
 
-    ItemPos mean_number_of_items_in_bins
-        = largest_bin_space(instance) / mean_item_space(instance);
+    double mean_number_of_items_in_bins
+        = packingsolver::mean_number_of_items_in_bins(instance);
 
     // Select algorithms to run.
     bool use_tree_search = parameters.use_tree_search;

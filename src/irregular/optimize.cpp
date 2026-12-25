@@ -1286,8 +1286,8 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
     }
 
     // Select algorithms to run.
-    ItemPos mean_number_of_items_in_bins
-        = largest_bin_space(instance) / mean_item_space(instance);
+    double mean_number_of_items_in_bins
+        = packingsolver::mean_number_of_items_in_bins(instance);
     bool use_tree_search = parameters.use_tree_search;
     bool use_tree_search_periodic_packing = parameters.use_tree_search_periodic_packing;
     bool use_tree_search_maximal_spaces = parameters.use_tree_search_maximal_spaces;
