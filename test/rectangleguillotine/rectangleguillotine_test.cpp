@@ -5,6 +5,9 @@
 #include <gtest/gtest.h>
 #include <boost/filesystem.hpp>
 
+#include <fstream>
+#include <sstream>
+
 using namespace packingsolver::rectangleguillotine;
 namespace fs = boost::filesystem;
 
@@ -679,6 +682,70 @@ TEST(RectangleGuillotine, WriteJsonRoundTripGoals)
     EXPECT_EQ(read_instance.objective(), packingsolver::Objective::Knapsack);
     EXPECT_EQ(read_instance.knapsack_goal(), 1.0445144262560912);
     EXPECT_EQ(read_instance.knapsack_cutoff(), 0.98765432101234567);
+}
+
+TEST(RectangleGuillotine, WriteJsonUnlimitedStages)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::Knapsack);
+    instance_builder.set_number_of_stages_unlimited();
+    instance_builder.add_bin_type(100, 100);
+    instance_builder.add_item_type(10, 10);
+    const Instance instance = instance_builder.build();
+
+    fs::path path = fs::temp_directory_path() / fs::unique_path();
+    std::string json_path = path.string() + ".json";
+    instance.write(json_path, packingsolver::InstanceFormat::Json);
+
+    // The upper bound on the number of stages computed by the builder isn't
+    // written.
+    std::ifstream file(json_path);
+    std::stringstream content;
+    content << file.rdbuf();
+    file.close();
+    EXPECT_NE(content.str().find("\"number_of_stages\": \"unlimited\""), std::string::npos);
+
+    InstanceBuilder read_instance_builder;
+    read_instance_builder.read(json_path);
+    const Instance read_instance = read_instance_builder.build();
+
+    fs::remove(json_path);
+
+    EXPECT_TRUE(read_instance.number_of_stages_unlimited());
+    EXPECT_EQ(read_instance.parameters().number_of_stages, instance.parameters().number_of_stages);
+}
+
+TEST(RectangleGuillotine, WriteCsvUnlimitedStages)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::Knapsack);
+    instance_builder.set_number_of_stages_unlimited();
+    instance_builder.add_bin_type(100, 100);
+    instance_builder.add_item_type(10, 10);
+    const Instance instance = instance_builder.build();
+
+    fs::path path = fs::temp_directory_path() / fs::unique_path();
+    instance.write(path.string(), packingsolver::InstanceFormat::Csv);
+
+    // The upper bound on the number of stages computed by the builder isn't
+    // written.
+    std::ifstream file(path.string() + "_parameters.csv");
+    std::stringstream content;
+    content << file.rdbuf();
+    file.close();
+    EXPECT_NE(content.str().find("number_of_stages,unlimited\n"), std::string::npos);
+
+    InstanceBuilder read_instance_builder;
+    read_instance_builder.read_item_types(path.string() + "_items.csv");
+    read_instance_builder.read_bin_types(path.string() + "_bins.csv");
+    read_instance_builder.read_parameters(path.string() + "_parameters.csv");
+    const Instance read_instance = read_instance_builder.build();
+
+    for (const std::string& suffix: {"_items.csv", "_bins.csv", "_defects.csv", "_parameters.csv"})
+        fs::remove(path.string() + suffix);
+
+    EXPECT_TRUE(read_instance.number_of_stages_unlimited());
+    EXPECT_EQ(read_instance.parameters().number_of_stages, instance.parameters().number_of_stages);
 }
 
 TEST(RectangleGuillotine, WriteCsvRoundTripGoals)
