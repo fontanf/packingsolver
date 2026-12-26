@@ -1,0 +1,3119 @@
+{
+    "bin_types": [
+        {
+            "bottom_trim": 0,
+            "bottom_trim_type": "H",
+            "copies": 1,
+            "copies_min": 0,
+            "cost": 10000.0,
+            "height": 100,
+            "left_trim": 0,
+            "left_trim_type": "H",
+            "resources": [
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 10
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 22
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.002876318312562187,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 8
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.08820709491850853,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 9
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 62
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.03163950143815808,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 9
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 62
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.03163950143815808,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.017257909875359023,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.017257909875359023,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 9
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 62
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 73
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 9
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 62
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 73
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 5.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 9
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 62
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 73
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 5e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 9
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 62
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.06999041227229374,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 9
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 62
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.06999041227229374,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 8
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.016299137104501482,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 8
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.016299137104501482,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 5.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 8
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 55
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.016299137104501482,
+                    "tolerance": 5e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 10
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 39
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 56
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 71
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.0009587727708535165,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 10
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 39
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 56
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 71
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.0009587727708535165,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 10
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 16
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.002876318312558579,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 16
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 70
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.0028763183125596337,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 4
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 16
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 39
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 43
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 56
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 72
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 4
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 16
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 39
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 43
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 56
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 72
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 5.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 4
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 16
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 39
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 43
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 56
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 72
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 5e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 70
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 71
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 32
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 57
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 62
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 32
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 57
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 62
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 39
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 56
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 71
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 16
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 71
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 72
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 10
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 16
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 39
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 8
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.025886864813043253,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 8
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.025886864813043253,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 5.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 8
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 26
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 28
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.025886864813043253,
+                    "tolerance": 5e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 0
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 13
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 17
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 30
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 74
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 0
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 13
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 17
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 30
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 74
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 3.0000000000000004e-09
+                },
+                {
+                    "capacity": 5.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 0
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 13
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 17
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 30
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 58
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 74
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": -0.0,
+                    "tolerance": 5e-09
+                },
+                {
+                    "capacity": 1.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 8
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.022051773729623747,
+                    "tolerance": 1e-09
+                },
+                {
+                    "capacity": 3.0,
+                    "consumptions": [
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 8
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 12
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 21
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 53
+                        },
+                        {
+                            "consumption_schedule": [
+                                1.0,
+                                0.0
+                            ],
+                            "item_type_id": 69
+                        }
+                    ],
+                    "penalize": true,
+                    "penalty": 0.022051773729623747,
+                    "tolerance": 3.0000000000000004e-09
+                }
+            ],
+            "right_trim": 0,
+            "right_trim_type": "S",
+            "top_trim": 0,
+            "top_trim_type": "S",
+            "width": 100
+        }
+    ],
+    "cut_thickness": 0,
+    "cut_through_defects": false,
+    "cut_type": "Exact",
+    "cutting_costs": [
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        },
+        {
+            "fixed": 0,
+            "variable": 0
+        }
+    ],
+    "first_stage_orientation": "Any",
+    "item_types": [
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 49,
+            "oriented": true,
+            "profit": 0.6673058485139013,
+            "stack_id": 0,
+            "width": 67
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 33,
+            "oriented": true,
+            "profit": 0.4477468839884934,
+            "stack_id": 1,
+            "width": 95
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 44,
+            "oriented": true,
+            "profit": 0.6001917545541702,
+            "stack_id": 2,
+            "width": 76
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 73,
+            "oriented": true,
+            "profit": 1.0,
+            "stack_id": 3,
+            "width": 90
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 41,
+            "oriented": true,
+            "profit": 0.5589645254074777,
+            "stack_id": 4,
+            "width": 71
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 41,
+            "oriented": true,
+            "profit": 0.5589645254074778,
+            "stack_id": 5,
+            "width": 93
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 36,
+            "oriented": true,
+            "profit": 0.4889741131351857,
+            "stack_id": 7,
+            "width": 94
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 45,
+            "oriented": true,
+            "profit": 0.6126558005752627,
+            "stack_id": 8,
+            "width": 83
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 10,
+            "oriented": true,
+            "profit": 0.12559923298178077,
+            "stack_id": 9,
+            "width": 47
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 66,
+            "oriented": true,
+            "profit": 0.5378715244487068,
+            "stack_id": 10,
+            "width": 50
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 10,
+            "oriented": true,
+            "profit": 0.0009587727708526561,
+            "stack_id": 12,
+            "width": 4
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 41,
+            "oriented": true,
+            "profit": 0.5589645254074777,
+            "stack_id": 13,
+            "width": 76
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 81,
+            "oriented": true,
+            "profit": 0.6078619367210016,
+            "stack_id": 14,
+            "width": 35
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 48,
+            "oriented": true,
+            "profit": 0.652924256951101,
+            "stack_id": 15,
+            "width": 86
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 37,
+            "oriented": true,
+            "profit": 0.5033557046979855,
+            "stack_id": 16,
+            "width": 96
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 33,
+            "oriented": true,
+            "profit": 0.44774688398849327,
+            "stack_id": 17,
+            "width": 98
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 5,
+            "oriented": true,
+            "profit": 0.0028763183125591896,
+            "stack_id": 18,
+            "width": 31
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 46,
+            "oriented": true,
+            "profit": 0.6279961649089161,
+            "stack_id": 19,
+            "width": 77
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 26,
+            "oriented": true,
+            "profit": 0.35091083413230884,
+            "stack_id": 20,
+            "width": 98
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 37,
+            "oriented": true,
+            "profit": 0.5033557046979855,
+            "stack_id": 21,
+            "width": 93
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 49,
+            "oriented": true,
+            "profit": 0.6682646212847548,
+            "stack_id": 22,
+            "width": 93
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 55,
+            "oriented": true,
+            "profit": 0.5618408437200372,
+            "stack_id": 23,
+            "width": 64
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 26,
+            "oriented": true,
+            "profit": 0.002876318312561965,
+            "stack_id": 24,
+            "width": 10
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 3,
+            "oriented": true,
+            "profit": 0.03643336529242469,
+            "stack_id": 25,
+            "width": 96
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 6,
+            "oriented": true,
+            "profit": 0.07670182166826289,
+            "stack_id": 26,
+            "width": 71
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 28,
+            "oriented": true,
+            "profit": 0.3777564717162014,
+            "stack_id": 27,
+            "width": 83
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 92,
+            "oriented": true,
+            "profit": 0.6682646212847548,
+            "stack_id": 28,
+            "width": 36
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 30,
+            "oriented": true,
+            "profit": 0.40651965484180097,
+            "stack_id": 29,
+            "width": 72
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 23,
+            "oriented": true,
+            "profit": 0.19942473633748903,
+            "stack_id": 30,
+            "width": 40
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 11,
+            "oriented": true,
+            "profit": 0.14477468839884722,
+            "stack_id": 31,
+            "width": 98
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 73,
+            "oriented": true,
+            "profit": 0.002876318312560633,
+            "stack_id": 32,
+            "width": 23
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 19,
+            "oriented": true,
+            "profit": 0.2540747842761243,
+            "stack_id": 33,
+            "width": 91
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 3,
+            "oriented": true,
+            "profit": 0.03930968360498177,
+            "stack_id": 34,
+            "width": 88
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 6,
+            "oriented": true,
+            "profit": 0.07670182166826234,
+            "stack_id": 35,
+            "width": 86
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 47,
+            "oriented": true,
+            "profit": 0.6404602109300086,
+            "stack_id": 36,
+            "width": 80
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 20,
+            "oriented": true,
+            "profit": 0.26845637583892423,
+            "stack_id": 37,
+            "width": 84
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 44,
+            "oriented": true,
+            "profit": 0.60019175455417,
+            "stack_id": 38,
+            "width": 92
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 12,
+            "oriented": true,
+            "profit": 0.15532118887823276,
+            "stack_id": 39,
+            "width": 83
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 44,
+            "oriented": true,
+            "profit": 0.6001917545541701,
+            "stack_id": 40,
+            "width": 88
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 47,
+            "oriented": true,
+            "profit": 0.6404602109300086,
+            "stack_id": 42,
+            "width": 68
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 31,
+            "oriented": true,
+            "profit": 0.4209012464046008,
+            "stack_id": 43,
+            "width": 88
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 3,
+            "oriented": true,
+            "profit": 0.03739213806327757,
+            "stack_id": 44,
+            "width": 68
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 7,
+            "oriented": true,
+            "profit": 0.08916586768935508,
+            "stack_id": 45,
+            "width": 93
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 11,
+            "oriented": true,
+            "profit": 0.14477468839884722,
+            "stack_id": 46,
+            "width": 88
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 11,
+            "oriented": true,
+            "profit": 0.14477468839884722,
+            "stack_id": 47,
+            "width": 100
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 23,
+            "oriented": true,
+            "profit": 0.3096836049856164,
+            "stack_id": 48,
+            "width": 92
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 42,
+            "oriented": true,
+            "profit": 0.5714285714285704,
+            "stack_id": 49,
+            "width": 75
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 38,
+            "oriented": true,
+            "profit": 0.5177372962607852,
+            "stack_id": 50,
+            "width": 80
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 2,
+            "oriented": true,
+            "profit": 0.0258868648130387,
+            "stack_id": 51,
+            "width": 86
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 5,
+            "oriented": true,
+            "profit": 0.06423777564717315,
+            "stack_id": 52,
+            "width": 89
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 40,
+            "oriented": true,
+            "profit": 0.5445829338446778,
+            "stack_id": 53,
+            "width": 100
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 25,
+            "oriented": true,
+            "profit": 0.3346116970278019,
+            "stack_id": 54,
+            "width": 81
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 5,
+            "oriented": true,
+            "profit": 0.06423777564717048,
+            "stack_id": 55,
+            "width": 81
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 49,
+            "oriented": true,
+            "profit": 0.3720038350910798,
+            "stack_id": 56,
+            "width": 41
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 49,
+            "oriented": true,
+            "profit": 0.6682646212847548,
+            "stack_id": 57,
+            "width": 98
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 25,
+            "oriented": true,
+            "profit": 0.1879194630872456,
+            "stack_id": 58,
+            "width": 36
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 79,
+            "oriented": true,
+            "profit": 0.0009587727708535165,
+            "stack_id": 59,
+            "width": 25
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 4,
+            "oriented": true,
+            "profit": 0.048897411313516104,
+            "stack_id": 60,
+            "width": 72
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 20,
+            "oriented": true,
+            "profit": 0.003835091083413955,
+            "stack_id": 61,
+            "width": 7
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 47,
+            "oriented": true,
+            "profit": 0.6404602109300084,
+            "stack_id": 63,
+            "width": 94
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 21,
+            "oriented": true,
+            "profit": 0.280920421860017,
+            "stack_id": 64,
+            "width": 93
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 2,
+            "oriented": true,
+            "profit": 0.023010546500477957,
+            "stack_id": 65,
+            "width": 84
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 71,
+            "oriented": true,
+            "profit": 0.5378715244487069,
+            "stack_id": 66,
+            "width": 47
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 35,
+            "oriented": true,
+            "profit": 0.4755512943432394,
+            "stack_id": 67,
+            "width": 77
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 50,
+            "oriented": true,
+            "profit": 0.6807286673058466,
+            "stack_id": 68,
+            "width": 88
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 46,
+            "oriented": true,
+            "profit": 0.6270373921380625,
+            "stack_id": 69,
+            "width": 72
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 43,
+            "oriented": true,
+            "profit": 0.5858101629913701,
+            "stack_id": 70,
+            "width": 97
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 35,
+            "oriented": true,
+            "profit": 0.4755512943432395,
+            "stack_id": 71,
+            "width": 69
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 40,
+            "oriented": true,
+            "profit": 0.5445829338446778,
+            "stack_id": 72,
+            "width": 90
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 51,
+            "oriented": true,
+            "profit": 0.3988494726749726,
+            "stack_id": 73,
+            "width": 53
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 40,
+            "oriented": true,
+            "profit": 0.5445829338446778,
+            "stack_id": 74,
+            "width": 68
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 47,
+            "oriented": true,
+            "profit": 0.6404602109300086,
+            "stack_id": 75,
+            "width": 69
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 42,
+            "oriented": true,
+            "profit": 0.572387344199424,
+            "stack_id": 76,
+            "width": 66
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 19,
+            "oriented": true,
+            "profit": 0.2540747842761244,
+            "stack_id": 77,
+            "width": 72
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 47,
+            "oriented": true,
+            "profit": 0.6404602109300084,
+            "stack_id": 78,
+            "width": 83
+        },
+        {
+            "copies": 1,
+            "copies_min": 0,
+            "height": 20,
+            "oriented": true,
+            "profit": 0.26845637583892423,
+            "stack_id": 79,
+            "width": 77
+        }
+    ],
+    "knapsack_cutoff": 1.3576664940876118,
+    "knapsack_goal": 1.3576664940876118,
+    "maximum_distance_1_cuts": -1,
+    "maximum_distance_2_cuts": -1,
+    "maximum_number_1_cuts": -1,
+    "maximum_number_2_cuts": -1,
+    "minimum_distance_1_cuts": 0,
+    "minimum_distance_2_cuts": 0,
+    "minimum_waste_length": 0,
+    "number_of_stages": 200,
+    "objective": "Knapsack"
+}
