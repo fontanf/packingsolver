@@ -18,8 +18,12 @@ namespace rectangleguillotine
 
 struct Output: packingsolver::Output<Instance, Solution>
 {
-    Output(const Instance& instance):
-        packingsolver::Output<Instance, Solution>(instance) { }
+    Output(
+            const Instance& instance,
+            Counter maximum_size_of_the_solution_pool = 1):
+        packingsolver::Output<Instance, Solution>(
+                instance,
+                maximum_size_of_the_solution_pool) { }
 
     /** Knapsack bound. */
     Profit knapsack_bound = std::numeric_limits<Profit>::infinity();
