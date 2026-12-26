@@ -16,8 +16,11 @@ struct TreeSearchHypergraphInfiniteCopiesOutput: Output
 struct TreeSearchHypergraphInfiniteCopiesParameters: packingsolver::Parameters<Instance, Solution, Output>
 {
     /**
-     * Maximum size of the array of the dynamic program (number of raster
-     * points along x times along y). If the dynamic program with all the
+     * Maximum size of the arrays of the dynamic program (number of raster
+     * points along x times along y with unlimited stages; number of normal
+     * positions along x times along y, times the number of stages and the
+     * number of allowed orientations of the first-stage cuts, with a limited
+     * number of stages). If the dynamic program with all the
      * item types needs a larger array, it only considers the item types of
      * largest profit per unit area whose array fits: with fewer item types,
      * there are much fewer raster points, and the solution is often almost

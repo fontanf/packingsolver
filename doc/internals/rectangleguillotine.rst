@@ -112,7 +112,7 @@ Tree search hypergraph with infinite copies
 
 This algorithm solves the :code:`feasibility` and :code:`knapsack` objectives.
 
-It generates unlimited-staged guillotine patterns.
+It generates guillotine patterns with an unlimited number of stages, or with a limited number of stages and the :code:`non-exact`, :code:`exact` or :code:`homogenous` cut type.
 
 This algorithm generates the guillotine patterns of each sub-rectangle from the patterns of the two parts of its cuts, as the tree search hypergraph algorithm, except that the item type quantities are not taken into account, so it can be solved by dynamic programming. Therefore, it is very fast, and it gives a bound, but the generated solution might be infeasible regarding the available number of item copies.
 
