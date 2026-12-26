@@ -290,6 +290,94 @@ TEST(IrregularSequentialFeasibility, BinPackingWithLeftoversRestrictsLastBin)
     EXPECT_EQ(call.initial_solution_bin_type_ids, std::vector<BinTypeId>({0, 1}));
 }
 
+TEST(IrregularSequentialFeasibility, BinPackingWithLeftoversShrinksAlongTheLeftoverMode)
+{
+    // A single bin and a 10x10 item. The mock solver packs the item in the
+    // corner of the restricted bin on the side of the leftover mode: the next
+    // sub-problem keeps the part of the bin of length 0.99 * 10 on this side,
+    // along the dimension in which the tree search fills a new bin.
+    struct TestCase
+    {
+        LeftoverMode leftover_mode;
+        LengthDbl bin_width;
+        LengthDbl bin_height;
+        /** Sides against which the mock solver packs the item. */
+        bool right;
+        bool top;
+        AxisAlignedBoundingBox expected_aabb;
+    };
+    std::vector<TestCase> test_cases;
+    auto aabb = [](LengthDbl x_min, LengthDbl x_max, LengthDbl y_min, LengthDbl y_max)
+    {
+        AxisAlignedBoundingBox aabb;
+        aabb.x_min = x_min;
+        aabb.x_max = x_max;
+        aabb.y_min = y_min;
+        aabb.y_max = y_max;
+        return aabb;
+    };
+    test_cases.push_back({LeftoverMode::Left, 100, 200, false, false, aabb(0, 9.9, 0, 200)});
+    test_cases.push_back({LeftoverMode::Right, 100, 200, true, false, aabb(90.1, 100, 0, 200)});
+    test_cases.push_back({LeftoverMode::Bottom, 200, 100, false, false, aabb(0, 200, 0, 9.9)});
+    test_cases.push_back({LeftoverMode::Top, 200, 100, false, true, aabb(0, 200, 90.1, 100)});
+    // Corner modes: along x for a bin wider than high, along y otherwise.
+    test_cases.push_back({LeftoverMode::BottomLeft, 200, 100, false, false, aabb(0, 9.9, 0, 100)});
+    test_cases.push_back({LeftoverMode::BottomLeft, 100, 200, false, false, aabb(0, 100, 0, 9.9)});
+    test_cases.push_back({LeftoverMode::BottomRightCut, 200, 100, true, false, aabb(190.1, 200, 0, 100)});
+    test_cases.push_back({LeftoverMode::TopLeftStaircase, 100, 200, false, true, aabb(0, 100, 190.1, 200)});
+    test_cases.push_back({LeftoverMode::TopRight, 200, 100, true, true, aabb(190.1, 200, 0, 100)});
+    test_cases.push_back({LeftoverMode::TopRight, 100, 200, true, true, aabb(0, 100, 190.1, 200)});
+
+    for (const TestCase& test_case: test_cases) {
+        InstanceBuilder instance_builder;
+        instance_builder.set_objective(Objective::BinPackingWithLeftovers);
+        instance_builder.set_leftover_mode(test_case.leftover_mode);
+        BinTypeId bin_type_id = instance_builder.add_bin_type(
+                rectangle_shape(test_case.bin_width, test_case.bin_height));
+        instance_builder.set_bin_type_copies(bin_type_id, 1);
+        ItemTypeId item_type_id = instance_builder.add_item_type(rectangle_item_shape(10, 10));
+        instance_builder.set_item_type_copies(item_type_id, 1);
+        Instance instance = instance_builder.build();
+
+        bool right = test_case.right;
+        bool top = test_case.top;
+
+        std::vector<AxisAlignedBoundingBox> bin_aabbs;
+        SequentialFeasibilitySolver solver = [&bin_aabbs, right, top](
+                const Instance& sub_instance,
+                const Solution*)
+        {
+            const AxisAlignedBoundingBox& bin_aabb = sub_instance.bin_type(0).aabb_orig;
+            bin_aabbs.push_back(bin_aabb);
+            SolutionPool<Instance, Solution> solution_pool(sub_instance, 1);
+            if (bin_aabbs.size() > 2)
+                return solution_pool;
+            // The item in the corner of the side of the leftover mode.
+            SolutionBuilder solution_builder(sub_instance);
+            BinPos bin_pos = solution_builder.add_bin(0, 1);
+            solution_builder.add_item(
+                    bin_pos,
+                    0,
+                    {(right)? bin_aabb.x_max - 10: bin_aabb.x_min,
+                    (top)? bin_aabb.y_max - 10: bin_aabb.y_min},
+                    0,
+                    false);
+            solution_pool.add(solution_builder.build(), "mock");
+            return solution_pool;
+        };
+        SequentialFeasibilityParameters parameters;
+        parameters.verbosity_level = 0;
+        sequential_feasibility(instance, solver, parameters);
+
+        ASSERT_GE(bin_aabbs.size(), 2) << test_case.leftover_mode;
+        const AxisAlignedBoundingBox& bin_aabb = bin_aabbs[1];
+        EXPECT_NEAR(bin_aabb.x_min, test_case.expected_aabb.x_min, 1e-6) << test_case.leftover_mode;
+        EXPECT_NEAR(bin_aabb.x_max, test_case.expected_aabb.x_max, 1e-6) << test_case.leftover_mode;
+        EXPECT_NEAR(bin_aabb.y_min, test_case.expected_aabb.y_min, 1e-6) << test_case.leftover_mode;
+        EXPECT_NEAR(bin_aabb.y_max, test_case.expected_aabb.y_max, 1e-6) << test_case.leftover_mode;
+    }
+}
+
 TEST(IrregularSequentialFeasibility, StopsWhenAFixedItemWouldBeOutOfTheBin)
 {
     // Strip 100x10 with three 10x10 items and a 10x10 fixed item at x = 40.

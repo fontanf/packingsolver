@@ -254,10 +254,38 @@ void InstanceBuilder::crop_bin_type(
                 "y: " + std::to_string(y) + ".");
     }
 
-    BinType& bin_type = instance_.bin_types_[bin_type_id];
+    const BinType& bin_type = instance_.bin_types_[bin_type_id];
     AxisAlignedBoundingBox cropping_aabb = bin_type.aabb_orig;
     cropping_aabb.x_max = (std::min)(cropping_aabb.x_max, cropping_aabb.x_min + x);
     cropping_aabb.y_max = (std::min)(cropping_aabb.y_max, cropping_aabb.y_min + y);
+    crop_bin_type(bin_type_id, cropping_aabb);
+}
+
+void InstanceBuilder::crop_bin_type(
+        BinTypeId bin_type_id,
+        const AxisAlignedBoundingBox& cropping_aabb_input)
+{
+    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'bin_type_id'; "
+                "bin_type_id: " + std::to_string(bin_type_id) + "; "
+                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
+    }
+
+    BinType& bin_type = instance_.bin_types_[bin_type_id];
+    // Crop only inside the bounding box of the bin.
+    AxisAlignedBoundingBox cropping_aabb = cropping_aabb_input;
+    cropping_aabb.x_min = (std::max)(cropping_aabb.x_min, bin_type.aabb_orig.x_min);
+    cropping_aabb.x_max = (std::min)(cropping_aabb.x_max, bin_type.aabb_orig.x_max);
+    cropping_aabb.y_min = (std::max)(cropping_aabb.y_min, bin_type.aabb_orig.y_min);
+    cropping_aabb.y_max = (std::min)(cropping_aabb.y_max, bin_type.aabb_orig.y_max);
+    if (!(cropping_aabb.x_min < cropping_aabb.x_max)
+            || !(cropping_aabb.y_min < cropping_aabb.y_max)) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "the part kept is empty.");
+    }
     const Shape cropping_rectangle = shape::build_rectangle(cropping_aabb);
 
     const shape::MultiShapeWithHoles intersection = shape::compute_intersection(
