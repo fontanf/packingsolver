@@ -2,6 +2,9 @@
 
 #include "irregular/trapezoid_set.hpp"
 
+#include <limits>
+#include <vector>
+
 namespace packingsolver
 {
 namespace irregular
@@ -86,6 +89,11 @@ inline DefectId obstacle_defect_id(
  * obstacle, so the final position is the first position along the supporting
  * part, at or after the initial one, without overlap, whatever the order in
  * which the obstacles are considered.
+ *
+ * Thus, each pass over the obstacles only considers the ones which
+ * intersect the bounding box of the trapezoid set at its position at the
+ * start of the pass: the obstacles it reaches during the pass are considered
+ * by the next one, which a move triggers.
  *
  * The slide fails if the end of the supporting or of the supported part is
  * reached, or if the trapezoid set goes beyond 'x_max'.
@@ -208,6 +216,39 @@ private:
     LengthDbl x_max_;
 
     /**
+     * 'true' iff the bounding box of the trapezoids of the trapezoid set has
+     * been computed.
+     */
+    mutable bool trapezoids_aabb_computed_ = false;
+
+    /**
+     * Bounding box of the trapezoids of the trapezoid set, at position
+     * (0, 0).
+     */
+    mutable AxisAlignedBoundingBox trapezoids_aabb_;
+
+    /** Obstacles considered by the current pass. */
+    mutable std::vector<ElementPos> pass_obstacles_;
+
+    /** Compute the bounding box of the trapezoids of the trapezoid set. */
+    void compute_trapezoids_aabb() const
+    {
+        trapezoids_aabb_.x_min = std::numeric_limits<LengthDbl>::infinity();
+        trapezoids_aabb_.x_max = -std::numeric_limits<LengthDbl>::infinity();
+        trapezoids_aabb_.y_min = std::numeric_limits<LengthDbl>::infinity();
+        trapezoids_aabb_.y_max = -std::numeric_limits<LengthDbl>::infinity();
+        for (const std::vector<GeneralizedTrapezoid>& shape_trapezoids: trapezoid_set_.shapes) {
+            for (const GeneralizedTrapezoid& trapezoid: shape_trapezoids) {
+                trapezoids_aabb_.x_min = (std::min)(trapezoids_aabb_.x_min, trapezoid.x_min());
+                trapezoids_aabb_.x_max = (std::max)(trapezoids_aabb_.x_max, trapezoid.x_max());
+                trapezoids_aabb_.y_min = (std::min)(trapezoids_aabb_.y_min, trapezoid.y_bottom());
+                trapezoids_aabb_.y_max = (std::max)(trapezoids_aabb_.y_max, trapezoid.y_top());
+            }
+        }
+        trapezoids_aabb_computed_ = true;
+    }
+
+    /**
      * Move each trapezoid of the trapezoid set out of each obstacle, once.
      *
      * 'moved' is set to 'true' if the trapezoid set moved.
@@ -220,6 +261,32 @@ private:
             const std::vector<Obstacle>& obstacles,
             bool& moved) const
     {
+        // Obstacles which intersect the bounding box of the trapezoid set.
+        // Two trapezoids intersect only if their interiors do (see
+        // 'GeneralizedTrapezoid::intersect'), so the obstacles which only
+        // touch it are skipped.
+        if (!trapezoids_aabb_computed_)
+            compute_trapezoids_aabb();
+        LengthDbl x_min = trapezoids_aabb_.x_min + position.x;
+        LengthDbl x_max = trapezoids_aabb_.x_max + position.x;
+        LengthDbl y_min = trapezoids_aabb_.y_min + position.y;
+        LengthDbl y_max = trapezoids_aabb_.y_max + position.y;
+        pass_obstacles_.clear();
+        for (ElementPos obstacle_pos = 0;
+                obstacle_pos < (ElementPos)obstacles.size();
+                ++obstacle_pos) {
+            const GeneralizedTrapezoid& trapezoid = obstacle_trapezoid(obstacles[obstacle_pos]);
+            if (trapezoid.x_max() <= x_min
+                    || trapezoid.x_min() >= x_max
+                    || trapezoid.y_top() <= y_min
+                    || trapezoid.y_bottom() >= y_max) {
+                continue;
+            }
+            pass_obstacles_.push_back(obstacle_pos);
+        }
+        if (pass_obstacles_.empty())
+            return true;
+
         for (ItemShapePos item_shape_pos = 0;
                 item_shape_pos < (ItemShapePos)trapezoid_set_.shapes.size();
                 ++item_shape_pos) {
@@ -227,12 +294,22 @@ private:
                 GeneralizedTrapezoid current_trapezoid = item_shape_trapezoid;
                 current_trapezoid.shift_right(position.x);
                 current_trapezoid.shift_top(position.y);
-                for (const Obstacle& obstacle: obstacles) {
+                for (ElementPos obstacle_pos: pass_obstacles_) {
+                    const Obstacle& obstacle = obstacles[obstacle_pos];
                     // The defects that the quality rule of the item shape
                     // allows it to overlap are not obstacles.
                     if (trapezoid_set_.can_overlap(
                                 item_shape_pos,
                                 obstacle_defect_id(obstacle))) {
+                        continue;
+                    }
+                    // Same test as the one of 'slide_trapezoid', without
+                    // calling it.
+                    const GeneralizedTrapezoid& trapezoid = obstacle_trapezoid(obstacle);
+                    if (trapezoid.x_max() <= current_trapezoid.x_min()
+                            || trapezoid.x_min() >= current_trapezoid.x_max()
+                            || trapezoid.y_top() <= current_trapezoid.y_bottom()
+                            || trapezoid.y_bottom() >= current_trapezoid.y_top()) {
                         continue;
                     }
                     bool updated = slide_trapezoid(
