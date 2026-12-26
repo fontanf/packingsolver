@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>MILP three spaces &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="MILP two-staged" href="milp_two_staged.html" />
+    <link rel="prev" title="Tree search hypergraph with infinite copies" href="tree_search_hypergraph_infinite_copies.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="milp_two_staged.html" title="MILP two-staged"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="tree_search_hypergraph_infinite_copies.html" title="Tree search hypergraph with infinite copies"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" accesskey="U"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">MILP three spaces</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="milp-three-spaces">
+<span id="internals-rectangleguillotine-milp-three-spaces"></span><h1>MILP three spaces<a class="headerlink" href="#milp-three-spaces" title="Link to this heading">¶</a></h1>
+<section id="objectives">
+<h2>Objectives<a class="headerlink" href="#objectives" title="Link to this heading">¶</a></h2>
+<p>This algorithm solves the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objective, with a single bin, restricted to the patterns with three spaces. It is not used by the automatic selection: it is enabled with <code class="code docutils literal notranslate"><span class="pre">use_milp_three_spaces</span></code> (<code class="code docutils literal notranslate"><span class="pre">--use-milp-three-spaces</span> <span class="pre">1</span></code>).</p>
+<p>It requires at least three stages, with the <code class="code docutils literal notranslate"><span class="pre">non-exact</span></code> or <code class="code docutils literal notranslate"><span class="pre">exact</span></code> cut type. With three stages and the <code class="code docutils literal notranslate"><span class="pre">exact</span></code> cut type, it is restricted to the patterns without trims (see below). It supports the cut thickness, the rotations of the items, and the penalized resources which count the item types packed in the bin or their packed copies (e.g. the subset-row cuts of the column generation), with non-negative penalties. It doesn’t support the defects, the trims, the stacks, the minimum number of copies of the item types, the minimum waste length, the minimum and maximum distances between cuts, the maximum numbers of cuts, and the other resources.</p>
+</section>
+<section id="patterns">
+<h2>Patterns<a class="headerlink" href="#patterns" title="Link to this heading">¶</a></h2>
+<p>With a horizontal first cut, the first cut divides the bin into a top space, of the width of the bin, and a bottom subplate. A vertical cut divides the subplate into a left space and a right space. In each space, the items are stacked on top of each other, each item being trimmed to the width of the space if it is narrower. With a vertical first cut, the patterns are the same, transposed.</p>
+<p>If the orientation of the first stage of the instance is <code class="code docutils literal notranslate"><span class="pre">horizontal</span></code> or <code class="code docutils literal notranslate"><span class="pre">vertical</span></code>, the model of this orientation is solved. Otherwise, the two models are solved in parallel (sequentially in <code class="code docutils literal notranslate"><span class="pre">not-anytime-sequential</span></code> mode), as in the <a class="reference internal" href="column_generation_strips.html#internals-rectangleguillotine-column-generation-strips"><span class="std std-ref">column generation strips</span></a> algorithm.</p>
+<p>The pattern uses four stages: the subplate and the top space, the spaces of the subplate, the items of the stacks, and the trims. The trims are the extra cut of the <code class="code docutils literal notranslate"><span class="pre">non-exact</span></code> cut type: with this cut type, the pattern uses three stages.</p>
+<p>With three stages and the <code class="code docutils literal notranslate"><span class="pre">exact</span></code> cut type, the items are not trimmed:</p>
+<ul class="simple">
+<li><p>the items of a space of the subplate have the same width, and the cut of the second stage after them leaves the rest of the space as waste;</p></li>
+<li><p>in the top space, the items are placed side by side instead of stacked, separated by the cuts of the second stage, and each item is trimmed to its height by a cut of the third stage.</p></li>
+</ul>
+</section>
+<section id="model">
+<h2>Model<a class="headerlink" href="#model" title="Link to this heading">¶</a></h2>
+<p>The model is written with a horizontal first cut; with a vertical first cut, it is applied to the transposed bin and items. Let <span class="math notranslate nohighlight">\(W \times H\)</span> be the bin, <span class="math notranslate nohighlight">\(t\)</span> the cut thickness, and, for each item type <span class="math notranslate nohighlight">\(j\)</span> in each of its orientations which fits in the bin, <span class="math notranslate nohighlight">\(w_j \times h_j\)</span> its dimensions, <span class="math notranslate nohighlight">\(p_j\)</span> its profit and <span class="math notranslate nohighlight">\(c_j\)</span> its number of copies. The spaces are <span class="math notranslate nohighlight">\(k = 0\)</span> (top), <span class="math notranslate nohighlight">\(k = 1\)</span> (left) and <span class="math notranslate nohighlight">\(k = 2\)</span> (right).</p>
+<p>Variables:</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(y \in \{0, \dots, H\}\)</span>: the height of the subplate;</p></li>
+<li><p><span class="math notranslate nohighlight">\(a \in \{0, \dots, \lfloor (W - t) / 2 \rfloor\}\)</span>: the width of the left space (by symmetry, it is not wider than the right space, of width <span class="math notranslate nohighlight">\(W - a - t\)</span>);</p></li>
+<li><p><span class="math notranslate nohighlight">\(x_{jk} \in \{0, \dots, c_j\}\)</span>: the number of copies of item type <span class="math notranslate nohighlight">\(j\)</span> in space <span class="math notranslate nohighlight">\(k\)</span>;</p></li>
+<li><p><span class="math notranslate nohighlight">\(u_{jk} \in \{0, 1\}\)</span>: 1 iff item type <span class="math notranslate nohighlight">\(j\)</span> is in space <span class="math notranslate nohighlight">\(k\)</span>.</p></li>
+</ul>
+<p>The model maximizes <span class="math notranslate nohighlight">\(\sum_{j, k} p_j x_{jk}\)</span> subject to:</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(x_{jk} \le c_j u_{jk}\)</span>, and the copies of the item types (summed over their orientations and the spaces);</p></li>
+<li><p>the widths of the spaces of the subplate: <span class="math notranslate nohighlight">\(w_j u_{j1} \le a\)</span> and <span class="math notranslate nohighlight">\(w_j u_{j2} + a + t\,l \le W\)</span>, where, if <span class="math notranslate nohighlight">\(t &gt; 0\)</span>, <span class="math notranslate nohighlight">\(l \in \{0, 1\}\)</span> is 1 iff the left space is used (<span class="math notranslate nohighlight">\(u_{j1} \le l\)</span>): the second cut only exists if both spaces of the subplate are used, and by symmetry, if only one of them is, it is the right one; if <span class="math notranslate nohighlight">\(t = 0\)</span>, the variable <span class="math notranslate nohighlight">\(l\)</span> doesn’t exist;</p></li>
+<li><p>the heights of the items of the subplate: <span class="math notranslate nohighlight">\(h_j u_{jk} \le y\)</span> for <span class="math notranslate nohighlight">\(k \in \{1, 2\}\)</span>;</p></li>
+<li><p>the heights of the stacks, each item but the last one being followed by a cut: <span class="math notranslate nohighlight">\(\sum_j (h_j + t) x_{j0} + y \le H\)</span> and <span class="math notranslate nohighlight">\(\sum_j (h_j + t) x_{jk} \le y + t\)</span> for <span class="math notranslate nohighlight">\(k \in \{1, 2\}\)</span>.</p></li>
+</ul>
+<p>Without trims:</p>
+<ul class="simple">
+<li><p>a variable <span class="math notranslate nohighlight">\(s_k\)</span> gives the width of the items of each space <span class="math notranslate nohighlight">\(k\)</span> of the subplate (for the left space, <span class="math notranslate nohighlight">\(s_1 = a\)</span>): <span class="math notranslate nohighlight">\(w_j u_{jk} \le s_k\)</span> and <span class="math notranslate nohighlight">\(s_k + W u_{jk} \le w_j + W\)</span>, and the width constraint of the right space becomes <span class="math notranslate nohighlight">\(a + t\,l + s_2 \le W\)</span>. By symmetry, the left space is still not wider than the right one;</p></li>
+<li><p>the items of the top space are side by side: <span class="math notranslate nohighlight">\(\sum_j (w_j + t) x_{j0} \le W + t\)</span>, and <span class="math notranslate nohighlight">\(h_j u_{j0} + y + t\,f \le H\)</span>, where, if <span class="math notranslate nohighlight">\(t &gt; 0\)</span>, <span class="math notranslate nohighlight">\(f \in \{0, 1\}\)</span> is 1 iff the subplate is used (<span class="math notranslate nohighlight">\(u_{jk} \le f\)</span> for <span class="math notranslate nohighlight">\(k \in \{1, 2\}\)</span>): if only the top space is used, there is no first cut, and the items, side by side, can’t be the items of a space of the subplate as in the stacks.</p></li>
+</ul>
+<p>The thickness of the first cut is always counted in the height of the top space, but the first cut needs no variable such as <span class="math notranslate nohighlight">\(l\)</span>: if only the top space is used, the same pattern is a subplate of height <span class="math notranslate nohighlight">\(H\)</span> with only its right space used, and if only the subplate is used, its height is <span class="math notranslate nohighlight">\(H\)</span>. The model is therefore exact for the patterns with three spaces. The cut after the last item of a stack and the cuts trimming the items may fall in the waste: they don’t need a free length of <span class="math notranslate nohighlight">\(t\)</span>.</p>
+<p>With a horizontal and a vertical first cut, every guillotine pattern with at most four items is a pattern with three spaces, up to the order of the strips: if the orientation of the first stage is <code class="code docutils literal notranslate"><span class="pre">any</span></code> and an optimal solution has at most four items, the algorithm finds an optimal solution.</p>
+<p>A penalized resource of capacity <span class="math notranslate nohighlight">\(C\)</span> and penalty <span class="math notranslate nohighlight">\(P\)</span> is encoded as in the assignment MILP of the <code class="code docutils literal notranslate"><span class="pre">onedimensional</span></code> problem type: a binary variable <span class="math notranslate nohighlight">\(z_j\)</span> which is 1 iff item type <span class="math notranslate nohighlight">\(j\)</span> is packed (<span class="math notranslate nohighlight">\(u_{jk} \le z_j\)</span>), a binary variable <span class="math notranslate nohighlight">\(e\)</span> with a profit of <span class="math notranslate nohighlight">\(-P\)</span>, and, for each subset <span class="math notranslate nohighlight">\(S\)</span> of <span class="math notranslate nohighlight">\(C + 1\)</span> item types of the resource, <span class="math notranslate nohighlight">\(\sum_{j \in S} z_j - e \le C\)</span>. If the resource counts the packed copies of some item types, a single constraint is used instead: the sum of the <span class="math notranslate nohighlight">\(z_j\)</span> of the item types counted once and of the numbers of packed copies of the item types counted by copies, minus <span class="math notranslate nohighlight">\((M - C) e\)</span>, is at most <span class="math notranslate nohighlight">\(C\)</span>, where <span class="math notranslate nohighlight">\(M\)</span> is the maximum consumption of the resource.</p>
+<p>The model is solved with HiGHS, with a single thread and a relative gap of <span class="math notranslate nohighlight">\(10^{-7}\)</span>. Each improving solution of the model is converted into a guillotine solution and reported. The bound of the model is only valid for the patterns with three spaces: it is not reported.</p>
+<p>The primal heuristics of HiGHS can be disabled (<code class="code docutils literal notranslate"><span class="pre">milp_three_spaces_disable_heuristics</span></code>, CLI <code class="code docutils literal notranslate"><span class="pre">--milp-three-spaces-disable-heuristics</span> <span class="pre">1</span></code>). In the pricing subproblems of the column generation, the knapsack cutoff is close to the optimum, so the solutions found by the heuristics are rarely above it, while the heuristics take a significant part of the time.</p>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks.html">Benchmarks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../datasets/rectangle.html">Rectangle datasets</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../overview.html">Solver internals</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../tree_search.html">Tree search</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> algorithms</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> algorithms</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="tree_search.html">Tree search</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tree_search_maximal_spaces.html">Tree search with maximal spaces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="column_generation_strips.html">Column generation strips</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sequential_strips_onedimensional.html">Sequential strips / one-dimensional</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tree_search_hypergraph.html">Tree search hypergraph</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tree_search_hypergraph_infinite_copies.html">Tree search hypergraph with infinite copies</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">MILP three spaces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="milp_two_staged.html">MILP two-staged</a></li>
+<li class="toctree-l3"><a class="reference internal" href="benders_decomposition.html">Benders decomposition</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../rectangleguillotine.html#dual-feasible-functions">Dual feasible functions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../generic_algorithms.html">Generic algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm_selection.html">Algorithm selection</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="milp_two_staged.html" title="MILP two-staged"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="tree_search_hypergraph_infinite_copies.html" title="Tree search hypergraph with infinite copies"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" ><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">MILP three spaces</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>

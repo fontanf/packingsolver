@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Cutting stock, unlimited stages, rotated items &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Cutting stock, three stages, homogenous strips" href="cutting_stock_3hao.html" />
+    <link rel="prev" title="Bin packing, three stages, homogenous strips" href="bin_packing_3hvo.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="cutting_stock_3hao.html" title="Cutting stock, three stages, homogenous strips"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="bin_packing_3hvo.html" title="Bin packing, three stages, homogenous strips"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" accesskey="U"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Cutting stock, unlimited stages, rotated items</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="cutting-stock-unlimited-stages-rotated-items">
+<span id="benchmarks-rectangleguillotine-cutting-stock-ur-cui2004"></span><h1>Cutting stock, unlimited stages, rotated items<a class="headerlink" href="#cutting-stock-unlimited-stages-rotated-items" title="Link to this heading">¶</a></h1>
+<p>This page reports the results of the <a class="reference internal" href="../../rectangleguillotine.html#rectangleguillotine"><span class="std std-ref">rectangle-guillotine</span></a> solver on the 10 test problems of Cui (2004), also used by Pan (2026). They are two-dimensional guillotine cutting stock problems: few item types, with many copies per item type (tens of thousands of items in total).</p>
+<p>Summary:</p>
+<ul class="simple">
+<li><p><strong>9 of the 10 instances are solved to optimality</strong> within the time limit of 120 seconds, most of them in a few seconds.</p></li>
+<li><p>The solutions use <strong>37454 sheets</strong> in total, with a material usage between 96.78% and 99.67%.</p></li>
+<li><p>On the 9 instances where the data match, PackingSolver uses fewer sheets than the corner-occupying patterns of Pan (2026) on 7 instances, and as many on 2.</p></li>
+</ul>
+<section id="problem">
+<h2>Problem<a class="headerlink" href="#problem" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Problem type: <a class="reference internal" href="../../rectangleguillotine.html#rectangleguillotine"><span class="std std-ref">rectangle-guillotine</span></a></p></li>
+<li><p>Objective: <code class="code docutils literal notranslate"><span class="pre">bin-packing</span></code></p></li>
+<li><p>Bins: a single bin type with an unlimited number of copies, without trims</p></li>
+<li><p>Items: can be rotated, many copies per item type</p></li>
+<li><p>Cutting constraints: unlimited number of stages, zero cut thickness, exact cuts, first stage in any direction (<code class="code docutils literal notranslate"><span class="pre">--predefined</span> <span class="pre">UR</span></code>: <strong>U</strong>nlimited number of stages, <strong>R</strong>otated items)</p></li>
+</ul>
+</section>
+<section id="instances">
+<h2>Instances<a class="headerlink" href="#instances" title="Link to this heading">¶</a></h2>
+<p>The benchmark uses the 10 instances of <a class="reference internal" href="../../datasets/rectangle.html#datasets-rectangle-cui2004"><span class="std std-ref">Cui (2004)</span></a>. With the best known solutions, a sheet holds from 16.6 (instance 2) to 47.9 (instance 7) items on average.</p>
+<p>The best known values are in <code class="code docutils literal notranslate"><span class="pre">data/rectangle/data_bin_packing_ur_cui2004.csv</span></code>. They are from PackingSolver.</p>
+</section>
+<section id="solver-configuration">
+<h2>Solver configuration<a class="headerlink" href="#solver-configuration" title="Link to this heading">¶</a></h2>
+<p>Each instance is solved with the following command (see <code class="code docutils literal notranslate"><span class="pre">scripts/run_benchmarks.py</span></code>):</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>packingsolver_rectangleguillotine<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--items<span class="w"> </span>data/rectangle/cui2004/1_items.csv<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--bins<span class="w"> </span>data/rectangle/cui2004/1_bins.csv<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--bin-infinite-copies<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--objective<span class="w"> </span>bin-packing<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--predefined<span class="w"> </span>UR<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--cut-type<span class="w"> </span>exact<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--first-stage-orientation<span class="w"> </span>any<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--time-limit<span class="w"> </span><span class="m">120</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Optimization mode:</strong> <a class="reference internal" href="../../optimization_modes.html#optimization-modes"><span class="std std-ref">anytime</span></a> (the default). The solver stops as soon as the best solution is proven optimal.</p></li>
+<li><p><strong>Time limit:</strong> 120 seconds per instance.</p></li>
+<li><p><strong>Version:</strong> commit <code class="code docutils literal notranslate"><span class="pre">f1ceadf6b</span></code> of PackingSolver (December 2026), with commit <code class="code docutils literal notranslate"><span class="pre">77d2359</span></code> of ColumnGenerationSolver.</p></li>
+<li><p><strong>Machine:</strong> Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.</p></li>
+</ul>
+<p>The item types have many copies and many items fit in a sheet. With this configuration, the <a class="reference internal" href="../../internals/algorithm_selection.html#internals-algorithm-selection"><span class="std std-ref">algorithm selection</span></a> runs:</p>
+<ul class="simple">
+<li><p>the trivial bound (the area of the items divided by the area of a sheet);</p></li>
+<li><p>the <a class="reference internal" href="../../internals/generic_algorithms/sequential_value_correction.html#internals-generic-algorithms-sequential-value-correction"><span class="std std-ref">sequential value correction</span></a>, which builds solutions;</p></li>
+<li><p>the <a class="reference internal" href="../../internals/generic_algorithms/column_generation.html#internals-generic-algorithms-column-generation"><span class="std std-ref">column generation</span></a>, whose root relaxation gives a bound, and whose limited discrepancy search builds solutions. Its pricing subproblems are single-bin knapsack problems with many copies, solved with the <a class="reference internal" href="../../internals/rectangleguillotine/tree_search_hypergraph_infinite_copies.html#internals-rectangleguillotine-tree-search-hypergraph-infinite-copies"><span class="std std-ref">tree search hypergraph with infinite copies</span></a>.</p></li>
+</ul>
+</section>
+<section id="results">
+<h2>Results<a class="headerlink" href="#results" title="Link to this heading">¶</a></h2>
+<p>The results are given for the run <code class="code docutils literal notranslate"><span class="pre">2026-12-22_13-38-19</span></code>.</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instance</p></th>
+<th class="head"><p>Best known solution</p></th>
+<th class="head"><p>Solution</p></th>
+<th class="head"><p>Bound</p></th>
+<th class="head"><p>Material usage (%)</p></th>
+<th class="head"><p>Time to best (s)</p></th>
+<th class="head"><p>Time (s)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>1936</p></td>
+<td><p>1936</p></td>
+<td><p>1936</p></td>
+<td><p>98.62</p></td>
+<td><p>0.5</p></td>
+<td><p>0.5</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>7227</p></td>
+<td><p>7227</p></td>
+<td><p>7227</p></td>
+<td><p>98.73</p></td>
+<td><p>1.2</p></td>
+<td><p>1.2</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>2524</p></td>
+<td><p>2524</p></td>
+<td><p>2524</p></td>
+<td><p>99.42</p></td>
+<td><p>12.4</p></td>
+<td><p>12.4</p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p>3446</p></td>
+<td><p>3446</p></td>
+<td><p>3446</p></td>
+<td><p>98.90</p></td>
+<td><p>1.2</p></td>
+<td><p>1.2</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td><p>4352</p></td>
+<td><p>4352</p></td>
+<td><p>4352</p></td>
+<td><p>99.57</p></td>
+<td><p>21.5</p></td>
+<td><p>21.5</p></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td><p>1998</p></td>
+<td><p>1998</p></td>
+<td><p>1998</p></td>
+<td><p>96.78</p></td>
+<td><p>0.3</p></td>
+<td><p>0.3</p></td>
+</tr>
+<tr class="row-even"><td><p>7</p></td>
+<td><p>2992</p></td>
+<td><p>2992</p></td>
+<td><p>2983</p></td>
+<td><p>99.67</p></td>
+<td><p>44.6</p></td>
+<td><p>120.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>8</p></td>
+<td><p>3218</p></td>
+<td><p>3218</p></td>
+<td><p>3218</p></td>
+<td><p>99.46</p></td>
+<td><p>20.7</p></td>
+<td><p>20.7</p></td>
+</tr>
+<tr class="row-even"><td><p>9</p></td>
+<td><p>6704</p></td>
+<td><p>6704</p></td>
+<td><p>6704</p></td>
+<td><p>99.19</p></td>
+<td><p>4.6</p></td>
+<td><p>4.6</p></td>
+</tr>
+<tr class="row-odd"><td><p>10</p></td>
+<td><p>3057</p></td>
+<td><p>3057</p></td>
+<td><p>3057</p></td>
+<td><p>99.72</p></td>
+<td><p>70.2</p></td>
+<td><p>70.2</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>37454</strong></p></td>
+<td><p><strong>37454</strong></p></td>
+<td><p><strong>37445</strong></p></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The material usage is the area of the items divided by the area of the sheets of the solution.</p>
+<p>On the 9 instances solved to optimality, the bound is the bound of the root node of the column generation, which is equal to the optimal value, and the optimal solution is found by the column generation. On instance 7, the bound of the column generation doesn’t improve the trivial bound, and the gap is 9 sheets (0.3%).</p>
+<p>Instance 10 is the longest to solve: the root relaxation of the column generation, rounded up, is 3057, but the solutions found at the root use more sheets, so the column generation must converge and its limited discrepancy search must find a solution with 3057 sheets.</p>
+</section>
+<section id="comparison-with-the-literature">
+<h2>Comparison with the literature<a class="headerlink" href="#comparison-with-the-literature" title="Link to this heading">¶</a></h2>
+<p>PackingSolver is compared with the algorithm of Pan (2026), a heuristic which solves the linear relaxation by column generation, then rounds its solution. Its patterns are corner-occupying patterns: several identical items are arranged in rows and columns at the lower-left corner of the sheet, then the remaining region is cut horizontally or vertically into two parts, which are packed recursively. The results of Pan (2026) are from its Table 5; its algorithm takes 6.23 s per instance on average on an Intel Core i3-3220 (3.3 GHz).</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instance</p></th>
+<th class="head"><p>Pan (2026)</p></th>
+<th class="head"><p>PackingSolver</p></th>
+<th class="head"><p>Best known solution</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>1936</p></td>
+<td><p>1936</p></td>
+<td><p>1936</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>7229</p></td>
+<td><p><strong>7227</strong></p></td>
+<td><p>7227</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>2526</p></td>
+<td><p><strong>2524</strong></p></td>
+<td><p>2524</p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p>3448</p></td>
+<td><p><strong>3446</strong></p></td>
+<td><p>3446</p></td>
+</tr>
+<tr class="row-even"><td><p>6</p></td>
+<td><p>1998</p></td>
+<td><p>1998</p></td>
+<td><p>1998</p></td>
+</tr>
+<tr class="row-odd"><td><p>7</p></td>
+<td><p>2993</p></td>
+<td><p><strong>2992</strong></p></td>
+<td><p>2992</p></td>
+</tr>
+<tr class="row-even"><td><p>8</p></td>
+<td><p>3221</p></td>
+<td><p><strong>3218</strong></p></td>
+<td><p>3218</p></td>
+</tr>
+<tr class="row-odd"><td><p>9</p></td>
+<td><p>6706</p></td>
+<td><p><strong>6704</strong></p></td>
+<td><p>6704</p></td>
+</tr>
+<tr class="row-even"><td><p>10</p></td>
+<td><p>3060</p></td>
+<td><p><strong>3057</strong></p></td>
+<td><p>3057</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Total</strong></p></td>
+<td><p><strong>33117</strong></p></td>
+<td><p><strong>33102</strong></p></td>
+<td><p><strong>33102</strong></p></td>
+</tr>
+</tbody>
+</table>
+<p>Instance 5 is left out: Pan (2026) reports 4023 sheets with a material usage of 99.54%, but with the data of Table 7 of Cui (2004), 4023 sheets can’t hold the area of the items. The data of instance 5 used by Pan (2026) thus differ from those of Cui (2004).</p>
+<p>PackingSolver uses 1 to 3 sheets fewer than Pan (2026) on instances 2, 3, 4, 7, 8, 9 and 10, and as many on instances 1 and 6. Its solutions are proven optimal on all these instances except 7.</p>
+</section>
+<section id="reproducing-the-results">
+<h2>Reproducing the results<a class="headerlink" href="#reproducing-the-results" title="Link to this heading">¶</a></h2>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/download_data.py
+cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--parallel
+cmake<span class="w"> </span>--install<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--prefix<span class="w"> </span>install
+python3<span class="w"> </span>scripts/run_benchmarks.py<span class="w"> </span>rectangleguillotine_bin_packing_ur_cui2004
+streamlit<span class="w"> </span>run<span class="w"> </span>scripts/process_benchmarks.py
+</pre></div>
+</div>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>“Generating optimal T-shape cutting patterns for rectangular blanks” (Cui, 2004)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1243/0954405041486037">https://doi.org/10.1243/0954405041486037</a></p></li>
+</ul>
+</li>
+<li><p>“An optimization algorithm for large-scale 2D guillotine cutting stock problem based on corner-occupying nesting pattern” (Pan, 2026)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/j.array.2026.101310">https://doi.org/10.1016/j.array.2026.101310</a></p></li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../../benchmarks.html">Benchmarks</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="bin_packing_uo.html">Bin packing, unlimited stages, oriented items</a></li>
+<li class="toctree-l3"><a class="reference internal" href="bin_packing_3hvo.html">Bin packing, three stages, homogenous strips</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Cutting stock, unlimited stages, rotated items</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#problem">Problem</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#instances">Instances</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#solver-configuration">Solver configuration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#results">Results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#comparison-with-the-literature">Comparison with the literature</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#reproducing-the-results">Reproducing the results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#references">References</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="cutting_stock_3hao.html">Cutting stock, three stages, homogenous strips</a></li>
+<li class="toctree-l3"><a class="reference internal" href="variable_sized_cutting_stock_2nh.html">Variable-sized cutting stock, two stages</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">boxstacks</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../datasets/rectangle.html">Rectangle datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../internals/overview.html">Solver internals</a></li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="cutting_stock_3hao.html" title="Cutting stock, three stages, homogenous strips"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="bin_packing_3hvo.html" title="Bin packing, three stages, homogenous strips"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" ><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Cutting stock, unlimited stages, rotated items</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>

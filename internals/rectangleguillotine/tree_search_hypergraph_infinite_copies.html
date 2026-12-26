@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Tree search hypergraph with infinite copies &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="MILP three spaces" href="milp_three_spaces.html" />
+    <link rel="prev" title="Tree search hypergraph" href="tree_search_hypergraph.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="milp_three_spaces.html" title="MILP three spaces"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="tree_search_hypergraph.html" title="Tree search hypergraph"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" accesskey="U"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Tree search hypergraph with infinite copies</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="tree-search-hypergraph-with-infinite-copies">
+<span id="internals-rectangleguillotine-tree-search-hypergraph-infinite-copies"></span><h1>Tree search hypergraph with infinite copies<a class="headerlink" href="#tree-search-hypergraph-with-infinite-copies" title="Link to this heading">¶</a></h1>
+<section id="objectives">
+<h2>Objectives<a class="headerlink" href="#objectives" title="Link to this heading">¶</a></h2>
+<p>This algorithm solves the <code class="code docutils literal notranslate"><span class="pre">feasibility</span></code> and <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objectives, with a single bin, and computes a bound for the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objective.</p>
+<p>It generates guillotine patterns with an unlimited number of stages, or with a limited number of stages and the <code class="code docutils literal notranslate"><span class="pre">non-exact</span></code>, <code class="code docutils literal notranslate"><span class="pre">exact</span></code> or <code class="code docutils literal notranslate"><span class="pre">homogenous</span></code> cut type. It only considers the first bin type, and doesn’t support the defects, the stacks, the minimum waste length, the minimum and maximum distances between cuts and the maximum numbers of cuts.</p>
+</section>
+<section id="principle">
+<h2>Principle<a class="headerlink" href="#principle" title="Link to this heading">¶</a></h2>
+<p>Two blocks (guillotine patterns with their dimensions) are combined side by side or one above the other, as in the hypergraph of the <a class="reference internal" href="tree_search_hypergraph.html#internals-rectangleguillotine-tree-search-hypergraph"><span class="std std-ref">tree search hypergraph</span></a> with an unlimited number of stages, but the numbers of copies of the item types are not taken into account. Without them, a block is only described by its dimensions, and the best pattern for each dimensions can be computed by dynamic programming: the best profit in a <span class="math notranslate nohighlight">\(w \times h\)</span> rectangle is the best of the items fitting exactly in it, and of the best patterns of the two parts of each vertical and horizontal guillotine cut of the rectangle.</p>
+<img alt="../../_images/rectangleguillotine_tree_search_hypergraph_infinite_copies_combinations.svg" class="align-center" src="../../_images/rectangleguillotine_tree_search_hypergraph_infinite_copies_combinations.svg" />
+<p><strong>Raster points.</strong> Any guillotine pattern can be transformed into a pattern with the same items whose cuts are at <em>normal positions</em>, the sums of item dimensions (with the cut thickness), by pushing its items towards the origin (Herz, 1972; Christofides and Whitlock, 1977). The dynamic program only needs the rectangles whose dimensions are <em>raster points</em>: what remains of the bin after cutting a normal position (Scheithauer and Terno, 1996). This makes the array of the dynamic program much smaller than one entry per integer width and height. With <span class="math notranslate nohighlight">\(t\)</span> the cut thickness and <span class="math notranslate nohighlight">\(\lfloor x \rfloor\)</span> the largest raster point not larger than <span class="math notranslate nohighlight">\(x\)</span>, the recurrence on the raster points <span class="math notranslate nohighlight">\(w\)</span> and <span class="math notranslate nohighlight">\(h\)</span> is:</p>
+<div class="math notranslate nohighlight">
+\[\begin{split}\text{dp}(w, h) = \max \begin{cases} \text{profit of an item type of size } w \times h \\ \text{dp}(w', h), \; \text{dp}(w, h') &amp; w', h' \text{ the previous raster points} \\ \text{dp}(x, h) + \text{dp}(\lfloor w - x - t \rfloor, h) &amp; x \text{ raster point}, \; 2x + t \le w \\ \text{dp}(w, y) + \text{dp}(w, \lfloor h - y - t \rfloor) &amp; y \text{ raster point}, \; 2y + t \le h \end{cases}\end{split}\]</div>
+<p><strong>Limited number of stages.</strong> With a limited number of stages <span class="math notranslate nohighlight">\(S\)</span>, a sub-plate of stage <span class="math notranslate nohighlight">\(s\)</span> (the bin for <span class="math notranslate nohighlight">\(s = 1\)</span>) is cut by the parallel cuts of stage <span class="math notranslate nohighlight">\(s\)</span> into pieces spanning its whole width or height, alternately along <span class="math notranslate nohighlight">\(x\)</span> and along <span class="math notranslate nohighlight">\(y\)</span>. With <span class="math notranslate nohighlight">\(L\)</span> its length along the cuts and <span class="math notranslate nohighlight">\(C\)</span> its width across them, its best profit <span class="math notranslate nohighlight">\(K_s(L, C)\)</span> is an unbounded knapsack of its pieces along its length, as in the dynamic programs of Gilmore and Gomory (1965) for staged patterns:</p>
+<div class="math notranslate nohighlight">
+\[\begin{split}K_s(L, C) = \max \begin{cases} K_s(L', C) &amp; L' \text{ the previous position} \\ P_s(L, C) &amp; \text{a single piece} \\ K_s(x, C) + K_s(\lfloor L - x - t \rfloor, C) &amp; x \text{ position}, \; 2x + t \le L \end{cases}\end{split}\]</div>
+<p>Before the last stage, a piece is a sub-plate of the next stage: <span class="math notranslate nohighlight">\(P_s(L, C) = K_{s+1}(C, L)\)</span>. At the last stage, it is an item of length <span class="math notranslate nohighlight">\(L\)</span> and of width <span class="math notranslate nohighlight">\(C\)</span> with the <code class="code docutils literal notranslate"><span class="pre">exact</span></code> cut type, or at most <span class="math notranslate nohighlight">\(C\)</span> with the <code class="code docutils literal notranslate"><span class="pre">non-exact</span></code> cut type (an extra cut then separates the item from the waste). With the <code class="code docutils literal notranslate"><span class="pre">homogenous</span></code> cut type, the pieces of a sub-plate of the last stage are the copies of a single item type of width <span class="math notranslate nohighlight">\(C\)</span>, so <span class="math notranslate nohighlight">\(K_S(L, C)\)</span> is the best profit of <span class="math notranslate nohighlight">\(\lfloor (L + t) / (l + t) \rfloor\)</span> copies of an item type of length <span class="math notranslate nohighlight">\(l\)</span> and of width <span class="math notranslate nohighlight">\(C\)</span>.</p>
+<p>The positions are the normal positions instead of the raster points: a sub-plate can’t always be extended until the content of its neighbor, since at the last stage the items fill their sub-plate exactly across the cuts. With the first-stage cuts in any direction, the dynamic program is solved for both directions.</p>
+<p><strong>Bound and solution.</strong> Ignoring the numbers of copies is a relaxation, so the profit of the dynamic program is an upper bound for the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objective. Its solution is rebuilt from the dynamic program, and its number of stages is reduced. If it satisfies the numbers of copies, it is optimal. Otherwise, it is repaired: while it is rebuilt, the items exceeding the copies of their item type are replaced by waste. The repaired solution is reported, and another feasible solution is computed with the same dynamic program restricted to the <em>infinite</em> item types, whose copies can’t run out in a bin: the item types with at least as many copies as the area of the bin divided by their area. The solutions of the restricted dynamic programs below are repaired the same way.</p>
+<p><strong>Array size.</strong> When the array of the dynamic program with all the item types is too large, the dynamic program is first solved with only the item types of largest profit per unit area whose array fits, with increasing maximum sizes (<span class="math notranslate nohighlight">\(2^{14}\)</span>, <span class="math notranslate nohighlight">\(2^{16}\)</span>, <span class="math notranslate nohighlight">\(2^{18}\)</span>, …): with fewer item types, there are much fewer raster points, and the solution is often almost as good. With a limited number of stages, the size counts all the tables of the dynamic program, one per stage and per allowed orientation of the first-stage cuts, so that a maximum size bounds the work as with unlimited stages. In the non-anytime modes, a maximum size is given (parameter <code class="code docutils literal notranslate"><span class="pre">not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size</span></code>, 1500000 by default): only two dynamic programs are then solved, with a quarter of the maximum size and with the maximum size, and the one with all the item types is only solved if it fits. The bound is only computed with all the item types.</p>
+<p>If some item types are infinite and some are not, these restricted dynamic programs only consider infinite item types: the item types of largest profit per unit area may have few copies, for example in the sub-problems of the sequential value correction, whose profits are corrected, and the solutions of dynamic programs with them would exceed their copies. With a maximum size, the dynamic program with all the infinite item types is then also solved if it fits, even when the one with all the item types doesn’t (otherwise, it is only solved after it, as above).</p>
+<p>It is very fast, and its solution is often optimal when the items have many copies.</p>
+</section>
+<section id="automatic-selection">
+<h2>Automatic selection<a class="headerlink" href="#automatic-selection" title="Link to this heading">¶</a></h2>
+<p>With a single bin, it is run for the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objective when the item types have many copies compared to the number of items fitting in the bin (e.g. in the sub-problems of the sequential value correction and column generation algorithms), the bin is not too large, and none of the features it doesn’t support is used. The <a class="reference internal" href="tree_search_hypergraph.html#internals-rectangleguillotine-tree-search-hypergraph"><span class="std std-ref">tree search hypergraph</span></a> is then not run next to it. It runs first, alone, and the algorithms that the selection would choose otherwise (the <a class="reference internal" href="tree_search.html#internals-rectangleguillotine-tree-search"><span class="std std-ref">tree search</span></a>, the <a class="reference internal" href="column_generation_strips.html#internals-rectangleguillotine-column-generation-strips"><span class="std std-ref">column generation strips</span></a> or the <a class="reference internal" href="tree_search_maximal_spaces.html#internals-rectangleguillotine-tree-search-maximal-spaces"><span class="std std-ref">tree search with maximal spaces</span></a>) only run if it doesn’t prove the optimality of its solution: its dynamic programs ignore the copies (their solutions are repaired) and the resources (e.g. the subset-row cuts of the column generation), so it misses the patterns with the item types which have few copies left. For example, without the other algorithms, the column generation doesn’t converge on the variable-sized cutting stock instances of Cintra et al. (2008).</p>
+<p>In the anytime <a class="reference internal" href="../generic_algorithms/sequential_value_correction.html#internals-generic-algorithms-sequential-value-correction"><span class="std std-ref">sequential value correction</span></a>, it only runs in the subproblems once the queue size of the tree search reaches <code class="code docutils literal notranslate"><span class="pre">sequential_value_correction_tree_search_hypergraph_infinite_copies_minimum_queue_size</span></code> (64 by default), with a maximum size which then grows as the queue size: before, the tree search is much faster, and finds solutions as good.</p>
+<p>See <a class="reference internal" href="../algorithm_selection.html#internals-algorithm-selection"><span class="std std-ref">algorithm selection</span></a>.</p>
+<p>In the <a class="reference internal" href="../generic_algorithms/column_generation.html#internals-generic-algorithms-column-generation"><span class="std std-ref">column generation</span></a>, the regular pricing calls use the automatic selection. The intensified pricing calls run it alone, without maximum size (parameter <code class="code docutils literal notranslate"><span class="pre">column_generation_intensified_subproblem_tree_search_hypergraph_infinite_copies_maximum_array_size</span></code>), instead of the tree search with maximal spaces, the tree search hypergraph and the MILP three spaces:</p>
+<ul class="simple">
+<li><p>when each item type of the instance has enough copies to fill a bin alone, in all the nodes, if the instance has many copies. Its patterns are then the best ones, and the other algorithms make the column generation much slower (e.g. on the cutting stock instances of Cui (2004), where each item type can fill at least 6 bins, and usually hundreds);</p></li>
+<li><p>otherwise, when the automatic selection selects it on their pricing subproblem. In the nodes where the remaining copies aren’t many anymore, they run the other algorithms: an intensified pricing call also replaces a regular one periodically and after each round of cuts, and when it finds no column, the column generation concludes that it has converged, so it must find the columns of the item types which have few copies left (e.g. on the instances of Imahori et al. (2005) with variable numbers of copies).</p></li>
+</ul>
+<p>It can be forced with <code class="code docutils literal notranslate"><span class="pre">--use-tree-search-hypergraph-infinite-copies</span> <span class="pre">1</span></code> (CLI) or <code class="code docutils literal notranslate"><span class="pre">use_tree_search_hypergraph_infinite_copies</span></code> (Python).</p>
+</section>
+<section id="source-files">
+<h2>Source files<a class="headerlink" href="#source-files" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">src/rectangleguillotine/tree_search_hypergraph_infinite_copies.hpp</span></code>, <code class="code docutils literal notranslate"><span class="pre">src/rectangleguillotine/tree_search_hypergraph_infinite_copies.cpp</span></code></p></li>
+</ul>
+<p>References:</p>
+<ul class="simple">
+<li><p>Herz (1972), for the normal positions</p></li>
+<li><p>“Multistage Cutting Stock Problems of Two and More Dimensions” (Gilmore and Gomory, 1965)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1287/opre.13.1.94">https://doi.org/10.1287/opre.13.1.94</a></p></li>
+</ul>
+</li>
+<li><p>“An Algorithm for Two-Dimensional Cutting Problems” (Christofides and Whitlock, 1977)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1287/opre.25.1.30">https://doi.org/10.1287/opre.25.1.30</a></p></li>
+</ul>
+</li>
+<li><p>Scheithauer and Terno (1996), for the raster points</p></li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks.html">Benchmarks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../datasets/rectangle.html">Rectangle datasets</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../overview.html">Solver internals</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../tree_search.html">Tree search</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> algorithms</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> algorithms</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="tree_search.html">Tree search</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tree_search_maximal_spaces.html">Tree search with maximal spaces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="column_generation_strips.html">Column generation strips</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sequential_strips_onedimensional.html">Sequential strips / one-dimensional</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tree_search_hypergraph.html">Tree search hypergraph</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Tree search hypergraph with infinite copies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="milp_three_spaces.html">MILP three spaces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="milp_two_staged.html">MILP two-staged</a></li>
+<li class="toctree-l3"><a class="reference internal" href="benders_decomposition.html">Benders decomposition</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../rectangleguillotine.html#dual-feasible-functions">Dual feasible functions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../generic_algorithms.html">Generic algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm_selection.html">Algorithm selection</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="milp_three_spaces.html" title="MILP three spaces"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="tree_search_hypergraph.html" title="Tree search hypergraph"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" ><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Tree search hypergraph with infinite copies</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>

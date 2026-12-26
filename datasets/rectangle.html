@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Rectangle datasets &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Solver internals" href="../internals/overview.html" />
+    <link rel="prev" title="Datasets" href="../datasets.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="../internals/overview.html" title="Solver internals"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="../datasets.html" title="Datasets"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../datasets.html" accesskey="U">Datasets</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Rectangle datasets</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="rectangle-datasets">
+<span id="datasets-rectangle"></span><h1>Rectangle datasets<a class="headerlink" href="#rectangle-datasets" title="Link to this heading">¶</a></h1>
+<p>The datasets of this page are in the <code class="code docutils literal notranslate"><span class="pre">data/rectangle</span></code> directory. They are used by the <a class="reference internal" href="../rectangle.html#rectangle"><span class="std std-ref">rectangle</span></a> and <a class="reference internal" href="../rectangleguillotine.html#rectangleguillotine"><span class="std std-ref">rectangle-guillotine</span></a> solvers.</p>
+<p>Each instance is made of two files, <code class="code docutils literal notranslate"><span class="pre">&lt;name&gt;_items.csv</span></code> and <code class="code docutils literal notranslate"><span class="pre">&lt;name&gt;_bins.csv</span></code>. They don’t define the problem variant (objective, rotations, cutting constraints): it is given by the options of the benchmark.</p>
+<section id="berkey-and-wang-1987-martello-and-vigo-1998">
+<span id="datasets-rectangle-berkey1987-martello1998"></span><h2>Berkey and Wang (1987), Martello and Vigo (1998)<a class="headerlink" href="#berkey-and-wang-1987-martello-and-vigo-1998" title="Link to this heading">¶</a></h2>
+<p>The 500 classical instances of the two-dimensional bin packing problem, divided into 10 classes. Each class contains 10 instances for each number of items: 20, 40, 60, 80 and 100. Each item type has a single copy, and each instance has a single bin type.</p>
+<p>In classes 1 to 6 (Berkey and Wang, 1987), the widths and the heights of the items are drawn uniformly in the same interval:</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Class</p></th>
+<th class="head"><p>Bin</p></th>
+<th class="head"><p>Item widths and heights</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>10 × 10</p></td>
+<td><p>[1, 10]</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>30 × 30</p></td>
+<td><p>[1, 10]</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>40 × 40</p></td>
+<td><p>[1, 35]</p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p>100 × 100</p></td>
+<td><p>[1, 35]</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td><p>100 × 100</p></td>
+<td><p>[1, 100]</p></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td><p>300 × 300</p></td>
+<td><p>[1, 100]</p></td>
+</tr>
+</tbody>
+</table>
+<p>In classes 7 to 10 (Martello and Vigo, 1998), the bins are 100 × 100, and the items are of four types:</p>
+<ul class="simple">
+<li><p>type 1: width in [67, 100], height in [1, 50] (wide items);</p></li>
+<li><p>type 2: width in [1, 50], height in [67, 100] (high items);</p></li>
+<li><p>type 3: width in [50, 100], height in [50, 100] (large items);</p></li>
+<li><p>type 4: width in [1, 50], height in [1, 50] (small items).</p></li>
+</ul>
+<p>In class 7 (resp. 8, 9, 10), about 70% of the items are of type 1 (resp. 2, 3, 4), and 10% of each of the other types.</p>
+<p>In classes 2, 4 and 6, the bins are large compared to the items: many items fit in a bin, and the instances need few bins. In class 9, most of the items are large, and most of the bins contain a single item.</p>
+<p>The instances are named <code class="code docutils literal notranslate"><span class="pre">Class_&lt;class&gt;.2bp_&lt;number</span> <span class="pre">of</span> <span class="pre">items&gt;_&lt;index&gt;</span></code>, and are in the <code class="code docutils literal notranslate"><span class="pre">data/rectangle/berkey1987</span></code> (classes 1 to 6) and <code class="code docutils literal notranslate"><span class="pre">data/rectangle/martello1998</span></code> (classes 7 to 10) directories.</p>
+<p>Used by: <a class="reference internal" href="../benchmarks/rectangleguillotine/bin_packing_uo.html#benchmarks-rectangleguillotine-bin-packing-uo"><span class="std std-ref">Bin packing, unlimited stages, oriented items</span></a>.</p>
+</section>
+<section id="cui-2004">
+<span id="datasets-rectangle-cui2004"></span><h2>Cui (2004)<a class="headerlink" href="#cui-2004" title="Link to this heading">¶</a></h2>
+<p>The 10 test problems of Table 7 of Cui (2004). They have few item types and many copies per item type (tens of thousands of items), as cutting stock problems, and a single bin type (the sheet).</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instance</p></th>
+<th class="head"><p>Sheet</p></th>
+<th class="head"><p>Item types</p></th>
+<th class="head"><p>Items</p></th>
+<th class="head"><p>Copies per item type</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>2048 × 1735</p></td>
+<td><p>5</p></td>
+<td><p>48047</p></td>
+<td><p>2075 – 16943</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>1511 × 1574</p></td>
+<td><p>10</p></td>
+<td><p>119652</p></td>
+<td><p>3107 – 18656</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>2128 × 2486</p></td>
+<td><p>9</p></td>
+<td><p>90331</p></td>
+<td><p>3265 – 15290</p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p>1834 × 1819</p></td>
+<td><p>7</p></td>
+<td><p>92474</p></td>
+<td><p>7857 – 19317</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td><p>1683 × 2435</p></td>
+<td><p>15</p></td>
+<td><p>135775</p></td>
+<td><p>2751 – 16866</p></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td><p>1660 × 1678</p></td>
+<td><p>4</p></td>
+<td><p>35089</p></td>
+<td><p>2723 – 14884</p></td>
+</tr>
+<tr class="row-even"><td><p>7</p></td>
+<td><p>2363 × 2358</p></td>
+<td><p>16</p></td>
+<td><p>143250</p></td>
+<td><p>1274 – 19141</p></td>
+</tr>
+<tr class="row-odd"><td><p>8</p></td>
+<td><p>1836 × 2127</p></td>
+<td><p>13</p></td>
+<td><p>113450</p></td>
+<td><p>1686 – 19682</p></td>
+</tr>
+<tr class="row-even"><td><p>9</p></td>
+<td><p>1819 × 1948</p></td>
+<td><p>14</p></td>
+<td><p>141734</p></td>
+<td><p>2594 – 17660</p></td>
+</tr>
+<tr class="row-odd"><td><p>10</p></td>
+<td><p>2363 × 2474</p></td>
+<td><p>15</p></td>
+<td><p>124184</p></td>
+<td><p>1240 – 17994</p></td>
+</tr>
+</tbody>
+</table>
+<p>The instances are in the <code class="code docutils literal notranslate"><span class="pre">data/rectangle/cui2004</span></code> directory.</p>
+<p>Used by: <a class="reference internal" href="../benchmarks/rectangleguillotine/cutting_stock_ur_cui2004.html#benchmarks-rectangleguillotine-cutting-stock-ur-cui2004"><span class="std std-ref">Cutting stock, unlimited stages, rotated items</span></a>.</p>
+</section>
+<section id="alvarez-valdes-et-al-2002">
+<span id="datasets-rectangle-alvarez2002"></span><h2>Alvarez-Valdés et al. (2002)<a class="headerlink" href="#alvarez-valdes-et-al-2002" title="Link to this heading">¶</a></h2>
+<p>The 40 randomly generated instances <code class="code docutils literal notranslate"><span class="pre">ATP10</span></code> to <code class="code docutils literal notranslate"><span class="pre">ATP49</span></code> of Alvarez-Valdés et al. (2002), for the two-dimensional guillotine cutting problem: a single bin, and items with a profit to maximize.</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instances</p></th>
+<th class="head"><p>Item types</p></th>
+<th class="head"><p>Bin sides</p></th>
+<th class="head"><p>Copies per item type</p></th>
+<th class="head"><p>Profits</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP10</span></code> to <code class="code docutils literal notranslate"><span class="pre">ATP19</span></code></p></td>
+<td><p>30–60</p></td>
+<td><p>1500–3000</p></td>
+<td><p>unconstrained</p></td>
+<td><p>areas</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP20</span></code> to <code class="code docutils literal notranslate"><span class="pre">ATP29</span></code></p></td>
+<td><p>30–60</p></td>
+<td><p>1500–3000</p></td>
+<td><p>unconstrained</p></td>
+<td><p>weighted</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP30</span></code> to <code class="code docutils literal notranslate"><span class="pre">ATP39</span></code></p></td>
+<td><p>25–60</p></td>
+<td><p>100–1000</p></td>
+<td><p>1–10</p></td>
+<td><p>areas</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP40</span></code> to <code class="code docutils literal notranslate"><span class="pre">ATP49</span></code></p></td>
+<td><p>25–60</p></td>
+<td><p>100–1000</p></td>
+<td><p>1–10</p></td>
+<td><p>weighted</p></td>
+</tr>
+</tbody>
+</table>
+<p>The sides of the items are between 5 % and 40 % of the corresponding side of the bin. In the weighted instances, the profit of an item is its area multiplied by a random factor in [0.25, 0.75]. The instances <code class="code docutils literal notranslate"><span class="pre">ATP10</span></code> to <code class="code docutils literal notranslate"><span class="pre">ATP29</span></code> are unconstrained: their files don’t give numbers of copies, so each item type has a single copy unless the benchmark sets them. In the instances <code class="code docutils literal notranslate"><span class="pre">ATP30</span></code> to <code class="code docutils literal notranslate"><span class="pre">ATP49</span></code>, the number of copies of an item type is the minimum of a random number in [1, 10] and of the number of copies which fit in the bin.</p>
+<p>When these instances are used for a bin packing problem, as by Silva et al. (2010) and Chen et al. (2016), the numbers of copies are the numbers of items to pack, and the profits are ignored.</p>
+<p>The instances are in the <code class="code docutils literal notranslate"><span class="pre">data/rectangle/alvarez2002</span></code> directory.</p>
+<p>Used by: <a class="reference internal" href="../benchmarks/rectangleguillotine/bin_packing_3hvo.html#benchmarks-rectangleguillotine-bin-packing-3hvo"><span class="std std-ref">Bin packing, three stages, homogenous strips</span></a> (<code class="code docutils literal notranslate"><span class="pre">ATP30</span></code> to <code class="code docutils literal notranslate"><span class="pre">ATP49</span></code>).</p>
+</section>
+<section id="classical-instances-of-the-constrained-two-dimensional-cutting-problem">
+<span id="datasets-rectangle-constrained-cutting"></span><h2>Classical instances of the constrained two-dimensional cutting problem<a class="headerlink" href="#classical-instances-of-the-constrained-two-dimensional-cutting-problem" title="Link to this heading">¶</a></h2>
+<p>Several directories contain the small classical instances of the constrained two-dimensional cutting problem: a single bin, and item types with a maximum number of copies and a profit to maximize. Many of them are also used by Cung et al. (2000) and Alvarez-Valdés et al. (2002).</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Directory</p></th>
+<th class="head"><p>Origin</p></th>
+<th class="head"><p>Instances</p></th>
+<th class="head"><p>Item types</p></th>
+<th class="head"><p>Copies per item type</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">wang1983</span></code></p></td>
+<td><p>Wang (1983)</p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">W</span></code>, <code class="code docutils literal notranslate"><span class="pre">WANG1</span></code> to <code class="code docutils literal notranslate"><span class="pre">WANG3</span></code></p></td>
+<td><p>20</p></td>
+<td><p>1–4</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">oliveira1990</span></code></p></td>
+<td><p>Oliveira and Ferreira (1990)</p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">OF1</span></code>, <code class="code docutils literal notranslate"><span class="pre">OF2</span></code></p></td>
+<td><p>10</p></td>
+<td><p>1–4</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">tschoke1995</span></code></p></td>
+<td><p>Tschöke and Holthöfer (1995)</p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">STS2</span></code>, <code class="code docutils literal notranslate"><span class="pre">STS4</span></code></p></td>
+<td><p>20–30</p></td>
+<td><p>1–5</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">hifi1997a</span></code></p></td>
+<td><p>Hifi (1997) and others</p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">2</span></code>, <code class="code docutils literal notranslate"><span class="pre">3</span></code>, <code class="code docutils literal notranslate"><span class="pre">A1</span></code> to <code class="code docutils literal notranslate"><span class="pre">A5</span></code>, <code class="code docutils literal notranslate"><span class="pre">HH</span></code></p></td>
+<td><p>5–20</p></td>
+<td><p>1–6</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">fayard1998</span></code></p></td>
+<td><p>Fayard et al. (1998)</p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">CU1</span></code> to <code class="code docutils literal notranslate"><span class="pre">CU11</span></code>, <code class="code docutils literal notranslate"><span class="pre">CW1</span></code> to <code class="code docutils literal notranslate"><span class="pre">CW11</span></code></p></td>
+<td><p>25–60</p></td>
+<td><p>1–12</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000</span></code></p></td>
+<td><p>Cung et al. (2000)</p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">CHL1</span></code> to <code class="code docutils literal notranslate"><span class="pre">CHL7</span></code>, <code class="code docutils literal notranslate"><span class="pre">Hchl1</span></code> to <code class="code docutils literal notranslate"><span class="pre">Hchl9</span></code></p></td>
+<td><p>10–40</p></td>
+<td><p>1–8</p></td>
+</tr>
+</tbody>
+</table>
+<p>The instances whose name ends with <code class="code docutils literal notranslate"><span class="pre">s</span></code> (for example <code class="code docutils literal notranslate"><span class="pre">CHL1s</span></code>) have the same items as the instance without the suffix, without profits: the profit of an item is then its area. The <code class="code docutils literal notranslate"><span class="pre">fayard1998</span></code> directory also contains the unconstrained instances <code class="code docutils literal notranslate"><span class="pre">UU1</span></code> to <code class="code docutils literal notranslate"><span class="pre">UU11</span></code> and <code class="code docutils literal notranslate"><span class="pre">UW1</span></code> to <code class="code docutils literal notranslate"><span class="pre">UW11</span></code> (a single copy per item type in the files).</p>
+<p>When these instances are used for a bin packing problem, as by Silva et al. (2010) and Chen et al. (2016), the numbers of copies are the numbers of items to pack, and the profits are ignored.</p>
+<p>Used by: <a class="reference internal" href="../benchmarks/rectangleguillotine/bin_packing_3hvo.html#benchmarks-rectangleguillotine-bin-packing-3hvo"><span class="std std-ref">Bin packing, three stages, homogenous strips</span></a> (30 instances of these directories).</p>
+</section>
+<section id="cintra-et-al-2008">
+<span id="datasets-rectangle-cintra2008"></span><h2>Cintra et al. (2008)<a class="headerlink" href="#cintra-et-al-2008" title="Link to this heading">¶</a></h2>
+<p>The 12 instances <code class="code docutils literal notranslate"><span class="pre">gcut1d</span></code> to <code class="code docutils literal notranslate"><span class="pre">gcut12d</span></code> of Cintra et al. (2008), built from the instances <code class="code docutils literal notranslate"><span class="pre">gcut1</span></code> to <code class="code docutils literal notranslate"><span class="pre">gcut12</span></code> of Beasley (1985) for the two-dimensional cutting stock problem with several bin types:</p>
+<ul class="simple">
+<li><p>each item type has a random number of copies between 1 and 100; the instances have 10 to 50 item types and 590 to 2751 items;</p></li>
+<li><p>the original bins are squares of side 250 (<code class="code docutils literal notranslate"><span class="pre">gcut1d</span></code> to <code class="code docutils literal notranslate"><span class="pre">gcut4d</span></code>), 500 (<code class="code docutils literal notranslate"><span class="pre">gcut5d</span></code> to <code class="code docutils literal notranslate"><span class="pre">gcut8d</span></code>) and 1000 (<code class="code docutils literal notranslate"><span class="pre">gcut9d</span></code> to <code class="code docutils literal notranslate"><span class="pre">gcut12d</span></code>);</p></li>
+<li><p>each instance has three bin types: the original bin, of size <span class="math notranslate nohighlight">\(L \times W\)</span>, and two bins of sizes <span class="math notranslate nohighlight">\(1.1 L \times 0.9 W\)</span> and <span class="math notranslate nohighlight">\(1.2 L \times 0.8 W\)</span>. The cost of a bin is its area.</p></li>
+</ul>
+<p>The instances are in two directories:</p>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">data/rectangle/cintra2008</span></code>: with the three bin types;</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">data/rectangle/cintra2008_1bintype</span></code>: with the original bin only, as used by Chen et al. (2016).</p></li>
+</ul>
+<p>Used by: <a class="reference internal" href="../benchmarks/rectangleguillotine/cutting_stock_3hao.html#benchmarks-rectangleguillotine-cutting-stock-3hao"><span class="std std-ref">Cutting stock, three stages, homogenous strips</span></a> (one bin type) and <a class="reference internal" href="../benchmarks/rectangleguillotine/variable_sized_cutting_stock_2nh.html#benchmarks-rectangleguillotine-variable-sized-cutting-stock-2nh"><span class="std std-ref">Variable-sized cutting stock, two stages</span></a> (three bin types).</p>
+</section>
+<section id="imahori-et-al-2005">
+<span id="datasets-rectangle-imahori2005"></span><h2>Imahori et al. (2005)<a class="headerlink" href="#imahori-et-al-2005" title="Link to this heading">¶</a></h2>
+<p>The 60 instances of class 30 of Imahori et al. (2005), for the two-dimensional cutting stock problem. They form 12 groups of 5 instances; the instances of a group have the same items and different bins. Each instance has a single bin type. Their names give:</p>
+<ul class="simple">
+<li><p>the number of item types: 20 (<code class="code docutils literal notranslate"><span class="pre">A</span></code>), 30 (<code class="code docutils literal notranslate"><span class="pre">B</span></code>), 40 (<code class="code docutils literal notranslate"><span class="pre">C</span></code>) or 50 (<code class="code docutils literal notranslate"><span class="pre">D</span></code>);</p></li>
+<li><p>the numbers of copies of the item types: large, from 101 to 200 (<code class="code docutils literal notranslate"><span class="pre">L</span></code>), small, from 1 to 25 (<code class="code docutils literal notranslate"><span class="pre">S</span></code>), or variable, from 1 to 200 (<code class="code docutils literal notranslate"><span class="pre">V</span></code>);</p></li>
+<li><p>the size of the bin: 1400 × 700 (<code class="code docutils literal notranslate"><span class="pre">X</span></code>), 1700 × 850 (<code class="code docutils literal notranslate"><span class="pre">Y</span></code>), 2000 × 1000 (<code class="code docutils literal notranslate"><span class="pre">Z</span></code>), 2800 × 1400 (<code class="code docutils literal notranslate"><span class="pre">ZZ</span></code>) or 4000 × 2000 (<code class="code docutils literal notranslate"><span class="pre">ZZZ</span></code>).</p></li>
+</ul>
+<p>For example, <code class="code docutils literal notranslate"><span class="pre">BVZ</span></code> has 30 item types with variable numbers of copies, and bins of size 2000 × 1000.</p>
+<p>The instances are in the <code class="code docutils literal notranslate"><span class="pre">data/rectangle/imahori2005</span></code> directory.</p>
+<p>Used by: <a class="reference internal" href="../benchmarks/rectangleguillotine/cutting_stock_3hao.html#benchmarks-rectangleguillotine-cutting-stock-3hao"><span class="std std-ref">Cutting stock, three stages, homogenous strips</span></a>.</p>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>“Two Algorithms for Constrained Two-Dimensional Cutting Stock Problems” (Wang, 1983)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1287/opre.31.3.573">https://doi.org/10.1287/opre.31.3.573</a></p></li>
+</ul>
+</li>
+<li><p>“Algorithms for Unconstrained Two-Dimensional Guillotine Cutting” (Beasley, 1985)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1057/jors.1985.51">https://doi.org/10.1057/jors.1985.51</a></p></li>
+</ul>
+</li>
+<li><p>“Two-Dimensional Finite Bin-Packing Algorithms” (Berkey and Wang, 1987)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1057/jors.1987.70">https://doi.org/10.1057/jors.1987.70</a></p></li>
+</ul>
+</li>
+<li><p>“An improved version of Wang’s algorithm for two-dimensional cutting problems” (Oliveira and Ferreira, 1990)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/0377-2217(90)90361-E">https://doi.org/10.1016/0377-2217(90)90361-E</a></p></li>
+</ul>
+</li>
+<li><p>“A new parallel approach to the constrained two-dimensional cutting stock problem” (Tschöke and Holthöfer, 1995)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1007/3-540-60321-2_24">https://doi.org/10.1007/3-540-60321-2_24</a></p></li>
+</ul>
+</li>
+<li><p>“An improvement of Viswanathan and Bagchi’s exact algorithm for constrained two-dimensional cutting stock” (Hifi, 1997)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/S0305-0548(96)00095-0">https://doi.org/10.1016/S0305-0548(96)00095-0</a></p></li>
+</ul>
+</li>
+<li><p>“Exact Solution of the Two-Dimensional Finite Bin Packing Problem” (Martello and Vigo, 1998)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1287/mnsc.44.3.388">https://doi.org/10.1287/mnsc.44.3.388</a></p></li>
+</ul>
+</li>
+<li><p>“An efficient approach for large-scale two-dimensional guillotine cutting stock problems” (Fayard, Hifi and Zissimopoulos, 1998)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1057/palgrave.jors.2600638">https://doi.org/10.1057/palgrave.jors.2600638</a></p></li>
+</ul>
+</li>
+<li><p>“Constrained two-dimensional cutting stock problems a best-first branch-and-bound algorithm” (Cung, Hifi and Le Cun, 2000)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1111/j.1475-3995.2000.tb00194.x">https://doi.org/10.1111/j.1475-3995.2000.tb00194.x</a></p></li>
+</ul>
+</li>
+<li><p>“A tabu search algorithm for large-scale guillotine (un)constrained two-dimensional cutting problems” (Alvarez-Valdés, Parajón and Tamarit, 2002)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/S0305-0548(00)00095-2">https://doi.org/10.1016/S0305-0548(00)00095-2</a></p></li>
+</ul>
+</li>
+<li><p>“Generating optimal T-shape cutting patterns for rectangular blanks” (Cui, 2004)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1243/0954405041486037">https://doi.org/10.1243/0954405041486037</a></p></li>
+</ul>
+</li>
+<li><p>“Local Search Algorithms for the Two-Dimensional Cutting Stock Problem with a Given Number of Different Patterns” (Imahori, Yagiura, Umetani, Adachi and Ibaraki, 2005)</p>
+<ul>
+<li><p>In “Metaheuristics: Progress as Real Problem Solvers”, Springer</p></li>
+</ul>
+</li>
+<li><p>“Algorithms for two-dimensional cutting stock and strip packing problems using dynamic programming and column generation” (Cintra, Miyazawa, Wakabayashi and Xavier, 2008)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/j.ejor.2007.08.007">https://doi.org/10.1016/j.ejor.2007.08.007</a></p></li>
+</ul>
+</li>
+<li><p>“An integer programming model for two- and three-stage two-dimensional cutting stock problems” (Silva, Alvelos and Valério de Carvalho, 2010)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/j.ejor.2010.01.039">https://doi.org/10.1016/j.ejor.2010.01.039</a></p></li>
+</ul>
+</li>
+<li><p>“Sequential value correction heuristic for the two-dimensional cutting stock problem with three-staged homogenous patterns” (Chen, Cui and Chen, 2016)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1080/10556788.2015.1048860">https://doi.org/10.1080/10556788.2015.1048860</a></p></li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../benchmarks.html">Benchmarks</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Rectangle datasets</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#berkey-and-wang-1987-martello-and-vigo-1998">Berkey and Wang (1987), Martello and Vigo (1998)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#cui-2004">Cui (2004)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#alvarez-valdes-et-al-2002">Alvarez-Valdés et al. (2002)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#classical-instances-of-the-constrained-two-dimensional-cutting-problem">Classical instances of the constrained two-dimensional cutting problem</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#cintra-et-al-2008">Cintra et al. (2008)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#imahori-et-al-2005">Imahori et al. (2005)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#references">References</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../internals/overview.html">Solver internals</a></li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="../internals/overview.html" title="Solver internals"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="../datasets.html" title="Datasets"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../datasets.html" >Datasets</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Rectangle datasets</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>

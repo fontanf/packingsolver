@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Cutting stock, three stages, homogenous strips &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Variable-sized cutting stock, two stages" href="variable_sized_cutting_stock_2nh.html" />
+    <link rel="prev" title="Cutting stock, unlimited stages, rotated items" href="cutting_stock_ur_cui2004.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="variable_sized_cutting_stock_2nh.html" title="Variable-sized cutting stock, two stages"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="cutting_stock_ur_cui2004.html" title="Cutting stock, unlimited stages, rotated items"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" accesskey="U"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Cutting stock, three stages, homogenous strips</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="cutting-stock-three-stages-homogenous-strips">
+<span id="benchmarks-rectangleguillotine-cutting-stock-3hao"></span><h1>Cutting stock, three stages, homogenous strips<a class="headerlink" href="#cutting-stock-three-stages-homogenous-strips" title="Link to this heading">¶</a></h1>
+<p>This page reports the results of the <a class="reference internal" href="../../rectangleguillotine.html#rectangleguillotine"><span class="std std-ref">rectangle-guillotine</span></a> solver on the two-dimensional cutting stock problem with three-staged guillotine cuts and homogenous strips: bin packing instances with many copies per item type and many bins, the sets C and D of Chen et al. (2016). The instances with few copies per item type are on the page <a class="reference internal" href="bin_packing_3hvo.html#benchmarks-rectangleguillotine-bin-packing-3hvo"><span class="std std-ref">Bin packing, three stages, homogenous strips</span></a>.</p>
+<p>Summary:</p>
+<ul class="simple">
+<li><p>On the 12 instances of Cintra et al. (2008), with a time limit of 5 seconds, PackingSolver finds the <strong>best known solution on all the instances</strong>, and improves the solutions of Chen et al. (2016) on 2 of them.</p></li>
+<li><p>On the 60 instances of Imahori et al. (2005), with a time limit of 60 seconds, PackingSolver uses <strong>49 bins fewer</strong> than Chen et al. (2016) in total (15825 against 15874), but <strong>73 bins more</strong> than the best known solutions (15752). It finds the best known solution on 30 instances.</p></li>
+</ul>
+<section id="problem">
+<h2>Problem<a class="headerlink" href="#problem" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Problem type: <a class="reference internal" href="../../rectangleguillotine.html#rectangleguillotine"><span class="std std-ref">rectangle-guillotine</span></a></p></li>
+<li><p>Objective: <code class="code docutils literal notranslate"><span class="pre">bin-packing</span></code></p></li>
+<li><p>Bins: a single bin type with an unlimited number of copies, without trims</p></li>
+<li><p>Items: oriented (no rotation), up to 200 copies per item type (50 on average for set C, 84 for set D)</p></li>
+<li><p>Cutting constraints: three stages, homogenous strips, zero cut thickness, first-stage cuts in any direction, chosen for each bin (<code class="code docutils literal notranslate"><span class="pre">--predefined</span> <span class="pre">3HAO</span></code>: <strong>3</strong> stages, <strong>H</strong>omogenous strips, <strong>A</strong>ny direction of the first-stage cuts, <strong>O</strong>riented items)</p></li>
+</ul>
+<p>In a three-staged pattern, the first-stage cuts split the bin into segments, the second-stage cuts split each segment into strips, and the third-stage cuts split each strip into items. A strip is homogenous if all its items are copies of the same item type. So no trimming is needed: the third-stage cuts directly produce the items. These patterns are simple to cut, and some cutting machines require them (Chen et al., 2016).</p>
+</section>
+<section id="instances">
+<h2>Instances<a class="headerlink" href="#instances" title="Link to this heading">¶</a></h2>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Set of Chen et al. (2016)</p></th>
+<th class="head"><p>Instances</p></th>
+<th class="head"><p>Dataset</p></th>
+<th class="head"><p>Benchmark</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>C</p></td>
+<td><p>12</p></td>
+<td><p><a class="reference internal" href="../../datasets/rectangle.html#datasets-rectangle-cintra2008"><span class="std std-ref">Cintra et al. (2008)</span></a>, original bin only</p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">rectangleguillotine_bin_packing_3hao_cintra2008</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>D</p></td>
+<td><p>60</p></td>
+<td><p><a class="reference internal" href="../../datasets/rectangle.html#datasets-rectangle-imahori2005"><span class="std std-ref">Imahori et al. (2005)</span></a></p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">rectangleguillotine_bin_packing_3hao_imahori2005</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>The instances have 225 to 7813 items, and the solutions use 6 to 1287 bins. The best known values are in the <code class="code docutils literal notranslate"><span class="pre">data/rectangle/data_bin_packing_3hao_cintra2008.csv</span></code> and <code class="code docutils literal notranslate"><span class="pre">data/rectangle/data_bin_packing_3hao_imahori2005.csv</span></code> files.</p>
+</section>
+<section id="solver-configuration">
+<h2>Solver configuration<a class="headerlink" href="#solver-configuration" title="Link to this heading">¶</a></h2>
+<p>Each instance is solved with the following command (see <code class="code docutils literal notranslate"><span class="pre">scripts/run_benchmarks.py</span></code>):</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>packingsolver_rectangleguillotine<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--items<span class="w"> </span>data/rectangle/imahori2005/ALX<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--bin-infinite-copies<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--objective<span class="w"> </span>bin-packing<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--predefined<span class="w"> </span>3HAO<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--time-limit<span class="w"> </span><span class="m">60</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Optimization mode:</strong> <a class="reference internal" href="../../optimization_modes.html#optimization-modes"><span class="std std-ref">anytime</span></a> (the default). The algorithms are run concurrently, in threads, until the time limit is reached.</p></li>
+<li><p><strong>Time limit:</strong> 5 seconds per instance for the instances of Cintra et al. (2008), and 60 seconds for the instances of Imahori et al. (2005).</p></li>
+<li><p><strong>Version:</strong> commit <code class="code docutils literal notranslate"><span class="pre">5e05ef799</span></code> of PackingSolver (December 2026), with commit <code class="code docutils literal notranslate"><span class="pre">77d2359</span></code> of ColumnGenerationSolver.</p></li>
+<li><p><strong>Machine:</strong> Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.</p></li>
+</ul>
+<p>With this configuration, the <a class="reference internal" href="../../internals/algorithm_selection.html#internals-algorithm-selection"><span class="std std-ref">algorithm selection</span></a> runs the <a class="reference internal" href="../../internals/generic_algorithms/sequential_value_correction.html#internals-generic-algorithms-sequential-value-correction"><span class="std std-ref">sequential value correction</span></a>, with:</p>
+<ul class="simple">
+<li><p>the <a class="reference internal" href="../../internals/generic_algorithms/column_generation.html#internals-generic-algorithms-column-generation"><span class="std std-ref">column generation</span></a>, on the instances where the item types have many copies compared to the number of items in a bin, or where few items fit in a bin;</p></li>
+<li><p>the <a class="reference internal" href="../../internals/rectangleguillotine/tree_search.html#internals-rectangleguillotine-tree-search"><span class="std std-ref">tree search</span></a> on the other instances.</p></li>
+</ul>
+</section>
+<section id="results">
+<h2>Results<a class="headerlink" href="#results" title="Link to this heading">¶</a></h2>
+<p>The results are given for the runs <code class="code docutils literal notranslate"><span class="pre">2026-12-23_13-11-33</span></code> (Cintra et al., 2008) and <code class="code docutils literal notranslate"><span class="pre">2026-12-23_13-26-14</span></code> (Imahori et al., 2005).</p>
+<p>The solutions of PackingSolver are compared with those of the sequential value correction heuristic SVC3H of Chen et al. (2016), run on a 2.53 GHz Intel Core i3. For each instance or group of instances, the best of the two solutions is in bold. The times of Chen et al. (2016) are their total computation times; for PackingSolver, the time is the time at which the best solution was found.</p>
+<section id="cintra-et-al-2008">
+<h3>Cintra et al. (2008)<a class="headerlink" href="#cintra-et-al-2008" title="Link to this heading">¶</a></h3>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instance</p></th>
+<th class="head"><p>Best known solution</p></th>
+<th class="head"><p>Chen et al. (2016)</p></th>
+<th class="head"><p>PackingSolver</p></th>
+<th class="head"><p>Time to best (s)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut1d</span></code></p></td>
+<td><p>294</p></td>
+<td><p><strong>294</strong></p></td>
+<td><p><strong>294</strong></p></td>
+<td><p>0.07</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut2d</span></code></p></td>
+<td><p>345</p></td>
+<td><p><strong>345</strong></p></td>
+<td><p><strong>345</strong></p></td>
+<td><p>0.06</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut3d</span></code></p></td>
+<td><p>332</p></td>
+<td><p><strong>332</strong></p></td>
+<td><p><strong>332</strong></p></td>
+<td><p>1.51</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut4d</span></code></p></td>
+<td><p>836</p></td>
+<td><p><strong>836</strong></p></td>
+<td><p><strong>836</strong></p></td>
+<td><p>1.01</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut5d</span></code></p></td>
+<td><p>197</p></td>
+<td><p><strong>197</strong></p></td>
+<td><p><strong>197</strong></p></td>
+<td><p>0.02</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut6d</span></code></p></td>
+<td><p>343</p></td>
+<td><p><strong>343</strong></p></td>
+<td><p><strong>343</strong></p></td>
+<td><p>0.57</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut7d</span></code></p></td>
+<td><p>591</p></td>
+<td><p><strong>591</strong></p></td>
+<td><p><strong>591</strong></p></td>
+<td><p>0.26</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut8d</span></code></p></td>
+<td><p>690</p></td>
+<td><p>697</p></td>
+<td><p><strong>690</strong></p></td>
+<td><p>1.77</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut9d</span></code></p></td>
+<td><p>131</p></td>
+<td><p><strong>131</strong></p></td>
+<td><p><strong>131</strong></p></td>
+<td><p>0.02</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut10d</span></code></p></td>
+<td><p>293</p></td>
+<td><p>295</p></td>
+<td><p><strong>293</strong></p></td>
+<td><p>0.11</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut11d</span></code></p></td>
+<td><p>330</p></td>
+<td><p><strong>330</strong></p></td>
+<td><p><strong>330</strong></p></td>
+<td><p>0.50</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">gcut12d</span></code></p></td>
+<td><p>672</p></td>
+<td><p><strong>672</strong></p></td>
+<td><p><strong>672</strong></p></td>
+<td><p>1.10</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>5054</strong></p></td>
+<td><p><strong>5063</strong></p></td>
+<td><p><strong>5054</strong></p></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>PackingSolver finds the best known solution on the 12 instances, and improves the solutions of Chen et al. (2016) on <code class="code docutils literal notranslate"><span class="pre">gcut8d</span></code> (690 bins against 697) and <code class="code docutils literal notranslate"><span class="pre">gcut10d</span></code> (293 against 295). The mean time of Chen et al. (2016) is 19.7 seconds; PackingSolver finds its best solutions after 0.58 seconds on average, at most 1.8 seconds.</p>
+</section>
+<section id="imahori-et-al-2005">
+<h3>Imahori et al. (2005)<a class="headerlink" href="#imahori-et-al-2005" title="Link to this heading">¶</a></h3>
+<p>The table below gives the results per group of 5 instances with the same items (for example, <code class="code docutils literal notranslate"><span class="pre">AL*</span></code> stands for <code class="code docutils literal notranslate"><span class="pre">ALX</span></code>, <code class="code docutils literal notranslate"><span class="pre">ALY</span></code>, <code class="code docutils literal notranslate"><span class="pre">ALZ</span></code>, <code class="code docutils literal notranslate"><span class="pre">ALZZ</span></code> and <code class="code docutils literal notranslate"><span class="pre">ALZZZ</span></code>; see the <a class="reference internal" href="../../datasets/rectangle.html#datasets-rectangle-imahori2005"><span class="std std-ref">naming of the instances</span></a>):</p>
+<ul class="simple">
+<li><p>Best known, Chen et al., PackingSolver: the total numbers of bins;</p></li>
+<li><p>Time: the mean computation time of Chen et al. (2016);</p></li>
+<li><p>#Best: the number of instances where PackingSolver finds the best known solution;</p></li>
+<li><p>Better / worse: the numbers of instances where PackingSolver is better or worse than Chen et al. (2016);</p></li>
+<li><p>Time to best: the mean time at which PackingSolver finds its best solution.</p></li>
+</ul>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Group</p></th>
+<th class="head"><p>Best known</p></th>
+<th class="head"><p>Chen et al.</p></th>
+<th class="head"><p>Time (s)</p></th>
+<th class="head"><p>PackingSolver</p></th>
+<th class="head"><p>#Best</p></th>
+<th class="head"><p>Better / worse</p></th>
+<th class="head"><p>Time to best (s)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">AL*</span></code></p></td>
+<td><p>1146</p></td>
+<td><p>1162</p></td>
+<td><p>164.0</p></td>
+<td><p><strong>1149</strong></p></td>
+<td><p>2</p></td>
+<td><p>1 / 1</p></td>
+<td><p>19.1</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">AS*</span></code></p></td>
+<td><p>122</p></td>
+<td><p><strong>122</strong></p></td>
+<td><p>57.5</p></td>
+<td><p><strong>122</strong></p></td>
+<td><p>5</p></td>
+<td><p>0 / 0</p></td>
+<td><p>0.4</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">AV*</span></code></p></td>
+<td><p>790</p></td>
+<td><p>798</p></td>
+<td><p>120.5</p></td>
+<td><p><strong>793</strong></p></td>
+<td><p>2</p></td>
+<td><p>2 / 2</p></td>
+<td><p>18.6</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">BL*</span></code></p></td>
+<td><p>2585</p></td>
+<td><p>2591</p></td>
+<td><p>351.4</p></td>
+<td><p><strong>2590</strong></p></td>
+<td><p>3</p></td>
+<td><p>2 / 1</p></td>
+<td><p>19.8</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">BS*</span></code></p></td>
+<td><p>181</p></td>
+<td><p><strong>181</strong></p></td>
+<td><p>104.1</p></td>
+<td><p><strong>181</strong></p></td>
+<td><p>5</p></td>
+<td><p>0 / 0</p></td>
+<td><p>16.6</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">BV*</span></code></p></td>
+<td><p>1341</p></td>
+<td><p>1360</p></td>
+<td><p>253.6</p></td>
+<td><p><strong>1344</strong></p></td>
+<td><p>2</p></td>
+<td><p>3 / 1</p></td>
+<td><p>11.8</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">CL*</span></code></p></td>
+<td><p>2740</p></td>
+<td><p>2767</p></td>
+<td><p>208.7</p></td>
+<td><p><strong>2756</strong></p></td>
+<td><p>0</p></td>
+<td><p>1 / 4</p></td>
+<td><p>27.1</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">CS*</span></code></p></td>
+<td><p>221</p></td>
+<td><p>223</p></td>
+<td><p>94.8</p></td>
+<td><p><strong>222</strong></p></td>
+<td><p>4</p></td>
+<td><p>1 / 0</p></td>
+<td><p>8.6</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">CV*</span></code></p></td>
+<td><p>971</p></td>
+<td><p><strong>976</strong></p></td>
+<td><p>151.5</p></td>
+<td><p><strong>976</strong></p></td>
+<td><p>2</p></td>
+<td><p>1 / 2</p></td>
+<td><p>12.7</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">DL*</span></code></p></td>
+<td><p>3191</p></td>
+<td><p><strong>3210</strong></p></td>
+<td><p>169.3</p></td>
+<td><p>3217</p></td>
+<td><p>1</p></td>
+<td><p>1 / 3</p></td>
+<td><p>27.5</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">DS*</span></code></p></td>
+<td><p>266</p></td>
+<td><p><strong>267</strong></p></td>
+<td><p>135.4</p></td>
+<td><p>268</p></td>
+<td><p>3</p></td>
+<td><p>0 / 1</p></td>
+<td><p>8.7</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">DV*</span></code></p></td>
+<td><p>2198</p></td>
+<td><p>2217</p></td>
+<td><p>477.1</p></td>
+<td><p><strong>2207</strong></p></td>
+<td><p>1</p></td>
+<td><p>2 / 2</p></td>
+<td><p>31.1</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>15752</strong></p></td>
+<td><p><strong>15874</strong></p></td>
+<td><p><strong>190.7</strong></p></td>
+<td><p><strong>15825</strong></p></td>
+<td><p><strong>30</strong></p></td>
+<td><p><strong>14 / 17</strong></p></td>
+<td><p><strong>16.8</strong></p></td>
+</tr>
+</tbody>
+</table>
+<p>PackingSolver uses 49 bins fewer than Chen et al. (2016) in total. It is better on 14 instances and worse on 17. Its gap to the best known solutions is 0.46 % in total. It is mostly on the instances with large or variable numbers of copies: 27 of the 30 instances where PackingSolver doesn’t find the best known solution are in the <code class="code docutils literal notranslate"><span class="pre">L</span></code> (large) and <code class="code docutils literal notranslate"><span class="pre">V</span></code> (variable) groups. On several of them, PackingSolver finds its best solution after 40 seconds or more (for example <code class="code docutils literal notranslate"><span class="pre">CLY</span></code>, <code class="code docutils literal notranslate"><span class="pre">DLZ</span></code>, <code class="code docutils literal notranslate"><span class="pre">DVZ</span></code>), so the time limit matters there.</p>
+</section>
+</section>
+<section id="reproducing-the-results">
+<h2>Reproducing the results<a class="headerlink" href="#reproducing-the-results" title="Link to this heading">¶</a></h2>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/download_data.py
+cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--parallel
+cmake<span class="w"> </span>--install<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--prefix<span class="w"> </span>install
+python3<span class="w"> </span>scripts/run_benchmarks.py<span class="w"> </span>rectangleguillotine_bin_packing_3hao_cintra2008
+python3<span class="w"> </span>scripts/run_benchmarks.py<span class="w"> </span>rectangleguillotine_bin_packing_3hao_imahori2005
+streamlit<span class="w"> </span>run<span class="w"> </span>scripts/process_benchmarks.py
+</pre></div>
+</div>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>“Local Search Algorithms for the Two-Dimensional Cutting Stock Problem with a Given Number of Different Patterns” (Imahori, Yagiura, Umetani, Adachi and Ibaraki, 2005)</p>
+<ul>
+<li><p>In “Metaheuristics: Progress as Real Problem Solvers”, Springer</p></li>
+</ul>
+</li>
+<li><p>“Algorithms for two-dimensional cutting stock and strip packing problems using dynamic programming and column generation” (Cintra, Miyazawa, Wakabayashi and Xavier, 2008)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/j.ejor.2007.08.007">https://doi.org/10.1016/j.ejor.2007.08.007</a></p></li>
+</ul>
+</li>
+<li><p>“Sequential value correction heuristic for the two-dimensional cutting stock problem with three-staged homogenous patterns” (Chen, Cui and Chen, 2016)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1080/10556788.2015.1048860">https://doi.org/10.1080/10556788.2015.1048860</a></p></li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../../benchmarks.html">Benchmarks</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="bin_packing_uo.html">Bin packing, unlimited stages, oriented items</a></li>
+<li class="toctree-l3"><a class="reference internal" href="bin_packing_3hvo.html">Bin packing, three stages, homogenous strips</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cutting_stock_ur_cui2004.html">Cutting stock, unlimited stages, rotated items</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Cutting stock, three stages, homogenous strips</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#problem">Problem</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#instances">Instances</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#solver-configuration">Solver configuration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#results">Results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#reproducing-the-results">Reproducing the results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#references">References</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="variable_sized_cutting_stock_2nh.html">Variable-sized cutting stock, two stages</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">boxstacks</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../datasets/rectangle.html">Rectangle datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../internals/overview.html">Solver internals</a></li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="variable_sized_cutting_stock_2nh.html" title="Variable-sized cutting stock, two stages"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="cutting_stock_ur_cui2004.html" title="Cutting stock, unlimited stages, rotated items"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" ><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Cutting stock, three stages, homogenous strips</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>

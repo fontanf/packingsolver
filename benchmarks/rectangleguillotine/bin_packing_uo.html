@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Bin packing, unlimited stages, oriented items &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Bin packing, three stages, homogenous strips" href="bin_packing_3hvo.html" />
+    <link rel="prev" title="rectangle-guillotine solver" href="../rectangleguillotine.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="bin_packing_3hvo.html" title="Bin packing, three stages, homogenous strips"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="../rectangleguillotine.html" title="rectangle-guillotine solver"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" accesskey="U"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Bin packing, unlimited stages, oriented items</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="bin-packing-unlimited-stages-oriented-items">
+<span id="benchmarks-rectangleguillotine-bin-packing-uo"></span><h1>Bin packing, unlimited stages, oriented items<a class="headerlink" href="#bin-packing-unlimited-stages-oriented-items" title="Link to this heading">¶</a></h1>
+<p>This page reports the results of the <a class="reference internal" href="../../rectangleguillotine.html#rectangleguillotine"><span class="std std-ref">rectangle-guillotine</span></a> solver on the two-dimensional bin packing problem with guillotine cuts and without rotation, denoted 2BP|O|G by Lodi et al. (1999) and 2BPP-G by Wang et al. (2025), on the classical instances of Berkey and Wang (1987) and Martello and Vigo (1998).</p>
+<p>Summary:</p>
+<ul class="simple">
+<li><p><strong>496 of the 500 instances are solved to optimality</strong> within the time limit of 30 minutes.</p></li>
+<li><p>The solutions use <strong>7230 bins</strong> in total, 2 fewer than the state-of-the-art algorithm (NE-BPC, Wang et al., 2025), which proves 488 instances optimal with a time limit of one hour.</p></li>
+<li><p>The 4 remaining instances are open: the best solutions found use one bin more than the best bounds.</p></li>
+</ul>
+<section id="problem">
+<h2>Problem<a class="headerlink" href="#problem" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Problem type: <a class="reference internal" href="../../rectangleguillotine.html#rectangleguillotine"><span class="std std-ref">rectangle-guillotine</span></a></p></li>
+<li><p>Objective: <code class="code docutils literal notranslate"><span class="pre">bin-packing</span></code></p></li>
+<li><p>Bins: a single bin type with an unlimited number of copies, without trims</p></li>
+<li><p>Items: oriented (no rotation), a single copy per item type</p></li>
+<li><p>Cutting constraints: unlimited number of stages, zero cut thickness (<code class="code docutils literal notranslate"><span class="pre">--predefined</span> <span class="pre">UO</span></code>: <strong>U</strong>nlimited number of stages, <strong>O</strong>riented items)</p></li>
+</ul>
+</section>
+<section id="instances">
+<h2>Instances<a class="headerlink" href="#instances" title="Link to this heading">¶</a></h2>
+<p>The benchmark uses the 500 instances of <a class="reference internal" href="../../datasets/rectangle.html#datasets-rectangle-berkey1987-martello1998"><span class="std std-ref">Berkey and Wang (1987) and Martello and Vigo (1998)</span></a>, divided into 10 classes of 50 instances. The best known values and bounds are in <code class="code docutils literal notranslate"><span class="pre">data/rectangle/data_bin_packing_uo.csv</span></code>.</p>
+</section>
+<section id="solver-configuration">
+<h2>Solver configuration<a class="headerlink" href="#solver-configuration" title="Link to this heading">¶</a></h2>
+<p>Each instance is solved with the following command (see <code class="code docutils literal notranslate"><span class="pre">scripts/run_benchmarks.py</span></code>):</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>packingsolver_rectangleguillotine<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--items<span class="w"> </span>data/rectangle/berkey1987/Class_01.2bp_20_1<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--bin-infinite-copies<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--objective<span class="w"> </span>bin-packing<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--predefined<span class="w"> </span>UO<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--optimization-mode<span class="w"> </span>exact<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--time-limit<span class="w"> </span><span class="m">1800</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Optimization mode:</strong> <a class="reference internal" href="../../optimization_modes.html#optimization-modes"><span class="std std-ref">exact</span></a>. The algorithms are run concurrently, in threads, until the best solution is proven optimal or the time limit is reached.</p></li>
+<li><p><strong>Time limit:</strong> 1800 seconds per instance. The time limit isn’t enforced precisely: the solver stopped after 2004 seconds on <code class="code docutils literal notranslate"><span class="pre">Class_06.2bp_40_6</span></code>.</p></li>
+<li><p><strong>Version:</strong> commit <code class="code docutils literal notranslate"><span class="pre">70947ba40</span></code> of PackingSolver (December 2026), with commit <code class="code docutils literal notranslate"><span class="pre">77d2359</span></code> of ColumnGenerationSolver.</p></li>
+<li><p><strong>Machine:</strong> Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.</p></li>
+</ul>
+<p>With this configuration, the <a class="reference internal" href="../../internals/algorithm_selection.html#internals-algorithm-selection"><span class="std std-ref">algorithm selection</span></a> runs:</p>
+<ul class="simple">
+<li><p>the reduction of the instance, then the trivial bound (the area of the items divided by the area of a bin), the bound of the one-dimensional relaxation and the bound of the <a class="reference internal" href="../../internals/rectangle/dual_feasible_functions.html#internals-rectangle-dual-feasible-functions"><span class="std std-ref">dual feasible functions</span></a>;</p></li>
+<li><p>the <a class="reference internal" href="../../internals/generic_algorithms/sequential_value_correction.html#internals-generic-algorithms-sequential-value-correction"><span class="std std-ref">sequential value correction</span></a>, which builds solutions;</p></li>
+<li><p>the <a class="reference internal" href="../../internals/generic_algorithms/column_generation.html#internals-generic-algorithms-column-generation"><span class="std std-ref">column generation</span></a>, used through the <a class="reference internal" href="../../internals/generic_algorithms/sequential_feasibility.html#internals-generic-algorithms-sequential-feasibility"><span class="std std-ref">sequential feasibility</span></a> scheme: starting from the best bound, it tries to find a solution with <span class="math notranslate nohighlight">\(k\)</span> bins and, if its relaxation is infeasible, proves the bound <span class="math notranslate nohighlight">\(k + 1\)</span>.</p></li>
+</ul>
+</section>
+<section id="results">
+<h2>Results<a class="headerlink" href="#results" title="Link to this heading">¶</a></h2>
+<p>The results are given for the run <code class="code docutils literal notranslate"><span class="pre">2026-12-21_14-40-01</span></code>.</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Class</p></th>
+<th class="head"><p>Optimal</p></th>
+<th class="head"><p>Sum of solutions</p></th>
+<th class="head"><p>Sum of bounds</p></th>
+<th class="head"><p>Mean time (s)</p></th>
+<th class="head"><p>Max time (s)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>50</p></td>
+<td><p>997</p></td>
+<td><p>997</p></td>
+<td><p>0.3</p></td>
+<td><p>2</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>50</p></td>
+<td><p>124</p></td>
+<td><p>124</p></td>
+<td><p>1.1</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>50</p></td>
+<td><p>697</p></td>
+<td><p>697</p></td>
+<td><p>14.6</p></td>
+<td><p>177</p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p>49</p></td>
+<td><p>120</p></td>
+<td><p>119</p></td>
+<td><p>47.5</p></td>
+<td><p>1800</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td><p>50</p></td>
+<td><p>893</p></td>
+<td><p>893</p></td>
+<td><p>6.7</p></td>
+<td><p>80</p></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td><p>48</p></td>
+<td><p>110</p></td>
+<td><p>108</p></td>
+<td><p>76.9</p></td>
+<td><p>2004</p></td>
+</tr>
+<tr class="row-even"><td><p>7</p></td>
+<td><p>50</p></td>
+<td><p>825</p></td>
+<td><p>825</p></td>
+<td><p>3.5</p></td>
+<td><p>67</p></td>
+</tr>
+<tr class="row-odd"><td><p>8</p></td>
+<td><p>50</p></td>
+<td><p>833</p></td>
+<td><p>833</p></td>
+<td><p>6.5</p></td>
+<td><p>244</p></td>
+</tr>
+<tr class="row-even"><td><p>9</p></td>
+<td><p>50</p></td>
+<td><p>2130</p></td>
+<td><p>2130</p></td>
+<td><p>0.2</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-odd"><td><p>10</p></td>
+<td><p>49</p></td>
+<td><p>501</p></td>
+<td><p>500</p></td>
+<td><p>106.5</p></td>
+<td><p>1800</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>496</strong></p></td>
+<td><p><strong>7230</strong></p></td>
+<td><p><strong>7226</strong></p></td>
+<td><p><strong>26.4</strong></p></td>
+<td><p><strong>2004</strong></p></td>
+</tr>
+</tbody>
+</table>
+<p>Most instances are solved quickly:</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Time to prove optimality</p></th>
+<th class="head"><p>&lt; 1 s</p></th>
+<th class="head"><p>&lt; 10 s</p></th>
+<th class="head"><p>&lt; 60 s</p></th>
+<th class="head"><p>&lt; 600 s</p></th>
+<th class="head"><p>&lt; 1800 s</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Number of instances</p></td>
+<td><p>311</p></td>
+<td><p>449</p></td>
+<td><p>481</p></td>
+<td><p>493</p></td>
+<td><p>496</p></td>
+</tr>
+</tbody>
+</table>
+<p>The longest instance solved to optimality is <code class="code docutils literal notranslate"><span class="pre">Class_10.2bp_100_2</span></code>, solved in 1106 seconds.</p>
+</section>
+<section id="unsolved-instances">
+<h2>Unsolved instances<a class="headerlink" href="#unsolved-instances" title="Link to this heading">¶</a></h2>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instance</p></th>
+<th class="head"><p>Bound</p></th>
+<th class="head"><p>Solution</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">berkey1987/Class_04.2bp_80_9</span></code></p></td>
+<td><p>3</p></td>
+<td><p>4</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">berkey1987/Class_06.2bp_40_2</span></code></p></td>
+<td><p>1</p></td>
+<td><p>2</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">berkey1987/Class_06.2bp_40_6</span></code></p></td>
+<td><p>1</p></td>
+<td><p>2</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">martello1998/Class_10.2bp_80_2</span></code></p></td>
+<td><p>10</p></td>
+<td><p>11</p></td>
+</tr>
+</tbody>
+</table>
+<p>For all of them, the bound is the trivial bound, and the solution, found by the sequential value correction, is the best known solution.</p>
+<p>The bound 1 of <code class="code docutils literal notranslate"><span class="pre">Class_06.2bp_40_2</span></code> and <code class="code docutils literal notranslate"><span class="pre">Class_06.2bp_40_6</span></code> means that the area of the items is smaller than the area of a bin: the difficulty is to prove that the items can’t be cut from a single bin, which is a guillotine feasibility problem with 40 items. Neither the column generation, nor the cheap bounds of the 1-bin problem prove it.</p>
+</section>
+<section id="comparison-with-the-literature">
+<h2>Comparison with the literature<a class="headerlink" href="#comparison-with-the-literature" title="Link to this heading">¶</a></h2>
+<p>PackingSolver is compared with the state-of-the-art algorithm for this problem, the numerically exact branch-and-price-and-cut algorithm NE-BPC of Wang et al. (2025), run with a single thread (for CPLEX) and a time limit of one hour on an Intel Core i5-10400F.</p>
+<p>The table below reports, for each class:</p>
+<ul class="simple">
+<li><p>#Best: the number of instances where the solution is the best known solution;</p></li>
+<li><p>Bins: the total number of bins of the solutions;</p></li>
+<li><p>#Opt: the number of instances proven optimal;</p></li>
+<li><p>Bound: the sum of the bounds.</p></li>
+</ul>
+<p>The numbers of bins and of instances proven optimal of NE-BPC are from Table 4 of Wang et al. (2025). Its solutions and bounds per instance or per class aren’t reported: its numbers of best known solutions and its bounds are deduced from its results per class and from its totals per number of items (Table EC.5 of Wang et al., 2025).</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head" rowspan="2"><p>Class</p></th>
+<th class="head" colspan="4"><p>NE-BPC</p></th>
+<th class="head" colspan="4"><p>PackingSolver</p></th>
+</tr>
+<tr class="row-even"><th class="head"><p>#Best</p></th>
+<th class="head"><p>Bins</p></th>
+<th class="head"><p>#Opt</p></th>
+<th class="head"><p>Bound</p></th>
+<th class="head"><p>#Best</p></th>
+<th class="head"><p>Bins</p></th>
+<th class="head"><p>#Opt</p></th>
+<th class="head"><p>Bound</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-odd"><td><p>1</p></td>
+<td><p>50</p></td>
+<td><p>997</p></td>
+<td><p>50</p></td>
+<td><p>997</p></td>
+<td><p>50</p></td>
+<td><p>997</p></td>
+<td><p>50</p></td>
+<td><p>997</p></td>
+</tr>
+<tr class="row-even"><td><p>2</p></td>
+<td><p>50</p></td>
+<td><p>124</p></td>
+<td><p>50</p></td>
+<td><p>124</p></td>
+<td><p>50</p></td>
+<td><p>124</p></td>
+<td><p>50</p></td>
+<td><p>124</p></td>
+</tr>
+<tr class="row-odd"><td><p>3</p></td>
+<td><p>50</p></td>
+<td><p>697</p></td>
+<td><p>50</p></td>
+<td><p>697</p></td>
+<td><p>50</p></td>
+<td><p>697</p></td>
+<td><p>50</p></td>
+<td><p>697</p></td>
+</tr>
+<tr class="row-even"><td><p>4</p></td>
+<td><p>50</p></td>
+<td><p>120</p></td>
+<td><p>49</p></td>
+<td><p>119</p></td>
+<td><p>50</p></td>
+<td><p>120</p></td>
+<td><p>49</p></td>
+<td><p>119</p></td>
+</tr>
+<tr class="row-odd"><td><p>5</p></td>
+<td><p>50</p></td>
+<td><p>893</p></td>
+<td><p>50</p></td>
+<td><p>893</p></td>
+<td><p>50</p></td>
+<td><p>893</p></td>
+<td><p>50</p></td>
+<td><p>893</p></td>
+</tr>
+<tr class="row-even"><td><p>6</p></td>
+<td><p>50</p></td>
+<td><p>110</p></td>
+<td><p>48</p></td>
+<td><p>108</p></td>
+<td><p>50</p></td>
+<td><p>110</p></td>
+<td><p>48</p></td>
+<td><p>108</p></td>
+</tr>
+<tr class="row-odd"><td><p>7</p></td>
+<td><p>50</p></td>
+<td><p>825</p></td>
+<td><p>50</p></td>
+<td><p>825</p></td>
+<td><p>50</p></td>
+<td><p>825</p></td>
+<td><p>50</p></td>
+<td><p>825</p></td>
+</tr>
+<tr class="row-even"><td><p>8</p></td>
+<td><p>50</p></td>
+<td><p>833</p></td>
+<td><p>50</p></td>
+<td><p>833</p></td>
+<td><p>50</p></td>
+<td><p>833</p></td>
+<td><p>50</p></td>
+<td><p>833</p></td>
+</tr>
+<tr class="row-odd"><td><p>9</p></td>
+<td><p>50</p></td>
+<td><p>2130</p></td>
+<td><p>50</p></td>
+<td><p>2130</p></td>
+<td><p>50</p></td>
+<td><p>2130</p></td>
+<td><p>50</p></td>
+<td><p>2130</p></td>
+</tr>
+<tr class="row-even"><td><p>10</p></td>
+<td><p>48 <a class="footnote-reference brackets" href="#nebpc-best" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+<td><p>503</p></td>
+<td><p>41</p></td>
+<td><p>494 <a class="footnote-reference brackets" href="#nebpc-bound" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a></p></td>
+<td><p><strong>50</strong></p></td>
+<td><p><strong>501</strong></p></td>
+<td><p><strong>49</strong></p></td>
+<td><p><strong>500</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Total</strong></p></td>
+<td><p><strong>498</strong></p></td>
+<td><p><strong>7232</strong></p></td>
+<td><p><strong>488</strong></p></td>
+<td><p><strong>7220</strong></p></td>
+<td><p><strong>500</strong></p></td>
+<td><p><strong>7230</strong></p></td>
+<td><p><strong>496</strong></p></td>
+<td><p><strong>7226</strong></p></td>
+</tr>
+</tbody>
+</table>
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="nebpc-best" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
+<p>Wang et al. (2025) don’t report the solutions of NE-BPC per instance. In classes 1 to 9, its total number of bins equals the sum of the best known solution values, so all its solutions are best known solutions. In class 10, its total is 2 bins more than the sum of the best known solution values. Table EC.5 of Wang et al. (2025), which gives the total number of bins for each number of items, shows that NE-BPC uses one bin more than the best known solutions on the instances with 80 items and one bin more on the instances with 100 items. So 2 instances of class 10 are not solved to the best known solution value.</p>
+</aside>
+<aside class="footnote brackets" id="nebpc-bound" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">2</a><span class="fn-bracket">]</span></span>
+<p>In a class where NE-BPC proves all the instances optimal, the sum of its bounds equals its total number of bins. Otherwise, the bound of each instance not proven optimal is at most its number of bins minus 1, so the sum of the bounds is at most the total number of bins minus the number of instances not proven optimal: 119 for class 4, 108 for class 6 and 494 for class 10. The sum of these values over all the classes is 7220, which is the total of the bounds of NE-BPC given in Table EC.5 of Wang et al. (2025). So all these values are reached.</p>
+</aside>
+</aside>
+<p>PackingSolver uses 2 bins fewer than NE-BPC in class 10 and the same number of bins in the other classes. It proves 8 more instances optimal, all in class 10, and the sum of its bounds is larger by 6 bins, all in class 10.</p>
+</section>
+<section id="contribution-of-the-column-generation">
+<h2>Contribution of the column generation<a class="headerlink" href="#contribution-of-the-column-generation" title="Link to this heading">¶</a></h2>
+<p>The column generation is run on the 472 instances which are not solved by the reduction. The tables below give, for each instance, the algorithm which found first the final bound and the final solution. When several algorithms find the same value, only the first one is counted.</p>
+<p>Origin of the optimal bound:</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Class</p></th>
+<th class="head"><p>Reduction</p></th>
+<th class="head"><p>Trivial bound</p></th>
+<th class="head"><p>Dual feasible functions</p></th>
+<th class="head"><p>One-dimensional relaxation</p></th>
+<th class="head"><p>Column generation</p></th>
+<th class="head"><p>Not found (open)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td></td>
+<td><p>20</p></td>
+<td><p>25</p></td>
+<td><p>1</p></td>
+<td><p>4</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td></td>
+<td><p>50</p></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>1</p></td>
+<td><p>11</p></td>
+<td><p>26</p></td>
+<td></td>
+<td><p>12</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td></td>
+<td><p>49</p></td>
+<td></td>
+<td></td>
+<td></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td></td>
+<td><p>6</p></td>
+<td><p>27</p></td>
+<td><p>2</p></td>
+<td><p>15</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td></td>
+<td><p>48</p></td>
+<td></td>
+<td></td>
+<td></td>
+<td><p>2</p></td>
+</tr>
+<tr class="row-even"><td><p>7</p></td>
+<td></td>
+<td><p>11</p></td>
+<td><p>34</p></td>
+<td></td>
+<td><p>5</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>8</p></td>
+<td></td>
+<td><p>13</p></td>
+<td><p>30</p></td>
+<td></td>
+<td><p>7</p></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>9</p></td>
+<td><p>27</p></td>
+<td></td>
+<td><p>9</p></td>
+<td><p>14</p></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>10</p></td>
+<td></td>
+<td><p>30</p></td>
+<td><p>6</p></td>
+<td></td>
+<td><p>13</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>28</strong></p></td>
+<td><p><strong>238</strong></p></td>
+<td><p><strong>157</strong></p></td>
+<td><p><strong>17</strong></p></td>
+<td><p><strong>56</strong></p></td>
+<td><p><strong>4</strong></p></td>
+</tr>
+</tbody>
+</table>
+<p>Origin of the optimal solution:</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Class</p></th>
+<th class="head"><p>Reduction</p></th>
+<th class="head"><p>Sequential value correction</p></th>
+<th class="head"><p>Column generation</p></th>
+<th class="head"><p>Not proven optimal (open)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td></td>
+<td><p>48</p></td>
+<td><p>2</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td></td>
+<td><p>50</p></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>1</p></td>
+<td><p>39</p></td>
+<td><p>10</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td></td>
+<td><p>49</p></td>
+<td></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td></td>
+<td><p>42</p></td>
+<td><p>8</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td></td>
+<td><p>48</p></td>
+<td></td>
+<td><p>2</p></td>
+</tr>
+<tr class="row-even"><td><p>7</p></td>
+<td></td>
+<td><p>44</p></td>
+<td><p>6</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>8</p></td>
+<td></td>
+<td><p>47</p></td>
+<td><p>3</p></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>9</p></td>
+<td><p>27</p></td>
+<td><p>15</p></td>
+<td><p>8</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>10</p></td>
+<td></td>
+<td><p>42</p></td>
+<td><p>7</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>28</strong></p></td>
+<td><p><strong>424</strong></p></td>
+<td><p><strong>44</strong></p></td>
+<td><p><strong>4</strong></p></td>
+</tr>
+</tbody>
+</table>
+<p>So:</p>
+<ul class="simple">
+<li><p>the cheap bounds are enough to find the optimal bound on 440 instances; then the column generation is required to find the optimal bound on <strong>56</strong> more instances; on the 4 open instances, neither improves the trivial bound;</p></li>
+<li><p>the reduction solves 28 instances; the sequential value correction finds the optimal solution first on 424 more instances; then the column generation finds it first on <strong>44</strong> more instances; on the 4 open instances, the best solution is found by the sequential value correction.</p></li>
+</ul>
+<p>The 56 instances whose bound comes from the column generation are mostly in classes 3, 5 and 10 (12, 15 and 13 instances). The 44 instances whose solution comes from the column generation are in the same classes (10, 8 and 7 instances), in classes 1, 7 and 8, and in class 9 (8 instances), where most bins contain a single item. They are mostly large instances: 27 of them have 80 or 100 items. Neither the bound nor the solution comes from the column generation on classes 2, 4 and 6, where many items fit in a bin.</p>
+</section>
+<section id="reproducing-the-results">
+<h2>Reproducing the results<a class="headerlink" href="#reproducing-the-results" title="Link to this heading">¶</a></h2>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/download_data.py
+cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--parallel
+cmake<span class="w"> </span>--install<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--prefix<span class="w"> </span>install
+python3<span class="w"> </span>scripts/run_benchmarks.py<span class="w"> </span>rectangleguillotine_bin_packing_uo
+streamlit<span class="w"> </span>run<span class="w"> </span>scripts/process_benchmarks.py
+</pre></div>
+</div>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>“Two-Dimensional Finite Bin-Packing Algorithms” (Berkey and Wang, 1987)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1057/jors.1987.70">https://doi.org/10.1057/jors.1987.70</a></p></li>
+</ul>
+</li>
+<li><p>“Exact Solution of the Two-Dimensional Finite Bin Packing Problem” (Martello and Vigo, 1998)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1287/mnsc.44.3.388">https://doi.org/10.1287/mnsc.44.3.388</a></p></li>
+</ul>
+</li>
+<li><p>“Heuristic and Metaheuristic Approaches for a Class of Two-Dimensional Bin Packing Problems” (Lodi, Martello and Vigo, 1999)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1287/ijoc.11.4.345">https://doi.org/10.1287/ijoc.11.4.345</a></p></li>
+</ul>
+</li>
+<li><p>“A Highly Efficient Numerically Exact Algorithm for Two-Dimensional Bin-Packing Problems” (Wang, Baldacci, Furini, Wei and Liu, 2025)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.2139/ssrn.5515822">https://doi.org/10.2139/ssrn.5515822</a></p></li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../../benchmarks.html">Benchmarks</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Bin packing, unlimited stages, oriented items</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#problem">Problem</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#instances">Instances</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#solver-configuration">Solver configuration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#results">Results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#unsolved-instances">Unsolved instances</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#comparison-with-the-literature">Comparison with the literature</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#contribution-of-the-column-generation">Contribution of the column generation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#reproducing-the-results">Reproducing the results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#references">References</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="bin_packing_3hvo.html">Bin packing, three stages, homogenous strips</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cutting_stock_ur_cui2004.html">Cutting stock, unlimited stages, rotated items</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cutting_stock_3hao.html">Cutting stock, three stages, homogenous strips</a></li>
+<li class="toctree-l3"><a class="reference internal" href="variable_sized_cutting_stock_2nh.html">Variable-sized cutting stock, two stages</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">boxstacks</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../datasets/rectangle.html">Rectangle datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../internals/overview.html">Solver internals</a></li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="bin_packing_3hvo.html" title="Bin packing, three stages, homogenous strips"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="../rectangleguillotine.html" title="rectangle-guillotine solver"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" ><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Bin packing, unlimited stages, oriented items</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>

@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Bin packing, three stages, homogenous strips &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Cutting stock, unlimited stages, rotated items" href="cutting_stock_ur_cui2004.html" />
+    <link rel="prev" title="Bin packing, unlimited stages, oriented items" href="bin_packing_uo.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="cutting_stock_ur_cui2004.html" title="Cutting stock, unlimited stages, rotated items"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="bin_packing_uo.html" title="Bin packing, unlimited stages, oriented items"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" accesskey="U"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Bin packing, three stages, homogenous strips</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="bin-packing-three-stages-homogenous-strips">
+<span id="benchmarks-rectangleguillotine-bin-packing-3hvo"></span><h1>Bin packing, three stages, homogenous strips<a class="headerlink" href="#bin-packing-three-stages-homogenous-strips" title="Link to this heading">¶</a></h1>
+<p>This page reports the results of the <a class="reference internal" href="../../rectangleguillotine.html#rectangleguillotine"><span class="std std-ref">rectangle-guillotine</span></a> solver on the two-dimensional bin packing problem with three-staged guillotine cuts and homogenous strips, on instances with few copies per item type and few bins: the sets A and B of Chen et al. (2016). The instances with many copies per item type are on the page <a class="reference internal" href="cutting_stock_3hao.html#benchmarks-rectangleguillotine-cutting-stock-3hao"><span class="std std-ref">Cutting stock, three stages, homogenous strips</span></a>.</p>
+<p>Summary:</p>
+<ul class="simple">
+<li><p>With a time limit of 5 seconds, PackingSolver finds the best known solution on <strong>49 of the 50 instances</strong>, and proves 33 of them optimal.</p></li>
+<li><p>It improves the solutions of Chen et al. (2016) on 2 instances, and is worse on 1.</p></li>
+</ul>
+<section id="problem">
+<h2>Problem<a class="headerlink" href="#problem" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Problem type: <a class="reference internal" href="../../rectangleguillotine.html#rectangleguillotine"><span class="std std-ref">rectangle-guillotine</span></a></p></li>
+<li><p>Objective: <code class="code docutils literal notranslate"><span class="pre">bin-packing</span></code></p></li>
+<li><p>Bins: a single bin type with an unlimited number of copies, without trims</p></li>
+<li><p>Items: oriented (no rotation), 1 to 10 copies per item type (5 on average for set A, 2.4 for set B)</p></li>
+<li><p>Cutting constraints: three stages, homogenous strips, zero cut thickness, vertical first-stage cuts (<code class="code docutils literal notranslate"><span class="pre">--predefined</span> <span class="pre">3HVO</span></code>: <strong>3</strong> stages, <strong>H</strong>omogenous strips, <strong>V</strong>ertical first-stage cuts, <strong>O</strong>riented items)</p></li>
+</ul>
+<p>In a three-staged pattern, the first-stage cuts split the bin into segments, the second-stage cuts split each segment into strips, and the third-stage cuts split each strip into items. A strip is homogenous if all its items are copies of the same item type. So no trimming is needed: the third-stage cuts directly produce the items. These patterns are simple to cut, and some cutting machines require them (Chen et al., 2016).</p>
+</section>
+<section id="instances">
+<h2>Instances<a class="headerlink" href="#instances" title="Link to this heading">¶</a></h2>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Set of Chen et al. (2016)</p></th>
+<th class="head"><p>Instances</p></th>
+<th class="head"><p>Dataset</p></th>
+<th class="head"><p>Benchmark</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>A</p></td>
+<td><p>20</p></td>
+<td><p><a class="reference internal" href="../../datasets/rectangle.html#datasets-rectangle-alvarez2002"><span class="std std-ref">Alvarez-Valdés et al. (2002)</span></a>, <code class="code docutils literal notranslate"><span class="pre">ATP30</span></code> to <code class="code docutils literal notranslate"><span class="pre">ATP49</span></code></p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">rectangleguillotine_bin_packing_3hvo_alvarez2002</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>B</p></td>
+<td><p>30</p></td>
+<td><p><a class="reference internal" href="../../datasets/rectangle.html#datasets-rectangle-constrained-cutting"><span class="std std-ref">classical constrained cutting instances</span></a></p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">rectangleguillotine_bin_packing_3hvo_others</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>The numbers of copies of the item types are the numbers of items to pack, and the profits of the items are ignored. The solutions use 2 to 23 bins. The best known values and bounds are in the <code class="code docutils literal notranslate"><span class="pre">data/rectangle/data_bin_packing_3hvo_alvarez2002.csv</span></code> and <code class="code docutils literal notranslate"><span class="pre">data/rectangle/data_bin_packing_3hvo_others.csv</span></code> files.</p>
+</section>
+<section id="solver-configuration">
+<h2>Solver configuration<a class="headerlink" href="#solver-configuration" title="Link to this heading">¶</a></h2>
+<p>Each instance is solved with the following command (see <code class="code docutils literal notranslate"><span class="pre">scripts/run_benchmarks.py</span></code>):</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>packingsolver_rectangleguillotine<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--items<span class="w"> </span>data/rectangle/alvarez2002/ATP30<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--bin-infinite-copies<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--objective<span class="w"> </span>bin-packing<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--predefined<span class="w"> </span>3HVO<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--time-limit<span class="w"> </span><span class="m">5</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Optimization mode:</strong> <a class="reference internal" href="../../optimization_modes.html#optimization-modes"><span class="std std-ref">anytime</span></a> (the default). The algorithms are run concurrently, in threads, until the time limit is reached.</p></li>
+<li><p><strong>Time limit:</strong> 5 seconds per instance.</p></li>
+<li><p><strong>Version:</strong> commit <code class="code docutils literal notranslate"><span class="pre">5e05ef799</span></code> of PackingSolver (December 2026), with commit <code class="code docutils literal notranslate"><span class="pre">77d2359</span></code> of ColumnGenerationSolver.</p></li>
+<li><p><strong>Machine:</strong> Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.</p></li>
+</ul>
+<p>With this configuration, the <a class="reference internal" href="../../internals/algorithm_selection.html#internals-algorithm-selection"><span class="std std-ref">algorithm selection</span></a> runs the <a class="reference internal" href="../../internals/generic_algorithms/sequential_value_correction.html#internals-generic-algorithms-sequential-value-correction"><span class="std std-ref">sequential value correction</span></a>, with:</p>
+<ul class="simple">
+<li><p>the <a class="reference internal" href="../../internals/generic_algorithms/column_generation.html#internals-generic-algorithms-column-generation"><span class="std std-ref">column generation</span></a>, on the instances where the item types have many copies compared to the number of items in a bin, or where few items fit in a bin;</p></li>
+<li><p>the <a class="reference internal" href="../../internals/rectangleguillotine/tree_search.html#internals-rectangleguillotine-tree-search"><span class="std std-ref">tree search</span></a> on the other instances.</p></li>
+</ul>
+<p>The bounds of PackingSolver are mostly the cheap bounds (the trivial bound and the bound of the dual feasible functions).</p>
+</section>
+<section id="results">
+<h2>Results<a class="headerlink" href="#results" title="Link to this heading">¶</a></h2>
+<p>The results are given for the runs <code class="code docutils literal notranslate"><span class="pre">2026-12-23_13-12-33</span></code> (set A) and <code class="code docutils literal notranslate"><span class="pre">2026-12-23_13-13-15</span></code> (set B).</p>
+<p>The solutions of PackingSolver are compared with those of the sequential value correction heuristic SVC3H of Chen et al. (2016), run on a 2.53 GHz Intel Core i3. For each instance, the best of the two solutions is in bold. The times of Chen et al. (2016) are their total computation times; for PackingSolver, the time is the time at which the best solution was found.</p>
+<section id="alvarez-valdes-et-al-2002">
+<h3>Alvarez-Valdés et al. (2002)<a class="headerlink" href="#alvarez-valdes-et-al-2002" title="Link to this heading">¶</a></h3>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instance</p></th>
+<th class="head"><p>Best known solution</p></th>
+<th class="head"><p>Best known bound</p></th>
+<th class="head"><p>Chen et al. (2016)</p></th>
+<th class="head"><p>PackingSolver</p></th>
+<th class="head"><p>PackingSolver bound</p></th>
+<th class="head"><p>Time to best (s)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP30</span></code></p></td>
+<td><p>9</p></td>
+<td><p>8</p></td>
+<td><p><strong>9</strong></p></td>
+<td><p><strong>9</strong></p></td>
+<td><p>8</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP31</span></code></p></td>
+<td><p>14</p></td>
+<td><p>14</p></td>
+<td><p><strong>14</strong></p></td>
+<td><p><strong>14</strong></p></td>
+<td><p>14</p></td>
+<td><p>0.07</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP32</span></code></p></td>
+<td><p>12</p></td>
+<td><p>12</p></td>
+<td><p><strong>12</strong></p></td>
+<td><p>13</p></td>
+<td><p>12</p></td>
+<td><p>0.03</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP33</span></code></p></td>
+<td><p>12</p></td>
+<td><p>12</p></td>
+<td><p><strong>12</strong></p></td>
+<td><p><strong>12</strong></p></td>
+<td><p>12</p></td>
+<td><p>1.68</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP34</span></code></p></td>
+<td><p>6</p></td>
+<td><p>6</p></td>
+<td><p><strong>6</strong></p></td>
+<td><p><strong>6</strong></p></td>
+<td><p>6</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP35</span></code></p></td>
+<td><p>8</p></td>
+<td><p>8</p></td>
+<td><p><strong>8</strong></p></td>
+<td><p><strong>8</strong></p></td>
+<td><p>7</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP36</span></code></p></td>
+<td><p>8</p></td>
+<td><p>8</p></td>
+<td><p><strong>8</strong></p></td>
+<td><p><strong>8</strong></p></td>
+<td><p>8</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP37</span></code></p></td>
+<td><p>11</p></td>
+<td><p>11</p></td>
+<td><p><strong>11</strong></p></td>
+<td><p><strong>11</strong></p></td>
+<td><p>11</p></td>
+<td><p>0.42</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP38</span></code></p></td>
+<td><p>10</p></td>
+<td><p>10</p></td>
+<td><p><strong>10</strong></p></td>
+<td><p><strong>10</strong></p></td>
+<td><p>10</p></td>
+<td><p>2.81</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP39</span></code></p></td>
+<td><p>12</p></td>
+<td><p>11</p></td>
+<td><p><strong>12</strong></p></td>
+<td><p><strong>12</strong></p></td>
+<td><p>11</p></td>
+<td><p>0.02</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP40</span></code></p></td>
+<td><p>15</p></td>
+<td><p>15</p></td>
+<td><p><strong>15</strong></p></td>
+<td><p><strong>15</strong></p></td>
+<td><p>15</p></td>
+<td><p>0.64</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP41</span></code></p></td>
+<td><p>12</p></td>
+<td><p>12</p></td>
+<td><p><strong>12</strong></p></td>
+<td><p><strong>12</strong></p></td>
+<td><p>11</p></td>
+<td><p>0.22</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP42</span></code></p></td>
+<td><p>15</p></td>
+<td><p>15</p></td>
+<td><p><strong>15</strong></p></td>
+<td><p><strong>15</strong></p></td>
+<td><p>15</p></td>
+<td><p>0.16</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP43</span></code></p></td>
+<td><p>13</p></td>
+<td><p>12</p></td>
+<td><p><strong>13</strong></p></td>
+<td><p><strong>13</strong></p></td>
+<td><p>12</p></td>
+<td><p>0.03</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP44</span></code></p></td>
+<td><p>9</p></td>
+<td><p>9</p></td>
+<td><p><strong>9</strong></p></td>
+<td><p><strong>9</strong></p></td>
+<td><p>9</p></td>
+<td><p>0.02</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP45</span></code></p></td>
+<td><p>8</p></td>
+<td><p>8</p></td>
+<td><p><strong>8</strong></p></td>
+<td><p><strong>8</strong></p></td>
+<td><p>8</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP46</span></code></p></td>
+<td><p>11</p></td>
+<td><p>11</p></td>
+<td><p><strong>11</strong></p></td>
+<td><p><strong>11</strong></p></td>
+<td><p>11</p></td>
+<td><p>0.67</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP47</span></code></p></td>
+<td><p>13</p></td>
+<td><p>12</p></td>
+<td><p><strong>13</strong></p></td>
+<td><p><strong>13</strong></p></td>
+<td><p>12</p></td>
+<td><p>0.02</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP48</span></code></p></td>
+<td><p>8</p></td>
+<td><p>8</p></td>
+<td><p><strong>8</strong></p></td>
+<td><p><strong>8</strong></p></td>
+<td><p>8</p></td>
+<td><p>0.03</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">ATP49</span></code></p></td>
+<td><p>5</p></td>
+<td><p>5</p></td>
+<td><p><strong>5</strong></p></td>
+<td><p><strong>5</strong></p></td>
+<td><p>5</p></td>
+<td><p>0.07</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>211</strong></p></td>
+<td><p><strong>207</strong></p></td>
+<td><p><strong>211</strong></p></td>
+<td><p><strong>212</strong></p></td>
+<td><p><strong>205</strong></p></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>PackingSolver finds the best known solution on 19 of the 20 instances, and proves 13 of them optimal. On <code class="code docutils literal notranslate"><span class="pre">ATP32</span></code>, it uses 13 bins, one more than the best known solution of Chen et al. (2016). The mean time of Chen et al. (2016) is 4.9 seconds; PackingSolver finds its best solutions after 0.35 seconds on average.</p>
+</section>
+<section id="classical-constrained-cutting-instances">
+<h3>Classical constrained cutting instances<a class="headerlink" href="#classical-constrained-cutting-instances" title="Link to this heading">¶</a></h3>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instance</p></th>
+<th class="head"><p>Best known solution</p></th>
+<th class="head"><p>Best known bound</p></th>
+<th class="head"><p>Chen et al. (2016)</p></th>
+<th class="head"><p>PackingSolver</p></th>
+<th class="head"><p>PackingSolver bound</p></th>
+<th class="head"><p>Time to best (s)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">hifi1997a/A1</span></code></p></td>
+<td><p>23</p></td>
+<td><p>23</p></td>
+<td><p><strong>23</strong></p></td>
+<td><p><strong>23</strong></p></td>
+<td><p>23</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">hifi1997a/A2</span></code></p></td>
+<td><p>12</p></td>
+<td><p>12</p></td>
+<td><p><strong>12</strong></p></td>
+<td><p><strong>12</strong></p></td>
+<td><p>10</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">hifi1997a/A3</span></code></p></td>
+<td><p>8</p></td>
+<td><p>8</p></td>
+<td><p><strong>8</strong></p></td>
+<td><p><strong>8</strong></p></td>
+<td><p>7</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">hifi1997a/A4</span></code></p></td>
+<td><p>5</p></td>
+<td><p>5</p></td>
+<td><p><strong>5</strong></p></td>
+<td><p><strong>5</strong></p></td>
+<td><p>4</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">hifi1997a/A5</span></code></p></td>
+<td><p>4</p></td>
+<td><p>4</p></td>
+<td><p><strong>4</strong></p></td>
+<td><p><strong>4</strong></p></td>
+<td><p>4</p></td>
+<td><p>0.67</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/CHL1</span></code></p></td>
+<td><p>6</p></td>
+<td><p>6</p></td>
+<td><p><strong>6</strong></p></td>
+<td><p><strong>6</strong></p></td>
+<td><p>6</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/CHL2</span></code></p></td>
+<td><p>3</p></td>
+<td><p>3</p></td>
+<td><p><strong>3</strong></p></td>
+<td><p><strong>3</strong></p></td>
+<td><p>3</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/CHL5</span></code></p></td>
+<td><p>4</p></td>
+<td><p>4</p></td>
+<td><p><strong>4</strong></p></td>
+<td><p><strong>4</strong></p></td>
+<td><p>4</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/CHL6</span></code></p></td>
+<td><p>6</p></td>
+<td><p>5</p></td>
+<td><p><strong>6</strong></p></td>
+<td><p><strong>6</strong></p></td>
+<td><p>5</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/CHL7</span></code></p></td>
+<td><p>6</p></td>
+<td><p>6</p></td>
+<td><p><strong>6</strong></p></td>
+<td><p><strong>6</strong></p></td>
+<td><p>6</p></td>
+<td><p>0.02</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">fayard1998/CU1</span></code></p></td>
+<td><p>12</p></td>
+<td><p>12</p></td>
+<td><p><strong>12</strong></p></td>
+<td><p><strong>12</strong></p></td>
+<td><p>11</p></td>
+<td><p>0.08</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">fayard1998/CU2</span></code></p></td>
+<td><p>15</p></td>
+<td><p>14</p></td>
+<td><p><strong>15</strong></p></td>
+<td><p><strong>15</strong></p></td>
+<td><p>13</p></td>
+<td><p>0.17</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">fayard1998/CW1</span></code></p></td>
+<td><p>9</p></td>
+<td><p>9</p></td>
+<td><p>10</p></td>
+<td><p><strong>9</strong></p></td>
+<td><p>9</p></td>
+<td><p>4.29</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">fayard1998/CW2</span></code></p></td>
+<td><p>12</p></td>
+<td><p>12</p></td>
+<td><p><strong>12</strong></p></td>
+<td><p><strong>12</strong></p></td>
+<td><p>11</p></td>
+<td><p>0.16</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">fayard1998/CW3</span></code></p></td>
+<td><p>16</p></td>
+<td><p>16</p></td>
+<td><p><strong>16</strong></p></td>
+<td><p><strong>16</strong></p></td>
+<td><p>15</p></td>
+<td><p>1.32</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/Hchl2</span></code></p></td>
+<td><p>6</p></td>
+<td><p>6</p></td>
+<td><p><strong>6</strong></p></td>
+<td><p><strong>6</strong></p></td>
+<td><p>6</p></td>
+<td><p>0.11</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/Hchl3s</span></code></p></td>
+<td><p>3</p></td>
+<td><p>3</p></td>
+<td><p><strong>3</strong></p></td>
+<td><p><strong>3</strong></p></td>
+<td><p>3</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/Hchl4s</span></code></p></td>
+<td><p>2</p></td>
+<td><p>2</p></td>
+<td><p><strong>2</strong></p></td>
+<td><p><strong>2</strong></p></td>
+<td><p>2</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/Hchl6s</span></code></p></td>
+<td><p>5</p></td>
+<td><p>5</p></td>
+<td><p><strong>5</strong></p></td>
+<td><p><strong>5</strong></p></td>
+<td><p>5</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/Hchl7s</span></code></p></td>
+<td><p>7</p></td>
+<td><p>7</p></td>
+<td><p><strong>7</strong></p></td>
+<td><p><strong>7</strong></p></td>
+<td><p>7</p></td>
+<td><p>0.10</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/Hchl8s</span></code></p></td>
+<td><p>2</p></td>
+<td><p>2</p></td>
+<td><p><strong>2</strong></p></td>
+<td><p><strong>2</strong></p></td>
+<td><p>2</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">cung2000/Hchl9</span></code></p></td>
+<td><p>10</p></td>
+<td><p>10</p></td>
+<td><p><strong>10</strong></p></td>
+<td><p><strong>10</strong></p></td>
+<td><p>10</p></td>
+<td><p>0.14</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">hifi1997a/HH</span></code></p></td>
+<td><p>2</p></td>
+<td><p>2</p></td>
+<td><p><strong>2</strong></p></td>
+<td><p><strong>2</strong></p></td>
+<td><p>2</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">oliveira1990/OF1</span></code></p></td>
+<td><p>4</p></td>
+<td><p>4</p></td>
+<td><p><strong>4</strong></p></td>
+<td><p><strong>4</strong></p></td>
+<td><p>3</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">oliveira1990/OF2</span></code></p></td>
+<td><p>4</p></td>
+<td><p>4</p></td>
+<td><p><strong>4</strong></p></td>
+<td><p><strong>4</strong></p></td>
+<td><p>4</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">tschoke1995/STS2</span></code></p></td>
+<td><p>12</p></td>
+<td><p>12</p></td>
+<td><p><strong>12</strong></p></td>
+<td><p><strong>12</strong></p></td>
+<td><p>11</p></td>
+<td><p>0.14</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">tschoke1995/STS4</span></code></p></td>
+<td><p>5</p></td>
+<td><p>5</p></td>
+<td><p><strong>5</strong></p></td>
+<td><p><strong>5</strong></p></td>
+<td><p>5</p></td>
+<td><p>0.09</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">wang1983/W</span></code></p></td>
+<td><p>23</p></td>
+<td><p>23</p></td>
+<td><p>24</p></td>
+<td><p><strong>23</strong></p></td>
+<td><p>23</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">hifi1997a/2</span></code></p></td>
+<td><p>2</p></td>
+<td><p>2</p></td>
+<td><p><strong>2</strong></p></td>
+<td><p><strong>2</strong></p></td>
+<td><p>2</p></td>
+<td><p>0.01</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">hifi1997a/3</span></code></p></td>
+<td><p>23</p></td>
+<td><p>23</p></td>
+<td><p><strong>23</strong></p></td>
+<td><p><strong>23</strong></p></td>
+<td><p>23</p></td>
+<td><p>0.08</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>251</strong></p></td>
+<td><p><strong>249</strong></p></td>
+<td><p><strong>253</strong></p></td>
+<td><p><strong>251</strong></p></td>
+<td><p><strong>239</strong></p></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>PackingSolver finds the best known solution on the 30 instances, and proves 20 of them optimal. It uses one bin fewer than Chen et al. (2016) on <code class="code docutils literal notranslate"><span class="pre">fayard1998/CW1</span></code> and <code class="code docutils literal notranslate"><span class="pre">wang1983/W</span></code>. Both solutions are optimal: on <code class="code docutils literal notranslate"><span class="pre">wang1983/W</span></code>, the bound of 24 reported by Chen et al. (2016) is larger than the solution with 23 bins, which was checked.</p>
+</section>
+</section>
+<section id="reproducing-the-results">
+<h2>Reproducing the results<a class="headerlink" href="#reproducing-the-results" title="Link to this heading">¶</a></h2>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/download_data.py
+cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--parallel
+cmake<span class="w"> </span>--install<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--prefix<span class="w"> </span>install
+python3<span class="w"> </span>scripts/run_benchmarks.py<span class="w"> </span>rectangleguillotine_bin_packing_3hvo_alvarez2002
+python3<span class="w"> </span>scripts/run_benchmarks.py<span class="w"> </span>rectangleguillotine_bin_packing_3hvo_others
+streamlit<span class="w"> </span>run<span class="w"> </span>scripts/process_benchmarks.py
+</pre></div>
+</div>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>“A tabu search algorithm for large-scale guillotine (un)constrained two-dimensional cutting problems” (Alvarez-Valdés, Parajón and Tamarit, 2002)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/S0305-0548(00)00095-2">https://doi.org/10.1016/S0305-0548(00)00095-2</a></p></li>
+</ul>
+</li>
+<li><p>“Sequential value correction heuristic for the two-dimensional cutting stock problem with three-staged homogenous patterns” (Chen, Cui and Chen, 2016)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1080/10556788.2015.1048860">https://doi.org/10.1080/10556788.2015.1048860</a></p></li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../../benchmarks.html">Benchmarks</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="bin_packing_uo.html">Bin packing, unlimited stages, oriented items</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Bin packing, three stages, homogenous strips</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#problem">Problem</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#instances">Instances</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#solver-configuration">Solver configuration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#results">Results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#reproducing-the-results">Reproducing the results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#references">References</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="cutting_stock_ur_cui2004.html">Cutting stock, unlimited stages, rotated items</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cutting_stock_3hao.html">Cutting stock, three stages, homogenous strips</a></li>
+<li class="toctree-l3"><a class="reference internal" href="variable_sized_cutting_stock_2nh.html">Variable-sized cutting stock, two stages</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">boxstacks</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../datasets/rectangle.html">Rectangle datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../internals/overview.html">Solver internals</a></li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="cutting_stock_ur_cui2004.html" title="Cutting stock, unlimited stages, rotated items"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="bin_packing_uo.html" title="Bin packing, unlimited stages, oriented items"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../rectangleguillotine.html" ><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Bin packing, three stages, homogenous strips</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>
