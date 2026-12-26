@@ -8,7 +8,7 @@ This page describes the separator of the black-box optimization engine of the :r
 Principle
 ---------
 
-As in the :ref:`direct trigonometry engine <internals_irregular_local_search_direct_trigonometry>`, the items may overlap each other and the obstacles of their bin: its borders, its defects and its fixed items. The overlap of two items is measured by their *penetration depth*, the length of the smallest translation which separates them, computed exactly from their no-fit polygon. A separation solves a sequence of nonlinear programs, each one minimizing the weighted sum of the squared penetration depths over the positions of the items. The orientations of the items are fixed.
+As in the :ref:`direct trigonometry engine <internals_irregular_local_search_direct_trigonometry>`, the items may overlap each other and the obstacles of their bin: its borders, its defects and its fixed items. As in this engine, a defect isn't an obstacle for an item if the :ref:`quality rules <irregular-quality-rules>` of all the shapes of the item allow them to overlap its type. The overlap of two items is measured by their *penetration depth*, the length of the smallest translation which separates them, computed exactly from their no-fit polygon. A separation solves a sequence of nonlinear programs, each one minimizing the weighted sum of the squared penetration depths over the positions of the items. The orientations of the items are fixed.
 
 The programs have no constraints, only bounds on the variables, and their objective is evaluated by a function, with its gradient, rather than given by a formula: they are solved as black-box programs, hence the name of the engine.
 

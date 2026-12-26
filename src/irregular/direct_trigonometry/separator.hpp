@@ -163,6 +163,22 @@ public:
          * largest ones, covering half of the area of the item.
          */
         Counter number_of_fail_fast_poles = 0;
+
+        /**
+         * For each defect type, '1' iff the quality rules of all the shapes
+         * of the item allow them to overlap the defects of this type (see
+         * 'Instance::can_contain'). An item of which only some shapes can
+         * overlap a defect is kept out of it.
+         */
+        std::vector<uint8_t> overlappable_defect_types;
+
+        /** Return 'true' iff the item can overlap the defects of a type. */
+        inline bool can_overlap(DefectTypeId defect_type) const
+        {
+            return defect_type >= 0
+                && defect_type < (DefectTypeId)overlappable_defect_types.size()
+                && overlappable_defect_types[defect_type];
+        }
     };
 
     /** Item types of the separator. */
@@ -419,6 +435,12 @@ private:
          * the items (fixed items).
          */
         bool against_inflated = false;
+
+        /**
+         * Type of the defect, '-1' for a border or a fixed item: the items
+         * whose quality rules allow them to overlap it ignore it.
+         */
+        DefectTypeId defect_type = -1;
 
         /** Poles. */
         std::vector<Pole> poles;
