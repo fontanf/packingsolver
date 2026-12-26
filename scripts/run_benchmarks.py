@@ -51,6 +51,20 @@ irregular_main = os.path.join(
         "bin",
         "packingsolver_irregular")
 
+# Benchmarks of the 'variable-sized-bin-packing-cutting-cost' objective on the
+# instances of Umetani et al.: CSV file of the instances in
+# 'data/onedimensional', and time limit in seconds.
+ONEDIMENSIONAL_CUTTING_COST_BENCHMARKS = {
+    "onedimensional_setup_cost_fiber": (
+        "data_setup_cost_fiber.csv", 60),
+    "onedimensional_setup_cost_cutgen": (
+        "data_setup_cost_cutgen.csv", 10),
+    "onedimensional_pattern_minimization_fiber": (
+        "data_pattern_minimization_fiber.csv", 60),
+    "onedimensional_pattern_minimization_cutgen": (
+        "data_pattern_minimization_cutgen.csv", 60),
+}
+
 
 if __name__ == "__main__":
 
@@ -1406,6 +1420,47 @@ if __name__ == "__main__":
                         + " --bin-infinite-copies"
                         + " --objective bin-packing"
                         + "  --time-limit 300"
+                        + "  --output \"" + json_output_path + "\""
+                        + " --certificate \"" + certificate_path + "\"")
+                run_command(command)
+
+
+    elif benchmark in ONEDIMENSIONAL_CUTTING_COST_BENCHMARKS:
+
+        datacsv_name, time_limit = ONEDIMENSIONAL_CUTTING_COST_BENCHMARKS[benchmark]
+        datacsv_path = os.path.join(
+                "data",
+                "onedimensional",
+                datacsv_name)
+
+        data_dir = os.path.dirname(os.path.realpath(datacsv_path))
+        with open(datacsv_path, newline='') as csvfile:
+            reader = csv.DictReader(csvfile)
+            for row in reader:
+
+                instance_path = os.path.join(
+                        data_dir,
+                        row["Path"])
+
+                json_output_path = os.path.join(
+                        output_directory,
+                        row["Path"] + "_output.json")
+                if not os.path.exists(os.path.dirname(json_output_path)):
+                    os.makedirs(os.path.dirname(json_output_path))
+
+                certificate_path = os.path.join(
+                        output_directory,
+                        row["Path"] + "_solution.csv")
+                if not os.path.exists(os.path.dirname(certificate_path)):
+                    os.makedirs(os.path.dirname(certificate_path))
+
+                command = (
+                        onedimensional_main
+                        + "  --verbosity-level 1"
+                        + "  --items \"" + instance_path + "\""
+                        + " --bin-infinite-copies"
+                        + " --objective variable-sized-bin-packing-cutting-cost"
+                        + "  --time-limit " + str(time_limit)
                         + "  --output \"" + json_output_path + "\""
                         + " --certificate \"" + certificate_path + "\"")
                 run_command(command)

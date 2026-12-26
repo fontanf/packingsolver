@@ -67,6 +67,96 @@ def _style_higher_better_nullable(col, bksv_series):
             styles.append('background-color: yellow')
     return styles
 
+def read_cutting_cost_output(json_output_path):
+    """Read the number of bins, the number of patterns, the cutting cost and
+    its bound, and the time of an output of the
+    'variable-sized-bin-packing-cutting-cost' objective."""
+    with open(json_output_path, "r") as json_output_file:
+        json_data = json.load(json_output_file)
+    solution = json_data["Output"]["Solution"]
+    cost = solution["CuttingCost"]
+    bound = json_data["Output"].get("VariableSizedBinPackingCuttingCostBound", 0)
+    return {
+        "Bins": solution["NumberOfBins"],
+        "Patterns": solution["NumberOfDifferentBins"],
+        "Cost": cost,
+        "Bound": bound,
+        "Gap": (cost - bound) / cost * 100 if cost > 0 else 0,
+        "Optimal": int(cost <= bound + 1e-6),
+        "Time": json_data["Output"]["Time"],
+    }
+
+
+def cutting_cost_instances(benchmark_directory, output_directories, datacsv_name):
+    """Table of a cutting cost benchmark, one row per instance, with a total
+    row."""
+    datacsv_path = os.path.join("data", "onedimensional", datacsv_name)
+    with open(datacsv_path, newline='') as csvfile:
+        reader = csv.DictReader(csvfile)
+        fieldnames = list(reader.fieldnames)
+        rows = list(reader)
+    for output_directory in output_directories:
+        for row in rows:
+            values = read_cutting_cost_output(os.path.join(
+                    benchmark_directory,
+                    output_directory,
+                    row["Path"] + "_output.json"))
+            for key, value in values.items():
+                row[output_directory + " / " + key] = value
+        for key in ["Bins", "Patterns", "Cost", "Bound", "Gap", "Optimal", "Time"]:
+            fieldnames.append(output_directory + " / " + key)
+    df = pd.DataFrame.from_records(rows, columns=fieldnames)
+    for column in df.columns:
+        if column != "Path":
+            df[column] = pd.to_numeric(df[column])
+    total = df.sum(numeric_only=True)
+    total["Path"] = "Total"
+    # Gap of the total cost to the total bound.
+    for output_directory in output_directories:
+        cost = total[output_directory + " / Cost"]
+        bound = total[output_directory + " / Bound"]
+        total[output_directory + " / Gap"] = (cost - bound) / cost * 100
+    df = pd.concat([df, total.to_frame().T], ignore_index=True)
+    return df
+
+
+def cutting_cost_classes(benchmark_directory, output_directories, datacsv_name, classes_csv_name):
+    """Table of a cutting cost benchmark, one row per class, with the
+    averages over the instances of the class and the reference values of the
+    class."""
+    datacsv_path = os.path.join("data", "onedimensional", datacsv_name)
+    with open(datacsv_path, newline='') as csvfile:
+        rows = list(csv.DictReader(csvfile))
+    records = []
+    for output_directory in output_directories:
+        for row in rows:
+            json_output_path = os.path.join(
+                    benchmark_directory,
+                    output_directory,
+                    row["Path"] + "_output.json")
+            if not os.path.exists(json_output_path):
+                continue
+            values = read_cutting_cost_output(json_output_path)
+            values["Class"] = int(row["Class"])
+            values["Run"] = output_directory
+            records.append(values)
+    df = pd.DataFrame.from_records(records)
+    classes = pd.read_csv(os.path.join("data", "onedimensional", classes_csv_name))
+    if df.empty:
+        return classes
+    aggregated = df.groupby(["Class", "Run"]).agg(
+            Instances=("Bins", "size"),
+            Bins=("Bins", "mean"),
+            Patterns=("Patterns", "mean"),
+            Gap=("Gap", "mean"),
+            Optimal=("Optimal", "sum"),
+            Time=("Time", "mean")).reset_index()
+    aggregated = aggregated.pivot(index="Class", columns="Run")
+    aggregated.columns = [run + " / " + key for key, run in aggregated.columns]
+    aggregated = aggregated[sorted(aggregated.columns)].reset_index()
+    return classes.merge(aggregated, on="Class", how="left")
+
+
 benchmarks = [
     f
     for f in os.listdir("benchmark_results")
@@ -2765,6 +2855,47 @@ elif benchmark == "onedimensional_gschwind2016":
         for result_column in result_columns_style:
             styler = styler.apply(_style_lower_better, bksv_series=df[bksv_field], subset=[result_column])
         show_datafram(styler)
+
+
+elif benchmark == "onedimensional_setup_cost_fiber":
+
+    df = cutting_cost_instances(
+            benchmark_directory,
+            output_directories,
+            "data_setup_cost_fiber.csv")
+    styler = df.style
+    for output_directory in output_directories:
+        styler = styler.apply(
+                _style_lower_better,
+                bksv_series=df[bksv_field],
+                subset=[output_directory + " / Cost"])
+    show_datafram(styler)
+
+
+elif benchmark == "onedimensional_pattern_minimization_fiber":
+
+    show_datafram(cutting_cost_instances(
+            benchmark_directory,
+            output_directories,
+            "data_pattern_minimization_fiber.csv"))
+
+
+elif benchmark == "onedimensional_setup_cost_cutgen":
+
+    show_datafram(cutting_cost_classes(
+            benchmark_directory,
+            output_directories,
+            "data_setup_cost_cutgen.csv",
+            "data_setup_cost_cutgen_classes.csv"))
+
+
+elif benchmark == "onedimensional_pattern_minimization_cutgen":
+
+    show_datafram(cutting_cost_classes(
+            benchmark_directory,
+            output_directories,
+            "data_pattern_minimization_cutgen.csv",
+            "data_pattern_minimization_cutgen_classes.csv"))
 
 
 elif benchmark in ("irregular_cgshop2024_100",
