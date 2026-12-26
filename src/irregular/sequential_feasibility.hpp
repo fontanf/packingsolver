@@ -14,7 +14,10 @@
  * sub-instance. The bin types of a sub-instance are bin types of the original
  * instance with the same ids, possibly restricted and with fewer copies; for
  * objective BinPackingWithLeftovers, the restricted last bin is a bin type of
- * its own, added after the others, unless it is the only copy of its bin type.
+ * its own, added after the others, unless it is the only copy of its bin type;
+ * it is shrunk along the dimension in which the tree search fills a new bin,
+ * keeping the part on the side of the leftover mode where the items are
+ * packed (see 'default_direction' in 'tree_search.cpp').
  * The item types of a sub-instance are the item types of the original
  * instance with the same ids. Therefore, the warm start is generally not a
  * feasible solution of the sub-instance: it may use more bins than available,

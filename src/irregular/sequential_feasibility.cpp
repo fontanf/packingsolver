@@ -30,8 +30,9 @@ namespace
  * box intersects a border, a defect or a fixed item of the bin, it is moved
  * up. The fixed items of the bins used are added to the solution.
  *
- * For the OpenDimensionY objective, x and y are swapped: the items are packed
- * in rows. For the OpenDimensionXY objective, the height of the bin is the
+ * With 'rows' (OpenDimensionY objective, and BinPackingWithLeftovers
+ * objective when the last bin is shrunk along y), x and y are swapped: the
+ * items are packed in rows. For the OpenDimensionXY objective, the height of the bin is the
  * aspect ratio times its width.
  */
 struct ColumnPacking
@@ -72,12 +73,13 @@ bool intersect(
         && shape::strictly_greater(box_2.v_max, box_1.v_min);
 }
 
-ColumnPacking pack_columns(const Instance& instance)
+ColumnPacking pack_columns(
+        const Instance& instance,
+        bool rows)
 {
     const LengthDbl scale_value = instance.parameters().scale_value;
     const LengthDbl ratio = instance.parameters().open_dimension_xy_aspect_ratio;
     const LengthDbl item_item_spacing = instance.item_spacing_scaled();
-    const bool rows = (instance.objective() == Objective::OpenDimensionY);
     const bool open_dimension_xy = (instance.objective() == Objective::OpenDimensionXY);
     const LengthDbl infinity = std::numeric_limits<LengthDbl>::infinity();
 
@@ -376,11 +378,154 @@ bool fixed_items_inside(
                     restricting_aabb.x_max - bin_spacing)
                 || shape::strictly_greater(
                     scale_value * fixed_item.bl_corner.y + aabb.y_max,
-                    restricting_aabb.y_max - bin_spacing)) {
+                    restricting_aabb.y_max - bin_spacing)
+                || shape::strictly_lesser(
+                    scale_value * fixed_item.bl_corner.x + aabb.x_min,
+                    restricting_aabb.x_min + bin_spacing)
+                || shape::strictly_lesser(
+                    scale_value * fixed_item.bl_corner.y + aabb.y_min,
+                    restricting_aabb.y_min + bin_spacing)) {
             return false;
         }
     }
     return true;
+}
+
+/**
+ * For the BinPackingWithLeftovers objective, how the last bin is shrunk:
+ * along the dimension in which the tree search fills a new bin (see
+ * 'default_direction' in 'tree_search.cpp'), keeping the part on the side of
+ * the leftover mode where the items are packed.
+ */
+struct LeftoverShrink
+{
+    /** 'true' iff the bin is shrunk along the y-axis, else along the x-axis. */
+    bool along_y = false;
+
+    /**
+     * 'true' iff the part kept is on the side of the maximum coordinate
+     * (right or top side of the bin), else on the side of the minimum one.
+     */
+    bool from_max = false;
+};
+
+LeftoverShrink leftover_shrink(
+        const Instance& instance,
+        BinTypeId bin_type_id)
+{
+    const BinType& bin_type = instance.bin_type(bin_type_id);
+    bool lengthwise = (bin_type.aabb_scaled.x_max - bin_type.aabb_scaled.x_min)
+        >= (bin_type.aabb_scaled.y_max - bin_type.aabb_scaled.y_min);
+    // Sides against which the items are packed.
+    bool right = false;
+    bool top = false;
+    LeftoverShrink shrink;
+    switch (leftover_mode_base(instance.parameters().leftover_mode)) {
+    case LeftoverMode::BottomLeft: {
+        shrink.along_y = !lengthwise;
+        break;
+    } case LeftoverMode::BottomRight: {
+        shrink.along_y = !lengthwise;
+        right = true;
+        break;
+    } case LeftoverMode::TopLeft: {
+        shrink.along_y = !lengthwise;
+        top = true;
+        break;
+    } case LeftoverMode::TopRight: {
+        shrink.along_y = !lengthwise;
+        right = true;
+        top = true;
+        break;
+    } case LeftoverMode::Left: {
+        shrink.along_y = false;
+        break;
+    } case LeftoverMode::Right: {
+        shrink.along_y = false;
+        right = true;
+        break;
+    } case LeftoverMode::Bottom: {
+        shrink.along_y = true;
+        break;
+    } case LeftoverMode::Top: {
+        shrink.along_y = true;
+        top = true;
+        break;
+    } default: {
+        std::stringstream ss;
+        ss << FUNC_SIGNATURE << ": "
+            << "unsupported leftover mode \""
+            << instance.parameters().leftover_mode << "\".";
+        throw std::logic_error(ss.str());
+    }
+    }
+    shrink.from_max = (shrink.along_y)? top: right;
+    return shrink;
+}
+
+/**
+ * Return the length of a bin type along the dimension in which it is shrunk,
+ * in scaled coordinates.
+ */
+LengthDbl leftover_full_length(
+        const Instance& instance,
+        BinTypeId bin_type_id)
+{
+    const BinType& bin_type = instance.bin_type(bin_type_id);
+    return (leftover_shrink(instance, bin_type_id).along_y)?
+        bin_type.aabb_scaled.y_max - bin_type.aabb_scaled.y_min:
+        bin_type.aabb_scaled.x_max - bin_type.aabb_scaled.x_min;
+}
+
+/**
+ * Return the length used by the items of the last bin of a solution along
+ * the dimension in which it is shrunk, from the side where the items are
+ * packed, in scaled coordinates.
+ */
+LengthDbl leftover_used_length(
+        const Instance& instance,
+        const Solution& solution)
+{
+    BinTypeId bin_type_id = instance.bin_type_id(solution.number_of_bins() - 1);
+    const BinType& bin_type = instance.bin_type(bin_type_id);
+    const LengthDbl scale_value = instance.parameters().scale_value;
+    LeftoverShrink shrink = leftover_shrink(instance, bin_type_id);
+    if (!shrink.along_y) {
+        return (!shrink.from_max)?
+            scale_value * solution.x_max() - bin_type.aabb_scaled.x_min:
+            bin_type.aabb_scaled.x_max - scale_value * solution.x_min();
+    } else {
+        return (!shrink.from_max)?
+            scale_value * solution.y_max() - bin_type.aabb_scaled.y_min:
+            bin_type.aabb_scaled.y_max - scale_value * solution.y_min();
+    }
+}
+
+/**
+ * Return the part of a bin type kept when it is shrunk to 'length', in
+ * scaled coordinates.
+ */
+AxisAlignedBoundingBox leftover_restricting_aabb(
+        const Instance& instance,
+        BinTypeId bin_type_id,
+        LengthDbl length)
+{
+    AxisAlignedBoundingBox aabb = instance.bin_type(bin_type_id).aabb_scaled;
+    LeftoverShrink shrink = leftover_shrink(instance, bin_type_id);
+    if (!shrink.along_y) {
+        if (!shrink.from_max) {
+            aabb.x_max = (std::min)(aabb.x_max, aabb.x_min + length);
+        } else {
+            aabb.x_min = (std::max)(aabb.x_min, aabb.x_max - length);
+        }
+    } else {
+        if (!shrink.from_max) {
+            aabb.y_max = (std::min)(aabb.y_max, aabb.y_min + length);
+        } else {
+            aabb.y_min = (std::max)(aabb.y_min, aabb.y_max - length);
+        }
+    }
+    return aabb;
 }
 
 }
@@ -416,6 +561,14 @@ SequentialFeasibilityOutput packingsolver::irregular::sequential_feasibility(
                 instance.bin_type_id(current_number_of_bins - 1));
         x = last_bin_type.aabb_scaled.x_max - last_bin_type.aabb_scaled.x_min;
         y = last_bin_type.aabb_scaled.y_max - last_bin_type.aabb_scaled.y_min;
+        if (instance.objective() == Objective::BinPackingWithLeftovers) {
+            // For the BinPackingWithLeftovers objective, 'x' is the length
+            // of the last bin along the dimension in which it is shrunk (see
+            // 'leftover_shrink').
+            x = leftover_full_length(
+                    instance,
+                    instance.bin_type_id(current_number_of_bins - 1));
+        }
         if (instance.objective() == Objective::OpenDimensionXY)
             y = x * instance.parameters().open_dimension_xy_aspect_ratio;
     }
@@ -433,22 +586,21 @@ SequentialFeasibilityOutput packingsolver::irregular::sequential_feasibility(
                 return false;
         } else if (instance.objective() == Objective::BinPackingWithLeftovers) {
             BinTypeId bin_type_id_last = instance.bin_type_id(solution.number_of_bins() - 1);
-            const BinType& bin_type_last = instance.bin_type(bin_type_id_last);
-            LengthDbl scale_value = instance.parameters().scale_value;
-            x = (1 - shrink_ratio) * (scale_value * solution.x_max() - bin_type_last.aabb_scaled.x_min)
-                + scale_value * bin_type_last.item_bin_minimum_spacing;
+            LengthDbl bin_spacing = instance.bin_spacing_scaled(bin_type_id_last);
+            x = (1 - shrink_ratio) * leftover_used_length(instance, solution)
+                + bin_spacing;
             if (solution.number_of_bins() < current_number_of_bins) {
                 current_number_of_bins = solution.number_of_bins();
-                BinTypeId bin_type_id_new = instance.bin_type_id(current_number_of_bins - 1);
-                const BinType& bin_type_new = instance.bin_type(bin_type_id_new);
-                x = bin_type_new.aabb_scaled.x_max;
-            } else if (!strictly_greater(x, bin_type_last.aabb_scaled.x_min + scale_value * bin_type_last.item_bin_minimum_spacing)) {
+                x = leftover_full_length(
+                        instance,
+                        instance.bin_type_id(current_number_of_bins - 1));
+            } else if (!strictly_greater(x, bin_spacing)) {
                 current_number_of_bins = solution.number_of_bins() - 1;
                 if (current_number_of_bins < minimum_number_of_bins)
                     return false;
-                BinTypeId bin_type_id_new = instance.bin_type_id(current_number_of_bins - 1);
-                const BinType& bin_type_new = instance.bin_type(bin_type_id_new);
-                x = bin_type_new.aabb_scaled.x_max;
+                x = leftover_full_length(
+                        instance,
+                        instance.bin_type_id(current_number_of_bins - 1));
             }
         } else if (instance.objective() == Objective::OpenDimensionX) {
             const BinType& bin_type = instance.bin_type(instance.bin_type_id(0));
@@ -485,7 +637,13 @@ SequentialFeasibilityOutput packingsolver::irregular::sequential_feasibility(
     // local search, which would start from it, is slower to compact the items
     // than when it starts from scratch.
     bool stop = false;
-    ColumnPacking column_packing = pack_columns(instance);
+    // For the BinPackingWithLeftovers objective, the items are packed in rows
+    // if the last bin is shrunk along y; the bins are filled in order, so the
+    // direction of the first bin type is used.
+    bool rows = (instance.objective() == Objective::OpenDimensionY)
+        || (instance.objective() == Objective::BinPackingWithLeftovers
+            && leftover_shrink(instance, instance.bin_type_id(0)).along_y);
+    ColumnPacking column_packing = pack_columns(instance, rows);
     if (column_packing.feasible) {
         algorithm_formatter.update_solution(column_packing.solution, "SF columns");
         if (instance.objective() == Objective::OpenDimensionXY) {
@@ -527,10 +685,11 @@ SequentialFeasibilityOutput packingsolver::irregular::sequential_feasibility(
                 remaining_bins -= copies;
             }
         } else if (instance.objective() == Objective::BinPackingWithLeftovers) {
-            // Like BinPacking, but the last bin is x-restricted (like
-            // OpenDimensionX). The other bins keep their bin type. The last
-            // bin is a bin type of its own, added after the others, unless it
-            // is the only copy of its bin type.
+            // Like BinPacking, but the last bin is shrunk to 'x' along the
+            // dimension and on the side given by the leftover mode (see
+            // 'leftover_shrink'). The other bins keep their bin type. The
+            // last bin is a bin type of its own, added after the others,
+            // unless it is the only copy of its bin type.
             BinPos remaining_bins = current_number_of_bins;
             for (BinTypeId bin_type_id = 0;
                     bin_type_id < instance.number_of_bin_types() && remaining_bins > 0;
@@ -549,8 +708,10 @@ SequentialFeasibilityOutput packingsolver::irregular::sequential_feasibility(
                     continue;
 
                 // Last bin.
-                AxisAlignedBoundingBox restricting_aabb = bin_type.aabb_scaled;
-                restricting_aabb.x_max = restricting_aabb.x_min + x;
+                AxisAlignedBoundingBox restricting_aabb = leftover_restricting_aabb(
+                        instance,
+                        bin_type_id,
+                        x);
                 if (!fixed_items_inside(instance, bin_type_id, restricting_aabb)) {
                     fixed_item_outside = true;
                     break;
@@ -558,10 +719,25 @@ SequentialFeasibilityOutput packingsolver::irregular::sequential_feasibility(
                 BinTypeId sub_bin_type_id = sub_instance_builder.add_bin_type_from_original_instance(bin_type_id);
                 sub_instance_builder.set_bin_type_copies_min(sub_bin_type_id, 0);
                 sub_instance_builder.set_bin_type_copies(sub_bin_type_id, 1);
+                const LengthDbl scale_value = instance.parameters().scale_value;
+                AxisAlignedBoundingBox cropping_aabb;
+                cropping_aabb.x_min = restricting_aabb.x_min / scale_value;
+                cropping_aabb.x_max = restricting_aabb.x_max / scale_value;
+                cropping_aabb.y_min = restricting_aabb.y_min / scale_value;
+                cropping_aabb.y_max = restricting_aabb.y_max / scale_value;
+                // Don't crop a side which isn't shrunk, to not cut the bin by
+                // rounding.
+                if (restricting_aabb.x_min == bin_type.aabb_scaled.x_min)
+                    cropping_aabb.x_min = bin_type.aabb_orig.x_min;
+                if (restricting_aabb.x_max == bin_type.aabb_scaled.x_max)
+                    cropping_aabb.x_max = bin_type.aabb_orig.x_max;
+                if (restricting_aabb.y_min == bin_type.aabb_scaled.y_min)
+                    cropping_aabb.y_min = bin_type.aabb_orig.y_min;
+                if (restricting_aabb.y_max == bin_type.aabb_scaled.y_max)
+                    cropping_aabb.y_max = bin_type.aabb_orig.y_max;
                 sub_instance_builder.crop_bin_type(
                         sub_bin_type_id,
-                        x / instance.parameters().scale_value,
-                        bin_type.aabb_orig.y_max - bin_type.aabb_orig.y_min);
+                        cropping_aabb);
                 sub_to_orig_bin_type_ids.push_back(bin_type_id);
             }
         } else {

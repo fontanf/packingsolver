@@ -191,6 +191,18 @@ public:
             LengthDbl x,
             LengthDbl y);
 
+    /**
+     * Crop a bin type to its part inside 'cropping_aabb', in the original
+     * (unscaled) coordinates of the bin.
+     *
+     * The bin keeps its coordinates: a solution of the cropped bin is a
+     * solution of the original bin. The defects are cut to the part kept.
+     * The fixed items are kept as they are.
+     */
+    void crop_bin_type(
+            BinTypeId bin_type_id,
+            const AxisAlignedBoundingBox& cropping_aabb);
+
     /** Set the number of copies of a bin type. */
     void set_bin_type_copies(
             BinTypeId bin_type_id,
