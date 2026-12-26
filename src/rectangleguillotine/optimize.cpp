@@ -601,8 +601,10 @@ bool column_generation_strips_supported(
 
 /**
  * Return true iff the tree search hypergraph infinite copies supports
- * 'instance': a knapsack with a single bin, not too large, and the parameters
- * supported by the tree search maximal spaces.
+ * 'instance': a knapsack with a single bin, not too large, without defects,
+ * stacks, minimum waste length, distances between cuts and maximum numbers of
+ * cuts, and, with a limited number of stages, with the 'NonExact', 'Exact' or
+ * 'Homogenous' cut type.
  */
 bool tree_search_hypergraph_infinite_copies_supported(
         const Instance& instance,
@@ -619,7 +621,19 @@ bool tree_search_hypergraph_infinite_copies_supported(
             * (bin_type.rect.h - bin_type.bottom_trim - bin_type.top_trim);
     }
     return bin_area <= parameters.tree_search_hypergraph_infinite_copies_maximum_bin_area
-        && tree_search_maximal_spaces_supported(instance);
+        && instance.number_of_defects() == 0
+        && instance.number_of_non_empty_stacks() == instance.number_of_item_types()
+        && instance.parameters().minimum_waste_length == 0
+        && instance.parameters().minimum_distance_1_cuts == 0
+        && instance.parameters().maximum_distance_1_cuts == -1
+        && instance.parameters().minimum_distance_2_cuts == 0
+        && instance.parameters().maximum_distance_2_cuts == -1
+        && instance.parameters().maximum_number_1_cuts == -1
+        && instance.parameters().maximum_number_2_cuts == -1
+        && (instance.number_of_stages_unlimited()
+            || instance.parameters().cut_type == CutType::NonExact
+            || instance.parameters().cut_type == CutType::Exact
+            || instance.parameters().cut_type == CutType::Homogenous);
 }
 
 /**
@@ -634,6 +648,25 @@ bool many_item_type_copies(
     return mean_item_type_copies(instance)
         > parameters.many_item_type_copies_factor
         * mean_number_of_items_in_bins(instance);
+}
+
+/**
+ * Return true iff each item type of 'instance' has enough copies to fill its
+ * largest bin alone: the item types are all "infinite" for the tree search
+ * hypergraph infinite copies, whose dynamic programs then satisfy their
+ * copies.
+ */
+bool all_item_types_fill_a_bin(const Instance& instance)
+{
+    double bin_space = largest_bin_space(instance);
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        const ItemType& item_type = instance.item_type(item_type_id);
+        if (item_type.copies * item_type.space() < bin_space)
+            return false;
+    }
+    return true;
 }
 
 /**
@@ -675,7 +708,10 @@ void optimize_sequential_value_correction(
     // (see 'set_anytime_efforts' below): before, a single run takes much
     // longer than the tree search, which finds solutions as good. The tree
     // search hypergraph also prunes less, without a good solution of the
-    // other algorithms to start from.
+    // other algorithms to start from. The tree search hypergraph infinite
+    // copies only runs once the queue size reaches
+    // 'sequential_value_correction_tree_search_hypergraph_infinite_copies_minimum_queue_size',
+    // and the other algorithms then still run after it.
     Counter growth_factor = 1;
     NodeId queue_size = 1;
     NodeId queue_size_ms = 1;
@@ -713,10 +749,17 @@ void optimize_sequential_value_correction(
                     * growth_factor;
             }
         }
-        if (parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size >= 0) {
+        // The maximum array size starts at its not-anytime value, and then
+        // grows as the queue size.
+        tree_search_hypergraph_infinite_copies_maximum_array_size = 0;
+        if (queue_size >= parameters.sequential_value_correction_tree_search_hypergraph_infinite_copies_minimum_queue_size) {
             tree_search_hypergraph_infinite_copies_maximum_array_size
-                = parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size
-                * growth_factor;
+                = parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size;
+            if (parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size >= 0) {
+                tree_search_hypergraph_infinite_copies_maximum_array_size
+                    *= queue_size
+                    / parameters.sequential_value_correction_tree_search_hypergraph_infinite_copies_minimum_queue_size;
+            }
         }
     };
     if (anytime) {
@@ -918,8 +961,13 @@ void optimize_column_generation(
     // with "high" numbers of copies too, at least at the root node: their
     // remaining copies decrease as the columns are fixed, in the other nodes.
     bool instance_many_item_type_copies = many_item_type_copies(instance, parameters);
+    bool instance_all_item_types_fill_a_bin = all_item_types_fill_a_bin(instance);
     ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, rectangleguillotine::Output> pricing_function
-        = [&algorithm_formatter, &parameters, dual_pricing_instance_number, instance_many_item_type_copies](
+        = [&algorithm_formatter,
+            &parameters,
+            dual_pricing_instance_number,
+            instance_many_item_type_copies,
+            instance_all_item_types_fill_a_bin](
                 const Instance& kp_instance,
                 PricingType pricing_type)
         {
@@ -1011,9 +1059,23 @@ void optimize_column_generation(
             // 'PricingType::Intensified' call, take long to generate (almost
             // all the pairs of blocks fit next to each other) and to search
             // (most blocks use copies already used after a few insertions).
+            // But this is only right when each item type of the instance has
+            // enough copies to fill a bin alone (e.g. on the cutting stock
+            // instances of Cui (2004)): its patterns are then the best
+            // patterns, except in the deepest nodes. Otherwise (e.g. on the
+            // instances of Imahori et al. (2005) with variable numbers of
+            // copies), the 'PricingType::Intensified' calls only run it when
+            // the automatic selection does, in the nodes where the remaining
+            // copies are still "high": in the other nodes, it misses the
+            // patterns with the item types which have few copies left, and
+            // the other algorithms below find them.
+            bool kp_many_item_type_copies
+                = (instance_all_item_types_fill_a_bin)?
+                instance_many_item_type_copies:
+                many_item_type_copies(kp_instance, parameters);
             bool intensified_infinite_copies
                 = pricing_type == PricingType::Intensified
-                && instance_many_item_type_copies
+                && kp_many_item_type_copies
                 && tree_search_hypergraph_infinite_copies_supported(kp_instance, parameters);
             if (intensified_infinite_copies) {
                 kp_parameters.use_tree_search_hypergraph_infinite_copies = true;
@@ -1339,11 +1401,21 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
             // the sequential value correction and of the column generation
             // algorithms): the dynamic programming algorithm which ignores
             // the copies. It gives a bound, and a solution which is often
-            // optimal.
+            // optimal. It runs first, and the algorithms selected below only
+            // run if it doesn't prove the optimality of its solution (see
+            // below): its
+            // feasible solutions only use the item types which have enough
+            // copies to fill the bin, and it ignores the resources (e.g. the
+            // subset-row cuts of the column generation), so it misses the
+            // patterns with the item types which have few copies left, e.g.
+            // in the pricing subproblems of cutting stock problems whose item
+            // types have from a few to many copies.
             if (many_item_type_copies(instance, parameters)
+                    && parameters.not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size != 0
                     && tree_search_hypergraph_infinite_copies_supported(instance, parameters)) {
                 use_tree_search_hypergraph_infinite_copies = true;
-            } else if ((instance.objective() == Objective::Knapsack
+            }
+            if ((instance.objective() == Objective::Knapsack
                         || instance.objective() == Objective::Feasibility
                         || instance.objective() == Objective::BinPacking
                         || instance.objective() == Objective::BinPackingWithLeftovers
@@ -1582,6 +1654,35 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     }
     if (instance.objective() != Objective::BinPacking)
         use_single_bin_feasibility = false;
+
+    // When other algorithms are selected next to the tree search hypergraph
+    // infinite copies, it runs first, alone, and they only run if it doesn't
+    // prove the optimality of its solution: its dynamic programs ignore the
+    // copies (their solutions are repaired) and the resources (e.g. the
+    // subset-row cuts of the column generation), so it misses the patterns
+    // with the item types which have few copies left.
+    // Where its patterns are the best ones, it is selected alone instead
+    // (e.g. in the pricing subproblems of the column generation, see
+    // 'optimize_column_generation').
+    if (use_tree_search_hypergraph_infinite_copies
+            && (use_tree_search
+                || use_tree_search_maximal_spaces
+                || use_column_generation_strips
+                || use_tree_search_hypergraph
+                || use_benders_decomposition
+                || use_milp_three_spaces
+                || use_milp_two_staged)) {
+        optimize_tree_search_hypergraph_infinite_copies(
+                instance,
+                parameters,
+                algorithm_formatter);
+        if (algorithm_formatter.end_boolean()) {
+            output.instance_cache = instance.generated_instance_cache();
+            algorithm_formatter.end();
+            return output;
+        }
+        use_tree_search_hypergraph_infinite_copies = false;
+    }
 
     // Run selected algorithms.
     // In 'NotAnytimeDeterministic' mode, algorithms still run in parallel, but

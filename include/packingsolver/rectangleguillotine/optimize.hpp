@@ -408,6 +408,16 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     NodeId sequential_value_correction_tree_search_hypergraph_minimum_queue_size = 64;
 
     /**
+     * In anytime mode, queue size of the tree search of the subproblems of
+     * the sequential value correction algorithm from which the tree search
+     * hypergraph infinite copies algorithm also runs in them, when it is
+     * selected, before the other algorithms, which still run when it doesn't
+     * prove the optimality of its solution (see 'optimize'): with a smaller
+     * queue size, the tree search is much faster, and finds solutions as good.
+     */
+    NodeId sequential_value_correction_tree_search_hypergraph_infinite_copies_minimum_queue_size = 64;
+
+    /**
      * Size of the queue in the tree search algorithm for the pricing knapsack subproblem of
      * the column generation algorithm.
      */
@@ -562,6 +572,8 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      * Maximum size of the array of the 'tree_search_hypergraph_infinite_copies'
      * algorithm (see 'TreeSearchHypergraphInfiniteCopiesParameters::
      * maximum_array_size').
+     *
+     * If 0, the automatic algorithm selection doesn't select it.
      */
     Counter not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size = 1500000;
 
