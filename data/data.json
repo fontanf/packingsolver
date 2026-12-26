@@ -2,8 +2,8 @@
     "archives": [
         {
             "name": "onedimensional",
-            "url": "https://github.com/fontanf/packingsolver/releases/download/data-onedimensional-v1/onedimensional.tar.xz",
-            "sha256": "6cbec0d1408fabfb2636dddf82be658423320e6aa167c0f8f66cc914a093d267",
+            "url": "https://github.com/fontanf/packingsolver/releases/download/data-onedimensional-v2/onedimensional.tar.xz",
+            "sha256": "404586fa54fd7c341d93a33f6958a34b307f8f42b620b939d13b1c64408dde5c",
             "directories": [
                 "onedimensional/delorme2016_ai",
                 "onedimensional/delorme2016_ani",
@@ -18,7 +18,11 @@
                 "onedimensional/schwerin1997_1",
                 "onedimensional/schwerin1997_2",
                 "onedimensional/umetani2003_fiber",
+                "onedimensional/umetani2003_fiber_pattern_minimization",
+                "onedimensional/umetani2003_fiber_setup_cost",
                 "onedimensional/umetani2006_cutgen",
+                "onedimensional/umetani2006_cutgen_pattern_minimization",
+                "onedimensional/umetani2006_cutgen_setup_cost",
                 "onedimensional/wascher1996"
             ]
         },

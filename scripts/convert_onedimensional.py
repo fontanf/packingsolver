@@ -46,29 +46,146 @@ def convert_bpplib(filename):
     write_dict(items, filename + "_items.csv")
 
 
-def convert_umetani(filename):
-    """Convert the instances of Umetani et al. (fiber and cutgen sets).
+def read_umetani(filename):
+    """Read an instance of Umetani et al. (fiber and cutgen sets).
 
     Format: 'L= <stock length>', 'm= <number of item types>', then one line
     '<length> <demand>' per item type. Lengths may be written as decimals
     ('164.00') but are integral.
+
+    Return the stock length and the list of (length, demand) of the item
+    types.
     """
     w = words(filename)
-
-    bins = {"X": []}
     assert next(w) == "L="
-    bins["X"].append(int(float(next(w))))
-    write_dict(bins, filename + "_bins.csv")
-
-    items = {"X": [], "COPIES": []}
+    stock_length = int(float(next(w)))
     assert next(w) == "m="
     number_of_item_types = int(next(w))
+    item_types = []
     for i in range(0, number_of_item_types):
         length = float(next(w))
         assert length == int(length)
-        items["X"].append(int(length))
-        items["COPIES"].append(int(next(w)))
+        item_types.append((int(length), int(next(w))))
+    return stock_length, item_types
+
+
+def convert_umetani(filename):
+    """Convert the instances of Umetani et al. (fiber and cutgen sets)."""
+    stock_length, item_types = read_umetani(filename)
+
+    bins = {"X": [stock_length]}
+    write_dict(bins, filename + "_bins.csv")
+
+    items = {
+            "X": [length for length, _ in item_types],
+            "COPIES": [demand for _, demand in item_types]}
     write_dict(items, filename + "_items.csv")
+
+
+def first_fit_decreasing(stock_length, item_types):
+    """Return the number of bins and the number of distinct patterns of the
+    first fit decreasing solution."""
+    lengths = sorted(
+            (length for length, demand in item_types for _ in range(demand)),
+            reverse=True)
+    bins = []
+    for length in lengths:
+        for b in bins:
+            if b[0] + length <= stock_length:
+                b[0] += length
+                b[1].append(length)
+                break
+        else:
+            bins.append([length, [length]])
+    number_of_patterns = len(set(tuple(b[1]) for b in bins))
+    return len(bins), number_of_patterns
+
+
+def write_umetani_cutting_cost(
+        filename,
+        stock_length,
+        item_types,
+        bin_cost,
+        pattern_cost,
+        maximum_number_of_bins):
+    """Write an instance of Umetani et al. for the
+    'variable-sized-bin-packing-cutting-cost' objective, with over-production
+    allowed.
+
+    The demand of an item type is its minimum number of copies. Its number of
+    copies is bounded by the copies which fit in the waste of
+    'maximum_number_of_bins' bins, which must be an upper bound on the number
+    of bins of an optimal solution.
+    """
+    bins = {
+            "X": [stock_length],
+            "COST": [bin_cost],
+            "PATTERN_COST": [pattern_cost]}
+    write_dict(bins, filename + "_bins.csv")
+
+    waste = (maximum_number_of_bins * stock_length
+             - sum(length * demand for length, demand in item_types))
+    assert waste >= 0
+    items = {
+            "X": [length for length, _ in item_types],
+            "COPIES": [demand + waste // length for length, demand in item_types],
+            "COPIES_MIN": [demand for _, demand in item_types]}
+    write_dict(items, filename + "_items.csv")
+
+    p = os.path.join("data", "onedimensional", filename + "_parameters.csv")
+    with open(p, "w") as f:
+        f.write("NAME,VALUE\n")
+        f.write("objective,variable-sized-bin-packing-cutting-cost\n")
+
+
+def convert_umetani_setup_cost(filename, dataset):
+    """Convert an instance of Umetani et al. for the cutting stock problem with
+    setup cost, with the costs of Cui et al. (2015): the cost of a bin is its
+    length and the cost of a pattern is 100. Over-production is allowed, as in
+    Cui et al. (2015) and Martin et al. (2022).
+    """
+    stock_length, item_types = read_umetani(filename)
+    bin_cost = stock_length
+    pattern_cost = 100
+    # The cost of an optimal solution is at most the cost of the first fit
+    # decreasing solution, which bounds its number of bins.
+    number_of_bins, number_of_patterns = first_fit_decreasing(
+            stock_length, item_types)
+    maximum_number_of_bins = (
+            number_of_bins
+            + (pattern_cost * number_of_patterns) // bin_cost)
+    write_umetani_cutting_cost(
+            filename.replace(filename.split("/")[0], dataset, 1),
+            stock_length,
+            item_types,
+            bin_cost,
+            pattern_cost,
+            maximum_number_of_bins)
+
+
+def convert_umetani_pattern_minimization(filename, dataset):
+    """Convert an instance of Umetani et al. for the pattern minimization
+    problem, as in Guimarães and Poldi (2026): minimize the number of bins,
+    then the number of patterns. Item types of the same length are merged and
+    over-production is allowed.
+
+    The lexicographic objective is modeled with a pattern cost of 1 and a bin
+    cost larger than the number of patterns of any solution with at most as
+    many bins as the first fit decreasing solution.
+    """
+    stock_length, item_types = read_umetani(filename)
+    demands = {}
+    for length, demand in item_types:
+        demands[length] = demands.get(length, 0) + demand
+    item_types = sorted(demands.items(), reverse=True)
+    number_of_bins, _ = first_fit_decreasing(stock_length, item_types)
+    write_umetani_cutting_cost(
+            filename.replace(filename.split("/")[0], dataset, 1),
+            stock_length,
+            item_types,
+            number_of_bins + 1,
+            1,
+            number_of_bins)
 
 
 ###############################################################################
@@ -79,10 +196,22 @@ if __name__ == "__main__":
     fiber_dir = os.path.join("data", "onedimensional_raw", "umetani2003_fiber")
     for f in sorted(os.listdir(fiber_dir)):
         convert_umetani(f"umetani2003_fiber/{f}")
+        convert_umetani_setup_cost(
+                f"umetani2003_fiber/{f}",
+                "umetani2003_fiber_setup_cost")
+        convert_umetani_pattern_minimization(
+                f"umetani2003_fiber/{f}",
+                "umetani2003_fiber_pattern_minimization")
 
     for t in range(1, 19):
         for i in range(1, 101):
             convert_umetani(f"umetani2006_cutgen/type{t:02}/TEST{i}")
+            convert_umetani_setup_cost(
+                    f"umetani2006_cutgen/type{t:02}/TEST{i}",
+                    "umetani2006_cutgen_setup_cost")
+            convert_umetani_pattern_minimization(
+                    f"umetani2006_cutgen/type{t:02}/TEST{i}",
+                    "umetani2006_cutgen_pattern_minimization")
 
     for f in ["falkenauer1996_t/Falkenauer_t" + n + "_" + str(i).zfill(2) + ".txt"
               for n in ['60', '120', '249', '501']
