@@ -140,6 +140,7 @@ int main(int argc, char *argv[])
             ("not-anytime-sequential-value-correction-subproblem-tree-search-maximal-spaces-queue-size,", po::value<NodeId>(), "")
             ("not-anytime-sequential-value-correction-subproblem-local-search-maximum-number-of-moves-factor,", po::value<Counter>(), "")
             ("not-anytime-dichotomic-search-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
+            ("dichotomic-search-sequential-value-correction-minimum-queue-size,", po::value<NodeId>(), "")
 
             ("group-identical-bins,", po::value<bool>(), "")
 
@@ -296,6 +297,8 @@ int main(int argc, char *argv[])
             parameters.not_anytime_sequential_value_correction_subproblem_local_search_maximum_number_of_moves_factor = vm["not-anytime-sequential-value-correction-subproblem-local-search-maximum-number-of-moves-factor"].as<Counter>();
         if (vm.count("not-anytime-dichotomic-search-subproblem-tree-search-queue-size"))
             parameters.not_anytime_dichotomic_search_subproblem_tree_search_queue_size = vm["not-anytime-dichotomic-search-subproblem-tree-search-queue-size"].as<Counter>();
+        if (vm.count("dichotomic-search-sequential-value-correction-minimum-queue-size"))
+            parameters.dichotomic_search_sequential_value_correction_minimum_queue_size = vm["dichotomic-search-sequential-value-correction-minimum-queue-size"].as<NodeId>();
         const irregular::Output output = optimize(instance, parameters);
 
         if (vm.count("output"))

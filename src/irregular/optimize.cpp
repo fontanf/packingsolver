@@ -734,7 +734,10 @@ void optimize_dichotomic_search(
     // of the sequential value correction algorithm, multiplied by a growth
     // factor doubled after each dichotomic search. Thus, the first
     // dichotomic search quickly finds solutions, and the effort increases
-    // when the algorithm converges.
+    // when the algorithm converges. The sequential value correction
+    // algorithm only runs in the subproblems once the queue size of the tree
+    // search reaches
+    // 'dichotomic_search_sequential_value_correction_minimum_queue_size'.
     for (Counter growth_factor = 1;;) {
 
         DichotomicSearchFunction<Instance, Solution> bpp_solve
@@ -793,7 +796,12 @@ void optimize_dichotomic_search(
                     bpp_parameters.not_anytime_sequential_value_correction_subproblem_tree_search_periodic_packing_queue_size = periodic_packing_queue_size;
                     bpp_parameters.not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size = maximal_spaces_queue_size;
                     bpp_parameters.not_anytime_sequential_value_correction_subproblem_local_search_maximum_number_of_moves_factor = local_search_maximum_number_of_moves_factor;
-                    bpp_parameters.not_anytime_sequential_value_correction_number_of_iterations = 4 * growth_factor;
+                    // The sequential value correction algorithm only runs
+                    // once the queue size of the tree search reaches
+                    // 'dichotomic_search_sequential_value_correction_minimum_queue_size'.
+                    bpp_parameters.not_anytime_sequential_value_correction_number_of_iterations
+                        = (tree_search_queue_size >= parameters.dichotomic_search_sequential_value_correction_minimum_queue_size)?
+                        4 * growth_factor: 0;
                 }
                 auto bpp_output = optimize(bpp_instance, bpp_parameters);
                 return bpp_output.solution_pool;
@@ -1530,6 +1538,18 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
                     if (instance.objective() == Objective::BinPacking)
                         use_column_generation = true;
                 }
+            }
+            // Without iterations, in the not-anytime modes, the sequential
+            // value correction algorithm doesn't run (see
+            // 'not_anytime_sequential_value_correction_number_of_iterations'):
+            // the tree search and the local search run instead.
+            if (use_sequential_value_correction
+                    && parameters.optimization_mode != OptimizationMode::Anytime
+                    && parameters.optimization_mode != OptimizationMode::Exact
+                    && parameters.not_anytime_sequential_value_correction_number_of_iterations == 0) {
+                use_sequential_value_correction = false;
+                use_tree_search = true;
+                use_local_search_direct_trigonometry = true;
             }
         }
     } else if (is_variable_sized_bin_packing(instance.objective())) {

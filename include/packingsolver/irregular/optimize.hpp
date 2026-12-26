@@ -619,6 +619,10 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      * algorithm. It also stops when correcting the profits can't improve the
      * solution anymore, see
      * 'sequential_value_correction_minimum_fill_rate_spread'.
+     *
+     * With 0 iterations, the sequential value correction algorithm is not
+     * selected by the automatic selection of the bin packing objectives: the
+     * tree search and the local search run instead.
      */
     Counter not_anytime_sequential_value_correction_number_of_iterations = 32;
 
@@ -656,6 +660,17 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      * algorithm.
      */
     NodeId not_anytime_dichotomic_search_subproblem_tree_search_queue_size = 128;
+
+    /**
+     * In anytime mode, queue size of the tree search of the bin packing
+     * subproblems of the dichotomic search algorithm from which the
+     * sequential value correction algorithm also runs in them, when it is
+     * selected: with a smaller queue size, a run of the sequential value
+     * correction algorithm takes much longer than the tree search and the
+     * local search, which find solutions as good; and the sequential value
+     * correction algorithm already runs on the whole instance.
+     */
+    NodeId dichotomic_search_sequential_value_correction_minimum_queue_size = 16;
 
     /** Parameters for the instance reduction. */
     ReductionParameters reduction_parameters;

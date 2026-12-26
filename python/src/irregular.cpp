@@ -734,6 +734,7 @@ void bind_irregular(nb::module_& m)
         .def_rw("not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size", &OptimizeParameters::not_anytime_sequential_value_correction_subproblem_tree_search_maximal_spaces_queue_size)
         .def_rw("not_anytime_sequential_value_correction_subproblem_local_search_maximum_number_of_moves_factor", &OptimizeParameters::not_anytime_sequential_value_correction_subproblem_local_search_maximum_number_of_moves_factor)
         .def_rw("not_anytime_dichotomic_search_subproblem_tree_search_queue_size", &OptimizeParameters::not_anytime_dichotomic_search_subproblem_tree_search_queue_size)
+        .def_rw("dichotomic_search_sequential_value_correction_minimum_queue_size", &OptimizeParameters::dichotomic_search_sequential_value_correction_minimum_queue_size)
         .def_rw("reduction_parameters", &OptimizeParameters::reduction_parameters);
 
     nb::class_<Handle> output = bind_output<Instance, Solution, irregular::Output>(m);

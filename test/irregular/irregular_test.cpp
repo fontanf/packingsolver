@@ -279,6 +279,29 @@ TEST(Irregular, UnlimitedItemCopies)
     EXPECT_EQ(instance.item_type(0).copies, 12);
 }
 
+TEST(Irregular, BinPackingSequentialValueCorrectionWithoutIterations)
+{
+    // Ten 40x40 items, four per 100x100 bin: the automatic selection selects
+    // the sequential value correction algorithm. Without iterations, it
+    // doesn't run, and the other algorithms still find a solution.
+    std::stringstream ss(R"({
+            "objective": "bin-packing",
+            "bin_types": [{"type": "rectangle", "width": 100, "height": 100, "copies": 10}],
+            "item_types": [{"type": "rectangle", "width": 40, "height": 40, "copies": 10}]})");
+    InstanceBuilder instance_builder;
+    instance_builder.read(ss);
+    const Instance instance = instance_builder.build();
+
+    OptimizeParameters optimize_parameters;
+    optimize_parameters.verbosity_level = 0;
+    optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    optimize_parameters.not_anytime_sequential_value_correction_number_of_iterations = 0;
+    const Output output = optimize(instance, optimize_parameters);
+    EXPECT_TRUE(output.solution_pool.best().full());
+    EXPECT_EQ(output.solution_pool.best().number_of_bins(), 3);
+    EXPECT_NE(output.solution_pool.best_label().rfind("SVC", 0), 0);
+}
+
 TEST(Irregular, InfeasibleSubsetItemTypeDoesntFit)
 {
     // The 120 x 10 item doesn't fit in the 100 x 100 bins: a single copy of
