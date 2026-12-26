@@ -4535,6 +4535,6 @@
     "minimum_distance_1_cuts": 0,
     "minimum_distance_2_cuts": 0,
     "minimum_waste_length": 0,
-    "number_of_stages": 200,
+    "number_of_stages": "unlimited",
     "objective": "Knapsack"
 }

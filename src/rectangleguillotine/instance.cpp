@@ -367,7 +367,13 @@ void Instance::write_csv(
     }
     f_parameters << "NAME,VALUE" << std::endl
         << "objective," << objective() << std::endl
-        << "number_of_stages," << parameters().number_of_stages << std::endl
+        << "number_of_stages,";
+    if (number_of_stages_unlimited()) {
+        f_parameters << "unlimited";
+    } else {
+        f_parameters << parameters().number_of_stages;
+    }
+    f_parameters << std::endl
         << "cut_type," << parameters().cut_type << std::endl
         << "first_stage_orientation," << parameters().first_stage_orientation << std::endl
         << "minimum_distance_1_cuts," << parameters().minimum_distance_1_cuts << std::endl
@@ -416,7 +422,13 @@ void Instance::write_json(
         j["knapsack_goal"] = knapsack_goal();
     if (std::isfinite(knapsack_cutoff()))
         j["knapsack_cutoff"] = knapsack_cutoff();
-    j["number_of_stages"] = parameters().number_of_stages;
+    // With an unlimited number of stages, 'number_of_stages' is the upper
+    // bound computed in 'InstanceBuilder::build'.
+    if (number_of_stages_unlimited()) {
+        j["number_of_stages"] = "unlimited";
+    } else {
+        j["number_of_stages"] = parameters().number_of_stages;
+    }
     {
         std::stringstream ss;
         ss << parameters().cut_type;
@@ -571,7 +583,13 @@ std::ostream& Instance::format(
             << "Number of bins:                        " << number_of_bins() << std::endl
             << "Number of stacks:                      " << number_of_stacks() << std::endl
             << "Number of defects:                     " << number_of_defects() << std::endl
-            << "Number of stages:                      " << parameters().number_of_stages << std::endl
+            << "Number of stages:                      ";
+        if (number_of_stages_unlimited()) {
+            os << "unlimited";
+        } else {
+            os << parameters().number_of_stages;
+        }
+        os << std::endl
             << "Cut type:                              " << parameters().cut_type << std::endl
             << "First stage orientation:               " << parameters().first_stage_orientation << std::endl
             << "Minimum distance between 1-cuts:       " << parameters().minimum_distance_1_cuts << std::endl

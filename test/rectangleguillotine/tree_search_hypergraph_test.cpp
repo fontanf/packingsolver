@@ -370,12 +370,13 @@ TEST(RectangleGuillotineTreeSearchHypergraph, SubsetRowCutPenaltiesInLabels)
 {
     // Pricing problems of the column generation of Class_10.2bp_80_2 and
     // Class_10.2bp_100_4 (with unlimited stages, oriented items), with the
-    // penalized resources of the subset-row cuts: subtracting their penalties
+    // penalized resources of the subset-row cuts, one where a pattern reaches
+    // the knapsack goal and one where none does: subtracting their penalties
     // from the profits of the labels keeps fewer labels, but the best pattern
     // and the bound are the same.
     for (const std::string& test_name: {
-            "knapsack_subset_row_cuts_intensified_pricing",
-            "knapsack_subset_row_cuts_dual_pricing"}) {
+            "knapsack_uo_penalized_resources_reachable_goal",
+            "knapsack_uo_penalized_resources_unreachable_goal"}) {
         InstanceBuilder instance_builder;
         instance_builder.read((fs::path("data") / "rectangleguillotine" / "tests" / test_name / "instance.json").string());
         Instance instance = instance_builder.build();
