@@ -1098,20 +1098,25 @@ void optimize_column_generation(
                     = parameters.column_generation_intensified_subproblem_tree_search_maximal_spaces_queue_size;
             }
             // On the instances that the tree search maximal spaces doesn't
-            // support (e.g. with a limited number of stages), the column
-            // generation strips runs instead in the
-            // 'PricingType::Intensified' calls, with the tree search, which
-            // otherwise would only repeat the last 'PricingType::Primal'
-            // call.
+            // support (e.g. with a limited number of stages), the tree search
+            // runs instead in the 'PricingType::Intensified' calls, with a
+            // larger queue than in the 'PricingType::Primal' calls (see
+            // 'column_generation_intensified_subproblem_tree_search_queue_size'):
+            // with it, it finds many of the columns that they miss. The
+            // column generation strips also runs, when it supports the
+            // instance.
             if (pricing_type == PricingType::Intensified
                     && !intensified_infinite_copies
-                    && parameters.column_generation_intensified_subproblem_use_column_generation_strips
-                    && !tree_search_maximal_spaces_supported(kp_instance)
-                    && column_generation_strips_supported(kp_instance)) {
-                kp_parameters.use_column_generation_strips = true;
+                    && !tree_search_maximal_spaces_supported(kp_instance)) {
                 kp_parameters.use_tree_search = true;
-                kp_parameters.not_anytime_column_generation_strips_automatic_stop_factor
-                    = parameters.not_anytime_column_generation_strips_automatic_stop_factor;
+                kp_parameters.not_anytime_tree_search_queue_size
+                    = parameters.column_generation_intensified_subproblem_tree_search_queue_size;
+                if (parameters.column_generation_intensified_subproblem_use_column_generation_strips
+                        && column_generation_strips_supported(kp_instance)) {
+                    kp_parameters.use_column_generation_strips = true;
+                    kp_parameters.not_anytime_column_generation_strips_automatic_stop_factor
+                        = parameters.not_anytime_column_generation_strips_automatic_stop_factor;
+                }
             }
             // The tree search hypergraph also runs in the
             // 'PricingType::Intensified' calls, with more operations than in

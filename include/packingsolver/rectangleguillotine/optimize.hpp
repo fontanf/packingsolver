@@ -424,6 +424,20 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     NodeId column_generation_subproblem_tree_search_queue_size = 128;
 
     /**
+     * Size of the queue in the tree search algorithm for the pricing
+     * knapsack subproblem of the column generation algorithm, in the
+     * 'PricingType::Intensified' calls, on the instances that the tree search
+     * maximal spaces doesn't support (e.g. with a limited number of stages).
+     *
+     * With a larger queue, it finds more of the columns that the
+     * 'PricingType::Primal' calls miss: without them, the column generation
+     * may conclude that it converged, and the 'PricingType::Dual' calls,
+     * which expect that there is no column reaching the knapsack goal, take
+     * long.
+     */
+    NodeId column_generation_intensified_subproblem_tree_search_queue_size = 1024;
+
+    /**
      * Size of the queue in the tree search maximal spaces algorithm for the
      * pricing knapsack subproblem of the column generation algorithm, in the
      * 'PricingType::Primal' calls.

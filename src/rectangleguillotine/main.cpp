@@ -149,6 +149,7 @@ int main(int argc, char *argv[])
             ("sequential-value-correction-minimum-fill-rate-spread,", po::value<double>(), "")
             ("sequential-value-correction-maximum-number-of-iterations-without-improvement,", po::value<Counter>(), "")
             ("column-generation-subproblem-tree-search-queue-size,", po::value<NodeId>(), "set column generation subproblem queue size")
+            ("column-generation-intensified-subproblem-tree-search-queue-size,", po::value<NodeId>(), "set column generation intensified subproblem queue size")
             ("column-generation-subproblem-tree-search-maximal-spaces-queue-size,", po::value<NodeId>(), "set column generation subproblem maximal spaces queue size")
             ("column-generation-intensified-subproblem-tree-search-maximal-spaces-queue-size,", po::value<NodeId>(), "set column generation intensified subproblem maximal spaces queue size")
             ("column-generation-intensified-subproblem-use-milp-three-spaces,", po::value<bool>(), "use the MILP three spaces algorithm in the column generation intensified subproblems")
@@ -383,6 +384,8 @@ int main(int argc, char *argv[])
             parameters.sequential_value_correction_maximum_number_of_iterations_without_improvement = vm["sequential-value-correction-maximum-number-of-iterations-without-improvement"].as<Counter>();
         if (vm.count("column-generation-subproblem-tree-search-queue-size"))
             parameters.column_generation_subproblem_tree_search_queue_size = vm["column-generation-subproblem-tree-search-queue-size"].as<NodeId>();
+        if (vm.count("column-generation-intensified-subproblem-tree-search-queue-size"))
+            parameters.column_generation_intensified_subproblem_tree_search_queue_size = vm["column-generation-intensified-subproblem-tree-search-queue-size"].as<NodeId>();
         if (vm.count("column-generation-subproblem-tree-search-maximal-spaces-queue-size"))
             parameters.column_generation_subproblem_tree_search_maximal_spaces_queue_size = vm["column-generation-subproblem-tree-search-maximal-spaces-queue-size"].as<NodeId>();
         if (vm.count("column-generation-intensified-subproblem-tree-search-maximal-spaces-queue-size"))
