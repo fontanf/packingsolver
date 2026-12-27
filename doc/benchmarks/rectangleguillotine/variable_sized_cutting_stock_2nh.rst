@@ -7,8 +7,8 @@ This page reports the results of the :ref:`rectangle-guillotine <rectangleguillo
 
 Summary:
 
-* With a time limit of 30 seconds, PackingSolver is **behind the column generation heuristic of Furini et al. (2012)**, the best algorithm of the literature on these instances: the total cost of its solutions is 1.06 % (without rotation) and 1.05 % (with rotation) above the sum of the best known bounds, against 0.17 % and 0.07 % for Furini et al. (2012). Without rotation, it is better on 6 of the 12 instances, and the difference comes from the largest instance, :code:`gcut12d`. With rotation, it is worse on 10 instances.
-* The bounds of PackingSolver are larger than the best known bounds on 18 of the 24 instances.
+* With a time limit of 30 seconds, PackingSolver is **close to the column generation heuristic of Furini et al. (2012)**, the best algorithm of the literature on these instances: the total cost of its solutions is 0.16 % (without rotation) and 0.12 % (with rotation) above the sum of the best known bounds, against 0.17 % and 0.07 % for Furini et al. (2012). Without rotation, it is better on 6 of the 12 instances and worse on 6. With rotation, it is better on 3 and worse on 8.
+* The bounds of PackingSolver are larger than the best known bounds on 12 of the 24 instances, and within 0.01 % of them on the others.
 
 Problem
 -------
@@ -219,7 +219,7 @@ With rotation (2NHR)
    * - :code:`gcut4d`
      - 44,767,500
      - **0.02**
-     - **0.02**
+     - 0.02
    * - :code:`gcut5d`
      - 40,087,500
      - 0.06

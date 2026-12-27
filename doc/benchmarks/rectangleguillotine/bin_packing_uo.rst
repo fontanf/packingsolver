@@ -7,9 +7,9 @@ This page reports the results of the :ref:`rectangle-guillotine <rectangleguillo
 
 Summary:
 
-* **496 of the 500 instances are solved to optimality** within the time limit of 30 minutes.
+* **497 of the 500 instances are solved to optimality** within the time limit of 30 minutes.
 * The solutions use **7230 bins** in total, 2 fewer than the state-of-the-art algorithm (NE-BPC, Wang et al., 2025), which proves 488 instances optimal with a time limit of one hour.
-* The 4 remaining instances are open: the best solutions found use one bin more than the best bounds.
+* The 3 remaining instances are open: the best solutions found use one bin more than the best bounds.
 
 Problem
 -------
