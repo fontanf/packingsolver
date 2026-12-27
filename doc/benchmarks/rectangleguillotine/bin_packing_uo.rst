@@ -41,20 +41,21 @@ Each instance is solved with the following command (see :code:`scripts/run_bench
             --time-limit 1800
 
 * **Optimization mode:** :ref:`exact <optimization_modes>`. The algorithms are run concurrently, in threads, until the best solution is proven optimal or the time limit is reached.
-* **Time limit:** 1800 seconds per instance. The time limit isn't enforced precisely: the solver stopped after 2004 seconds on :code:`Class_06.2bp_40_6`.
-* **Version:** commit :code:`70947ba40` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
+* **Time limit:** 1800 seconds per instance.
+* **Version:** commit :code:`417840d7d` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
 * **Machine:** Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.
 
 With this configuration, the :ref:`algorithm selection <internals_algorithm_selection>` runs:
 
 * the reduction of the instance, then the trivial bound (the area of the items divided by the area of a bin), the bound of the one-dimensional relaxation and the bound of the :ref:`dual feasible functions <internals_rectangle_dual_feasible_functions>`;
 * the :ref:`sequential value correction <internals_generic_algorithms_sequential_value_correction>`, which builds solutions;
+* when the bound is 1 after the cheap bounds, the single bin feasibility: the :code:`feasibility` problem with a single bin, whose solution is a solution with a single bin, and whose infeasibility proves the bound 2;
 * the :ref:`column generation <internals_generic_algorithms_column_generation>`, used through the :ref:`sequential feasibility <internals_generic_algorithms_sequential_feasibility>` scheme: starting from the best bound, it tries to find a solution with :math:`k` bins and, if its relaxation is infeasible, proves the bound :math:`k + 1`.
 
 Results
 -------
 
-The results are given for the run :code:`2026-12-21_14-40-01`.
+The results are given for the run :code:`master_417840d7d`.
 
 .. list-table::
    :header-rows: 1
@@ -70,8 +71,8 @@ The results are given for the run :code:`2026-12-21_14-40-01`.
      - 50
      - 997
      - 997
-     - 0.3
-     - 2
+     - 0.6
+     - 6
    * - 2
      - 50
      - 124
@@ -82,56 +83,56 @@ The results are given for the run :code:`2026-12-21_14-40-01`.
      - 50
      - 697
      - 697
-     - 14.6
-     - 177
+     - 11.3
+     - 95
    * - 4
      - 49
      - 120
      - 119
-     - 47.5
+     - 45.4
      - 1800
    * - 5
      - 50
      - 893
      - 893
-     - 6.7
-     - 80
+     - 6.0
+     - 57
    * - 6
-     - 48
+     - 49
      - 110
-     - 108
-     - 76.9
-     - 2004
+     - 109
+     - 37.0
+     - 1800
    * - 7
      - 50
      - 825
      - 825
-     - 3.5
-     - 67
+     - 3.7
+     - 37
    * - 8
      - 50
      - 833
      - 833
-     - 6.5
-     - 244
+     - 7.5
+     - 226
    * - 9
      - 50
      - 2130
      - 2130
      - 0.2
-     - 1
+     - 0
    * - 10
      - 49
      - 501
      - 500
-     - 106.5
+     - 69.3
      - 1800
    * - **Total**
-     - **496**
+     - **497**
      - **7230**
-     - **7226**
-     - **26.4**
-     - **2004**
+     - **7227**
+     - **18.2**
+     - **1800**
 
 Most instances are solved quickly:
 
@@ -146,13 +147,13 @@ Most instances are solved quickly:
      - < 600 s
      - < 1800 s
    * - Number of instances
-     - 311
+     - 294
      - 449
-     - 481
-     - 493
-     - 496
+     - 487
+     - 497
+     - 497
 
-The longest instance solved to optimality is :code:`Class_10.2bp_100_2`, solved in 1106 seconds.
+The longest instance solved to optimality is :code:`Class_04.2bp_60_4`, solved in 418 seconds.
 
 Unsolved instances
 ------------------
@@ -167,9 +168,6 @@ Unsolved instances
    * - :code:`berkey1987/Class_04.2bp_80_9`
      - 3
      - 4
-   * - :code:`berkey1987/Class_06.2bp_40_2`
-     - 1
-     - 2
    * - :code:`berkey1987/Class_06.2bp_40_6`
      - 1
      - 2
@@ -179,7 +177,7 @@ Unsolved instances
 
 For all of them, the bound is the trivial bound, and the solution, found by the sequential value correction, is the best known solution.
 
-The bound 1 of :code:`Class_06.2bp_40_2` and :code:`Class_06.2bp_40_6` means that the area of the items is smaller than the area of a bin: the difficulty is to prove that the items can't be cut from a single bin, which is a guillotine feasibility problem with 40 items. Neither the column generation, nor the cheap bounds of the 1-bin problem prove it.
+The bound 1 of :code:`Class_06.2bp_40_6` means that the area of the items is smaller than the area of a bin: the difficulty is to prove that the items can't be cut from a single bin, which is a guillotine feasibility problem with 40 items. The single bin feasibility doesn't prove it within the time limit. On :code:`Class_06.2bp_40_2`, the other instance of class 6 with 40 items and the bound 1, it proves it in 4 seconds, which solves the instance.
 
 Comparison with the literature
 ------------------------------
@@ -210,7 +208,7 @@ The numbers of bins and of instances proven optimal of NE-BPC are from Table 4 o
 +-----------+-------------------+----------+---------+---------------------+---------+----------+---------+----------+
 | 5         | 50                | 893      | 50      | 893                 | 50      | 893      | 50      | 893      |
 +-----------+-------------------+----------+---------+---------------------+---------+----------+---------+----------+
-| 6         | 50                | 110      | 48      | 108                 | 50      | 110      | 48      | 108      |
+| 6         | 50                | 110      | 48      | 108                 | 50      | 110      | **49**  | **109**  |
 +-----------+-------------------+----------+---------+---------------------+---------+----------+---------+----------+
 | 7         | 50                | 825      | 50      | 825                 | 50      | 825      | 50      | 825      |
 +-----------+-------------------+----------+---------+---------------------+---------+----------+---------+----------+
@@ -220,14 +218,14 @@ The numbers of bins and of instances proven optimal of NE-BPC are from Table 4 o
 +-----------+-------------------+----------+---------+---------------------+---------+----------+---------+----------+
 | 10        | 48 [#nebpc_best]_ | 503      | 41      | 494 [#nebpc_bound]_ | **50**  | **501**  | **49**  | **500**  |
 +-----------+-------------------+----------+---------+---------------------+---------+----------+---------+----------+
-| **Total** | **498**           | **7232** | **488** | **7220**            | **500** | **7230** | **496** | **7226** |
+| **Total** | **498**           | **7232** | **488** | **7220**            | **500** | **7230** | **497** | **7227** |
 +-----------+-------------------+----------+---------+---------------------+---------+----------+---------+----------+
 
 .. [#nebpc_best] Wang et al. (2025) don't report the solutions of NE-BPC per instance. In classes 1 to 9, its total number of bins equals the sum of the best known solution values, so all its solutions are best known solutions. In class 10, its total is 2 bins more than the sum of the best known solution values. Table EC.5 of Wang et al. (2025), which gives the total number of bins for each number of items, shows that NE-BPC uses one bin more than the best known solutions on the instances with 80 items and one bin more on the instances with 100 items. So 2 instances of class 10 are not solved to the best known solution value.
 
 .. [#nebpc_bound] In a class where NE-BPC proves all the instances optimal, the sum of its bounds equals its total number of bins. Otherwise, the bound of each instance not proven optimal is at most its number of bins minus 1, so the sum of the bounds is at most the total number of bins minus the number of instances not proven optimal: 119 for class 4, 108 for class 6 and 494 for class 10. The sum of these values over all the classes is 7220, which is the total of the bounds of NE-BPC given in Table EC.5 of Wang et al. (2025). So all these values are reached.
 
-PackingSolver uses 2 bins fewer than NE-BPC in class 10 and the same number of bins in the other classes. It proves 8 more instances optimal, all in class 10, and the sum of its bounds is larger by 6 bins, all in class 10.
+PackingSolver uses 2 bins fewer than NE-BPC in class 10 and the same number of bins in the other classes. It proves 9 more instances optimal, 8 in class 10 and 1 in class 6, and the sum of its bounds is larger by 7 bins, 6 in class 10 and 1 in class 6.
 
 Contribution of the column generation
 -------------------------------------
@@ -246,76 +244,87 @@ Origin of the optimal bound:
      - Dual feasible functions
      - One-dimensional relaxation
      - Column generation
+     - Single bin feasibility
      - Not found (open)
    * - 1
-     - 
+     - 0
      - 20
      - 25
      - 1
      - 4
-     - 
+     - 0
+     - 0
    * - 2
-     - 
+     - 0
      - 50
-     - 
-     - 
-     - 
-     - 
+     - 0
+     - 0
+     - 0
+     - 0
+     - 0
    * - 3
      - 1
      - 11
      - 26
-     - 
+     - 0
      - 12
-     - 
+     - 0
+     - 0
    * - 4
-     - 
+     - 0
      - 49
-     - 
-     - 
-     - 
+     - 0
+     - 0
+     - 0
+     - 0
      - 1
    * - 5
-     - 
+     - 0
      - 6
      - 27
      - 2
      - 15
-     - 
+     - 0
+     - 0
    * - 6
-     - 
+     - 0
      - 48
-     - 
-     - 
-     - 
-     - 2
+     - 0
+     - 0
+     - 0
+     - 1
+     - 1
    * - 7
-     - 
+     - 0
      - 11
      - 34
-     - 
+     - 0
      - 5
-     - 
+     - 0
+     - 0
    * - 8
-     - 
+     - 0
      - 13
      - 30
-     - 
+     - 0
      - 7
-     - 
+     - 0
+     - 0
    * - 9
      - 27
-     - 
+     - 0
      - 9
      - 14
-     - 
-     - 
+     - 0
+     - 0
+     - 0
    * - 10
-     - 
+     - 0
      - 30
      - 6
-     - 
+     - 0
      - 13
+     - 0
      - 1
    * - **Total**
      - **28**
@@ -323,7 +332,8 @@ Origin of the optimal bound:
      - **157**
      - **17**
      - **56**
-     - **4**
+     - **1**
+     - **3**
 
 Origin of the optimal solution:
 
@@ -334,70 +344,82 @@ Origin of the optimal solution:
    * - Class
      - Reduction
      - Sequential value correction
+     - Single bin feasibility
      - Column generation
      - Not proven optimal (open)
    * - 1
-     - 
+     - 0
      - 48
+     - 0
      - 2
-     - 
+     - 0
    * - 2
-     - 
-     - 50
-     - 
-     - 
-   * - 3
-     - 1
-     - 39
-     - 10
-     - 
-   * - 4
-     - 
-     - 49
-     - 
-     - 1
-   * - 5
-     - 
-     - 42
-     - 8
-     - 
-   * - 6
-     - 
-     - 48
-     - 
-     - 2
-   * - 7
-     - 
-     - 44
-     - 6
-     - 
-   * - 8
-     - 
+     - 0
      - 47
      - 3
-     - 
+     - 0
+     - 0
+   * - 3
+     - 1
+     - 38
+     - 0
+     - 11
+     - 0
+   * - 4
+     - 0
+     - 41
+     - 8
+     - 0
+     - 1
+   * - 5
+     - 0
+     - 42
+     - 0
+     - 8
+     - 0
+   * - 6
+     - 0
+     - 44
+     - 5
+     - 0
+     - 1
+   * - 7
+     - 0
+     - 43
+     - 0
+     - 7
+     - 0
+   * - 8
+     - 0
+     - 48
+     - 0
+     - 2
+     - 0
    * - 9
      - 27
-     - 15
-     - 8
-     - 
+     - 21
+     - 0
+     - 2
+     - 0
    * - 10
-     - 
-     - 42
-     - 7
+     - 0
+     - 44
+     - 0
+     - 5
      - 1
    * - **Total**
      - **28**
-     - **424**
-     - **44**
-     - **4**
+     - **416**
+     - **16**
+     - **37**
+     - **3**
 
 So:
 
-* the cheap bounds are enough to find the optimal bound on 440 instances; then the column generation is required to find the optimal bound on **56** more instances; on the 4 open instances, neither improves the trivial bound;
-* the reduction solves 28 instances; the sequential value correction finds the optimal solution first on 424 more instances; then the column generation finds it first on **44** more instances; on the 4 open instances, the best solution is found by the sequential value correction.
+* the cheap bounds are enough to find the optimal bound on 440 instances; then the column generation is required to find the optimal bound on **56** more instances, and the single bin feasibility on 1 more instance; on the 3 open instances, none of them improves the trivial bound;
+* the reduction solves 28 instances; the sequential value correction finds the optimal solution first on 416 more instances; the single bin feasibility finds it first on 16 more instances, with a single bin; then the column generation finds it first on **37** more instances; on the 3 open instances, the best solution is found by the sequential value correction.
 
-The 56 instances whose bound comes from the column generation are mostly in classes 3, 5 and 10 (12, 15 and 13 instances). The 44 instances whose solution comes from the column generation are in the same classes (10, 8 and 7 instances), in classes 1, 7 and 8, and in class 9 (8 instances), where most bins contain a single item. They are mostly large instances: 27 of them have 80 or 100 items. Neither the bound nor the solution comes from the column generation on classes 2, 4 and 6, where many items fit in a bin.
+The 56 instances whose bound comes from the column generation are mostly in classes 3, 5 and 10 (12, 15 and 13 instances). The 37 instances whose solution comes from the column generation are mostly in the same classes (11, 8 and 5 instances) and in class 7 (7 instances). They are mostly large instances: 24 of them have 80 or 100 items. Neither the bound nor the solution comes from the column generation on classes 2, 4 and 6, where many items fit in a bin.
 
 Reproducing the results
 -----------------------

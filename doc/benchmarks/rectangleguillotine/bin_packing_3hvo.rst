@@ -59,7 +59,7 @@ Each instance is solved with the following command (see :code:`scripts/run_bench
 
 * **Optimization mode:** :ref:`anytime <optimization_modes>` (the default). The algorithms are run concurrently, in threads, until the time limit is reached.
 * **Time limit:** 5 seconds per instance.
-* **Version:** commit :code:`5e05ef799` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
+* **Version:** commit :code:`417840d7d` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
 * **Machine:** Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.
 
 With this configuration, the :ref:`algorithm selection <internals_algorithm_selection>` runs the :ref:`sequential value correction <internals_generic_algorithms_sequential_value_correction>`, with:
@@ -72,7 +72,7 @@ The bounds of PackingSolver are mostly the cheap bounds (the trivial bound and t
 Results
 -------
 
-The results are given for the runs :code:`2026-12-23_13-12-33` (set A) and :code:`2026-12-23_13-13-15` (set B).
+The results are given for the runs :code:`master_417840d7d` of the two benchmarks.
 
 The solutions of PackingSolver are compared with those of the sequential value correction heuristic SVC3H of Chen et al. (2016), run on a 2.53 GHz Intel Core i3. For each instance, the best of the two solutions is in bold. The times of Chen et al. (2016) are their total computation times; for PackingSolver, the time is the time at which the best solution was found.
 
@@ -103,7 +103,7 @@ Alvarez-Valdés et al. (2002)
      - **14**
      - **14**
      - 14
-     - 0.07
+     - 0.08
    * - :code:`ATP32`
      - 12
      - 12
@@ -145,14 +145,14 @@ Alvarez-Valdés et al. (2002)
      - **11**
      - **11**
      - 11
-     - 0.42
+     - 0.65
    * - :code:`ATP38`
      - 10
      - 10
      - **10**
      - **10**
      - 10
-     - 2.81
+     - 2.67
    * - :code:`ATP39`
      - 12
      - 11
@@ -166,21 +166,21 @@ Alvarez-Valdés et al. (2002)
      - **15**
      - **15**
      - 15
-     - 0.64
+     - 0.59
    * - :code:`ATP41`
      - 12
      - 12
      - **12**
      - **12**
      - 11
-     - 0.22
+     - 0.02
    * - :code:`ATP42`
      - 15
      - 15
      - **15**
      - **15**
      - 15
-     - 0.16
+     - 0.17
    * - :code:`ATP43`
      - 13
      - 12
@@ -208,7 +208,7 @@ Alvarez-Valdés et al. (2002)
      - **11**
      - **11**
      - 11
-     - 0.67
+     - 0.65
    * - :code:`ATP47`
      - 13
      - 12
@@ -238,7 +238,7 @@ Alvarez-Valdés et al. (2002)
      - **205**
      - 
 
-PackingSolver finds the best known solution on 19 of the 20 instances, and proves 13 of them optimal. On :code:`ATP32`, it uses 13 bins, one more than the best known solution of Chen et al. (2016). The mean time of Chen et al. (2016) is 4.9 seconds; PackingSolver finds its best solutions after 0.35 seconds on average.
+PackingSolver finds the best known solution on 19 of the 20 instances, and proves 13 of them optimal. On :code:`ATP32`, it uses 13 bins, one more than the best known solution of Chen et al. (2016). The mean time of Chen et al. (2016) is 4.9 seconds; PackingSolver finds its best solutions after 0.34 seconds on average.
 
 Classical constrained cutting instances
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -288,14 +288,14 @@ Classical constrained cutting instances
      - **4**
      - **4**
      - 4
-     - 0.67
+     - 0.65
    * - :code:`cung2000/CHL1`
      - 6
      - 6
      - **6**
      - **6**
      - 6
-     - 0.01
+     - 2.12
    * - :code:`cung2000/CHL2`
      - 3
      - 3
@@ -309,7 +309,7 @@ Classical constrained cutting instances
      - **4**
      - **4**
      - 4
-     - 0.00
+     - 0.08
    * - :code:`cung2000/CHL6`
      - 6
      - 5
@@ -337,35 +337,35 @@ Classical constrained cutting instances
      - **15**
      - **15**
      - 13
-     - 0.17
+     - 0.18
    * - :code:`fayard1998/CW1`
      - 9
      - 9
      - 10
      - **9**
      - 9
-     - 4.29
+     - 4.30
    * - :code:`fayard1998/CW2`
      - 12
      - 12
      - **12**
      - **12**
      - 11
-     - 0.16
+     - 0.18
    * - :code:`fayard1998/CW3`
      - 16
      - 16
      - **16**
      - **16**
      - 15
-     - 1.32
+     - 1.24
    * - :code:`cung2000/Hchl2`
      - 6
      - 6
      - **6**
      - **6**
      - 6
-     - 0.11
+     - 0.09
    * - :code:`cung2000/Hchl3s`
      - 3
      - 3
@@ -393,21 +393,21 @@ Classical constrained cutting instances
      - **7**
      - **7**
      - 7
-     - 0.10
+     - 0.09
    * - :code:`cung2000/Hchl8s`
      - 2
      - 2
      - **2**
      - **2**
      - 2
-     - 0.00
+     - 0.01
    * - :code:`cung2000/Hchl9`
      - 10
      - 10
      - **10**
      - **10**
      - 10
-     - 0.14
+     - 0.13
    * - :code:`hifi1997a/HH`
      - 2
      - 2
@@ -435,7 +435,7 @@ Classical constrained cutting instances
      - **12**
      - **12**
      - 11
-     - 0.14
+     - 0.13
    * - :code:`tschoke1995/STS4`
      - 5
      - 5
