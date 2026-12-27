@@ -610,12 +610,16 @@ Length minimum_covered_length(
  * For each axis, the minimal sets S of at most 'maximum_number_of_items'
  * selected items whose cut is violated by the selection are returned. As for
  * the middle line cuts, the items which can be rotated are not counted.
+ *
+ * The enumeration stops when the timer needs to end: the cuts found so far
+ * are returned.
  */
 std::vector<ResourceCut> find_violated_chain_cuts(
         const Instance& instance,
         BinTypeId bin_type_id,
         const std::vector<std::pair<ItemTypeId, ItemPos>>& selected_items,
-        ItemPos maximum_number_of_items)
+        ItemPos maximum_number_of_items,
+        const optimizationtools::Timer& timer)
 {
     std::vector<ResourceCut> cuts;
     const BinType& bin_type = instance.bin_type(bin_type_id);
@@ -640,14 +644,26 @@ std::vector<ResourceCut> find_violated_chain_cuts(
         // number of copies of each item type.
         std::vector<std::pair<ItemTypeId, ItemPos>> other_selected_items;
         std::vector<ItemPos> selected_copies(instance.number_of_item_types(), 0);
+        bool crossing_item_selected = false;
         for (const std::pair<ItemTypeId, ItemPos>& selected_item: selected_items) {
             selected_copies[selected_item.first] = selected_item.second;
             if (!counted(selected_item.first))
                 continue;
             const ItemType& item_type = instance.item_type(selected_item.first);
-            if (2 * length_across(item_type) <= bin_length_across)
+            if (2 * length_across(item_type) <= bin_length_across) {
                 other_selected_items.push_back(selected_item);
+            } else {
+                crossing_item_selected = true;
+            }
         }
+        // Without selected items crossing the middle line, the selected
+        // length of K is 0 for all the sets S: a cut is only violated if the
+        // items of S alone don't fit along the bin, which rarely happens,
+        // while computing their covered lengths takes long when many small
+        // items are selected (e.g. in the pricing subproblems of the column
+        // generation).
+        if (!crossing_item_selected)
+            continue;
 
         // Enumerate the sets S as numbers of copies of the item types of
         // 'other_selected_items', by increasing size, keeping the minimal
@@ -658,6 +674,8 @@ std::vector<ResourceCut> find_violated_chain_cuts(
             std::function<void(std::size_t, ItemPos)> enumerate_sets
                 = [&](std::size_t item_pos, ItemPos remaining_size)
             {
+                if (timer.needs_to_end())
+                    return;
                 if (remaining_size == 0) {
                     // Skip the sets containing a violated set.
                     for (const std::vector<ItemPos>& violated_set: violated_sets) {
@@ -1574,7 +1592,8 @@ BendersDecompositionOutput packingsolver::rectangle::benders_decomposition(
                     instance,
                     master_bin.bin_type_id,
                     selected_items,
-                    parameters.maximum_number_of_items_in_chain_cuts);
+                    parameters.maximum_number_of_items_in_chain_cuts,
+                    parameters.timer);
             for (ResourceCut& chain_cut: chain_cuts) {
                 chain_violation_found = true;
                 chain_cuts_by_bin_type[master_bin.bin_type_id].push_back(std::move(chain_cut));
