@@ -8,5 +8,6 @@ This page lists the benchmarks of the :ref:`one-dimensional <onedimensional>` so
 .. toctree::
    :maxdepth: 1
 
+   onedimensional/bin_packing_gschwind2016
    onedimensional/cutting_stock_setup_cost
    onedimensional/pattern_minimization

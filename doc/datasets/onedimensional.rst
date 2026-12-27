@@ -9,6 +9,20 @@ Each instance is made of the files :code:`<name>_items.csv` and :code:`<name>_bi
 
 The original files are in the :code:`data/onedimensional_raw` directory, and they are converted with :code:`scripts/convert_onedimensional.py`.
 
+.. _datasets_onedimensional_gschwind2016:
+
+Gschwind and Irnich (2016)
+--------------------------
+
+Bin packing instances introduced by Gschwind and Irnich (2016), called GI by Delorme and Iori (2020). There are 4 sets of 60 instances, named after two letters:
+
+* the first letter gives the capacity of the bins: 500 000 (A) or 1 500 000 (B);
+* the second letter gives the range of the item lengths: between about 13 % and 67 % of the capacity (A), or between less than 1 % and 67 % of the capacity (B).
+
+Each set contains 20 instances with 125, 250 and 500 item types, and about 10 copies per item type. The instances are named :code:`cs<set><number of item types>_<index>.txt`, with an index from 1 to 20.
+
+Used by: :ref:`benchmarks_onedimensional_bin_packing_gschwind2016`.
+
 .. _datasets_onedimensional_umetani2003_fiber:
 
 Umetani et al. (2003), fiber
@@ -93,6 +107,14 @@ References
 * "Pattern-set generation algorithm for the one-dimensional cutting stock problem with setup cost" (Cui, Zhong and Yao, 2015)
 
   * https://doi.org/10.1016/j.ejor.2014.12.015
+
+* "Dual inequalities for stabilized column generation revisited" (Gschwind and Irnich, 2016)
+
+  * https://doi.org/10.1287/ijoc.2015.0670
+
+* "Enhanced pseudo-polynomial formulations for bin packing and cutting stock problems" (Delorme and Iori, 2020)
+
+  * https://doi.org/10.1287/ijoc.2018.0880
 
 * "Exact approaches for the pattern minimization problem" (Guimarães and Poldi, 2026)
 
