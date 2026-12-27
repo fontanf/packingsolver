@@ -1117,8 +1117,17 @@ void optimize_column_generation(
             // 'PricingType::Intensified' calls, with more operations than in
             // the 'PricingType::Primal' calls: with these, it finds many of
             // the columns that the tree search maximal spaces misses.
+            // Next to the tree search hypergraph infinite copies, it only
+            // runs if the latter doesn't prove the optimality of its solution
+            // (e.g. on some instances of Cintra et al. (2008) with a limited
+            // number of stages): then, it also gives a better bound, with the
+            // subset-row cuts that the tree search hypergraph infinite copies
+            // ignores. Except when each item type has enough copies to fill a
+            // bin alone (e.g. on the cutting stock instances of Cui (2004)):
+            // the tree search hypergraph infinite copies then runs alone (see
+            // above).
             if (pricing_type == PricingType::Intensified
-                    && !intensified_infinite_copies
+                    && (!intensified_infinite_copies || !instance_all_item_types_fill_a_bin)
                     && parameters.column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item >= 0
                     && tree_search_hypergraph_supported(kp_instance)
                     && tree_search_hypergraph_number_of_states(kp_instance)
@@ -1454,16 +1463,16 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
             // all the items or proves that there is none.
             // Without operations, in the not-anytime modes, it doesn't run
             // (see 'not_anytime_tree_search_hypergraph_number_of_operations_per_item').
-            // With "high" numbers of copies, it doesn't run either: the tree
-            // search hypergraph infinite copies already gives the bound, and
-            // the work of the tree search hypergraph, proportional to the
-            // number of items, would be too large.
+            // Next to the tree search hypergraph infinite copies, it only runs
+            // if the latter doesn't prove the optimality of its solution (see
+            // below): then, it gives a better bound, e.g. with the resources
+            // that the tree search hypergraph infinite copies ignores (the
+            // subset-row cuts of the column generation).
             bool tree_search_hypergraph_has_operations
                 = parameters.optimization_mode == OptimizationMode::Anytime
                 || parameters.optimization_mode == OptimizationMode::Exact
                 || parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item != 0;
-            if (!use_tree_search_hypergraph_infinite_copies
-                    && tree_search_hypergraph_supported(instance)
+            if (tree_search_hypergraph_supported(instance)
                     && tree_search_hypergraph_number_of_states(instance)
                     <= parameters.tree_search_hypergraph_maximum_number_of_states
                     && tree_search_hypergraph_has_operations) {
