@@ -46,7 +46,7 @@ Each instance is solved with the following command (see :code:`scripts/run_bench
 
 * **Optimization mode:** :ref:`anytime <optimization_modes>` (the default). The solver stops as soon as the best solution is proven optimal.
 * **Time limit:** 120 seconds per instance.
-* **Version:** commit :code:`f1ceadf6b` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
+* **Version:** commit :code:`417840d7d` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
 * **Machine:** Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.
 
 The item types have many copies and many items fit in a sheet. With this configuration, the :ref:`algorithm selection <internals_algorithm_selection>` runs:
@@ -58,7 +58,7 @@ The item types have many copies and many items fit in a sheet. With this configu
 Results
 -------
 
-The results are given for the run :code:`2026-12-22_13-38-19`.
+The results are given for the run :code:`master_417840d7d`.
 
 .. list-table::
    :header-rows: 1
@@ -76,71 +76,71 @@ The results are given for the run :code:`2026-12-22_13-38-19`.
      - 1936
      - 1936
      - 98.62
-     - 0.5
-     - 0.5
+     - 0.4
+     - 0.4
    * - 2
      - 7227
      - 7227
      - 7227
      - 98.73
-     - 1.2
-     - 1.2
+     - 0.9
+     - 0.9
    * - 3
      - 2524
      - 2524
      - 2524
      - 99.42
-     - 12.4
-     - 12.4
+     - 11.1
+     - 11.2
    * - 4
      - 3446
      - 3446
      - 3446
      - 98.90
-     - 1.2
-     - 1.2
+     - 1.1
+     - 1.1
    * - 5
      - 4352
      - 4352
      - 4352
      - 99.57
-     - 21.5
-     - 21.5
+     - 20.8
+     - 20.8
    * - 6
      - 1998
      - 1998
      - 1998
      - 96.78
-     - 0.3
-     - 0.3
+     - 0.4
+     - 0.4
    * - 7
      - 2992
      - 2992
      - 2983
      - 99.67
-     - 44.6
+     - 57.5
      - 120.0
    * - 8
      - 3218
      - 3218
      - 3218
      - 99.46
-     - 20.7
-     - 20.7
+     - 17.9
+     - 17.9
    * - 9
      - 6704
      - 6704
      - 6704
      - 99.19
-     - 4.6
-     - 4.6
+     - 4.5
+     - 4.5
    * - 10
      - 3057
      - 3057
      - 3057
      - 99.72
-     - 70.2
-     - 70.2
+     - 66.2
+     - 66.2
    * - **Total**
      - **37454**
      - **37454**

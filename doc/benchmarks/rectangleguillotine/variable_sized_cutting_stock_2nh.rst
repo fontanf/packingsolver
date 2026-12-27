@@ -49,7 +49,7 @@ Each instance is solved with the following command (see :code:`scripts/run_bench
 
 * **Optimization mode:** :ref:`anytime <optimization_modes>` (the default). The algorithms are run concurrently, in threads, until the time limit is reached.
 * **Time limit:** 30 seconds per instance.
-* **Version:** commit :code:`5e05ef799` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
+* **Version:** commit :code:`417840d7d` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
 * **Machine:** Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.
 
 With this configuration, the :ref:`algorithm selection <internals_algorithm_selection>` runs the :ref:`sequential value correction <internals_generic_algorithms_sequential_value_correction>` and the :ref:`column generation <internals_generic_algorithms_column_generation>`. The column generation gives the bound, and is also used as a heuristic, with a limited discrepancy search on its tree.
@@ -57,7 +57,7 @@ With this configuration, the :ref:`algorithm selection <internals_algorithm_sele
 Results
 -------
 
-The results are given for the runs :code:`2026-12-23_13-14-13` (2NHO) and :code:`2026-12-23_13-20-14` (2NHR).
+The results are given for the runs :code:`master_417840d7d` of the two benchmarks.
 
 The solutions of PackingSolver are compared with those of the column generation heuristic of Furini et al. (2012) (their heuristic 3), run on one core of a 2.5 GHz Intel Core 2 Quad, with CPLEX 12.1 as linear and integer programming solver.
 
@@ -84,15 +84,15 @@ Without rotation (2NHO)
    * - :code:`gcut2d`
      - 16,741,250
      - 0.21
-     - **0.08**
+     - **0.09**
    * - :code:`gcut3d`
      - 20,150,000
      - **0.14**
-     - 0.20
+     - 0.19
    * - :code:`gcut4d`
      - 46,523,750
      - **0.09**
-     - 0.12
+     - 0.13
    * - :code:`gcut5d`
      - 41,667,500
      - **0.09**
@@ -112,11 +112,11 @@ Without rotation (2NHO)
    * - :code:`gcut9d`
      - 130,810,000
      - 0.69
-     - **0.63**
+     - **0.55**
    * - :code:`gcut10d`
      - 260,450,000
      - **0.30**
-     - 0.32
+     - 0.31
    * - :code:`gcut11d`
      - 303,140,000
      - 0.12
@@ -124,11 +124,11 @@ Without rotation (2NHO)
    * - :code:`gcut12d`
      - 609,520,000
      - **0.06**
-     - 2.75
+     - 0.09
    * - **Total**
      - **1,806,470,625**
      - **0.17**
-     - **1.06**
+     - **0.16**
 
 .. list-table::
    :header-rows: 1
@@ -140,58 +140,58 @@ Without rotation (2NHO)
      - PackingSolver bound (%)
    * - :code:`gcut1d`
      - 0.29
-     - 0.3
+     - 18.9
      - +0.05
    * - :code:`gcut2d`
      - 0.37
-     - 13.9
+     - 5.2
      - +0.07
    * - :code:`gcut3d`
      - 1.05
-     - 11.6
+     - 14.5
      - +0.03
    * - :code:`gcut4d`
      - 6.38
-     - 14.7
+     - 18.7
      - +0.00
    * - :code:`gcut5d`
      - 0.05
-     - 18.9
+     - 2.5
      - +0.00
    * - :code:`gcut6d`
      - 5.35
-     - 8.1
+     - 11.6
      - +0.00
    * - :code:`gcut7d`
      - 5.45
-     - 22.4
-     - +0.00
+     - 12.2
+     - -0.00
    * - :code:`gcut8d`
      - 7.01
-     - 15.9
+     - 10.4
      - -0.00
    * - :code:`gcut9d`
      - 1.08
-     - 13.2
-     - +0.04
+     - 9.0
+     - +0.01
    * - :code:`gcut10d`
      - 5.39
-     - 7.7
+     - 9.5
      - +0.03
    * - :code:`gcut11d`
      - 2.65
-     - 22.5
+     - 16.7
      - +0.05
    * - :code:`gcut12d`
      - 3.8
-     - 25.3
-     - +0.02
+     - 10.4
+     - -0.00
    * - **Mean**
      - **3.2**
-     - **14.5**
+     - **11.6**
      - 
 
-PackingSolver is better than Furini et al. (2012) on 6 instances. Without :code:`gcut12d`, its total cost is smaller than the one of Furini et al. (2012). On :code:`gcut12d`, its gap is 2.73 %: its best solution comes from the sequential value correction, and the column generation doesn't improve it within the time limit. The bound of PackingSolver is larger than the best known bound on 10 instances.
+PackingSolver is better than Furini et al. (2012) on 6 instances and worse on 6, and its total gap is smaller (0.16 % against 0.17 %). The bound of PackingSolver is larger than the best known bound on 8 instances, and within 0.01 % of it on the others.
 
 With rotation (2NHR)
 ~~~~~~~~~~~~~~~~~~~~
@@ -207,55 +207,55 @@ With rotation (2NHR)
    * - :code:`gcut1d`
      - 13,828,125
      - 0.13
-     - **0.09**
+     - **0.08**
    * - :code:`gcut2d`
      - 15,432,500
      - **0.07**
-     - 0.19
+     - 0.21
    * - :code:`gcut3d`
      - 19,311,250
      - **0.17**
-     - 0.30
+     - 0.29
    * - :code:`gcut4d`
      - 44,767,500
      - **0.02**
-     - 0.14
+     - **0.02**
    * - :code:`gcut5d`
      - 40,087,500
-     - **0.06**
-     - 0.07
+     - 0.06
+     - **0.02**
    * - :code:`gcut6d`
      - 70,840,000
      - 0.11
-     - **0.07**
+     - **0.05**
    * - :code:`gcut7d`
      - 114,820,000
      - **0.06**
-     - 0.18
+     - 0.13
    * - :code:`gcut8d`
      - 152,635,000
      - **0.07**
-     - 1.21
+     - 0.14
    * - :code:`gcut9d`
      - 119,570,000
      - **0.25**
-     - 0.29
+     - **0.25**
    * - :code:`gcut10d`
      - 247,880,000
      - **0.06**
-     - 0.13
+     - 0.09
    * - :code:`gcut11d`
      - 286,980,000
      - **0.02**
-     - 1.45
+     - 0.14
    * - :code:`gcut12d`
      - 562,900,000
      - **0.07**
-     - 1.87
+     - 0.11
    * - **Total**
      - **1,689,051,875**
      - **0.07**
-     - **1.04**
+     - **0.12**
 
 .. list-table::
    :header-rows: 1
@@ -267,58 +267,58 @@ With rotation (2NHR)
      - PackingSolver bound (%)
    * - :code:`gcut1d`
      - 0.1
-     - 5.1
-     - +0.01
+     - 10.2
+     - +0.00
    * - :code:`gcut2d`
      - 7.87
-     - 15.7
+     - 5.8
      - +0.00
    * - :code:`gcut3d`
      - 7.5
-     - 22.5
+     - 12.2
      - +0.00
    * - :code:`gcut4d`
      - 14.33
-     - 26.7
+     - 21.7
      - +0.00
    * - :code:`gcut5d`
      - 0.26
-     - 1.9
-     - +0.00
+     - 9.2
+     - -0.00
    * - :code:`gcut6d`
      - 0.8
-     - 9.2
+     - 3.0
      - -0.00
    * - :code:`gcut7d`
      - 3.5
-     - 10.7
-     - +0.00
+     - 24.8
+     - -0.00
    * - :code:`gcut8d`
      - 20.57
-     - 5.5
+     - 24.1
      - +0.00
    * - :code:`gcut9d`
      - 0.28
-     - 14.8
+     - 24.5
      - -0.00
    * - :code:`gcut10d`
      - 1.18
-     - 17.6
-     - +0.01
+     - 27.5
+     - -0.00
    * - :code:`gcut11d`
      - 10.77
-     - 1.2
-     - -6.31
+     - 12.8
+     - -0.00
    * - :code:`gcut12d`
      - 22.19
-     - 20.8
-     - -6.08
+     - 18.2
+     - -0.00
    * - **Mean**
      - **7.4**
-     - **12.6**
+     - **16.2**
      - 
 
-PackingSolver is better than Furini et al. (2012) on 2 instances. Its gap is larger than 1 % on :code:`gcut8d`, :code:`gcut11d` and :code:`gcut12d`, three of the largest instances (30 or 50 item types, bins of side 500 or 1000), where its best solution comes from the sequential value correction. On :code:`gcut11d` and :code:`gcut12d`, the column generation doesn't give a bound within the time limit: the bound of PackingSolver is the one of a one-dimensional relaxation, about 6 % below the best known bound. On the other instances, its bound is larger than the best known bound on 8 instances.
+PackingSolver is better than Furini et al. (2012) on 3 instances and worse on 8, and its total gap is larger (0.12 % against 0.07 %), but below 0.3 % on each instance. The bound of PackingSolver is larger than the best known bound on 4 instances, and within 0.01 % of it on the others.
 
 Reproducing the results
 -----------------------

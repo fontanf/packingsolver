@@ -7,8 +7,8 @@ This page reports the results of the :ref:`rectangle-guillotine <rectangleguillo
 
 Summary:
 
-* On the 12 instances of Cintra et al. (2008), with a time limit of 5 seconds, PackingSolver finds the **best known solution on all the instances**, and improves the solutions of Chen et al. (2016) on 2 of them.
-* On the 60 instances of Imahori et al. (2005), with a time limit of 60 seconds, PackingSolver uses **49 bins fewer** than Chen et al. (2016) in total (15825 against 15874), but **73 bins more** than the best known solutions (15752). It finds the best known solution on 30 instances.
+* On the 12 instances of Cintra et al. (2008), with a time limit of 5 seconds, PackingSolver finds the **best known solution on all the instances**, and **proves its optimality**. It improves the solutions of Chen et al. (2016) on 2 of them.
+* On the 60 instances of Imahori et al. (2005), with a time limit of 60 seconds, PackingSolver uses **86 bins fewer** than Chen et al. (2016) in total (15788 against 15874), but **37 bins more** than the best known solutions (15751). It finds the best known solution on 41 instances, and improves it on :code:`DVY` (581 bins against 582).
 
 Problem
 -------
@@ -59,7 +59,7 @@ Each instance is solved with the following command (see :code:`scripts/run_bench
 
 * **Optimization mode:** :ref:`anytime <optimization_modes>` (the default). The algorithms are run concurrently, in threads, until the time limit is reached.
 * **Time limit:** 5 seconds per instance for the instances of Cintra et al. (2008), and 60 seconds for the instances of Imahori et al. (2005).
-* **Version:** commit :code:`5e05ef799` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
+* **Version:** commit :code:`417840d7d` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
 * **Machine:** Intel Core i5-8500 (6 cores, 3.0 GHz), one instance at a time.
 
 With this configuration, the :ref:`algorithm selection <internals_algorithm_selection>` runs the :ref:`sequential value correction <internals_generic_algorithms_sequential_value_correction>`, with:
@@ -70,7 +70,7 @@ With this configuration, the :ref:`algorithm selection <internals_algorithm_sele
 Results
 -------
 
-The results are given for the runs :code:`2026-12-23_13-11-33` (Cintra et al., 2008) and :code:`2026-12-23_13-26-14` (Imahori et al., 2005).
+The results are given for the runs :code:`master_417840d7d` of the two benchmarks.
 
 The solutions of PackingSolver are compared with those of the sequential value correction heuristic SVC3H of Chen et al. (2016), run on a 2.53 GHz Intel Core i3. For each instance or group of instances, the best of the two solutions is in bold. The times of Chen et al. (2016) are their total computation times; for PackingSolver, the time is the time at which the best solution was found.
 
@@ -90,22 +90,22 @@ Cintra et al. (2008)
      - 294
      - **294**
      - **294**
-     - 0.07
+     - 0.02
    * - :code:`gcut2d`
      - 345
      - **345**
      - **345**
-     - 0.06
+     - 0.05
    * - :code:`gcut3d`
      - 332
      - **332**
      - **332**
-     - 1.51
+     - 1.41
    * - :code:`gcut4d`
      - 836
      - **836**
      - **836**
-     - 1.01
+     - 1.18
    * - :code:`gcut5d`
      - 197
      - **197**
@@ -115,17 +115,17 @@ Cintra et al. (2008)
      - 343
      - **343**
      - **343**
-     - 0.57
+     - 0.16
    * - :code:`gcut7d`
      - 591
      - **591**
      - **591**
-     - 0.26
+     - 0.20
    * - :code:`gcut8d`
      - 690
      - 697
      - **690**
-     - 1.77
+     - 1.20
    * - :code:`gcut9d`
      - 131
      - **131**
@@ -135,24 +135,24 @@ Cintra et al. (2008)
      - 293
      - 295
      - **293**
-     - 0.11
+     - 0.07
    * - :code:`gcut11d`
      - 330
      - **330**
      - **330**
-     - 0.50
+     - 0.83
    * - :code:`gcut12d`
      - 672
      - **672**
      - **672**
-     - 1.10
+     - 2.25
    * - **Total**
      - **5054**
      - **5063**
      - **5054**
      - 
 
-PackingSolver finds the best known solution on the 12 instances, and improves the solutions of Chen et al. (2016) on :code:`gcut8d` (690 bins against 697) and :code:`gcut10d` (293 against 295). The mean time of Chen et al. (2016) is 19.7 seconds; PackingSolver finds its best solutions after 0.58 seconds on average, at most 1.8 seconds.
+PackingSolver finds the best known solution on the 12 instances, and improves the solutions of Chen et al. (2016) on :code:`gcut8d` (690 bins against 697) and :code:`gcut10d` (293 against 295). The mean time of Chen et al. (2016) is 19.7 seconds; PackingSolver finds its best solutions after 0.62 seconds on average, at most 2.3 seconds. Its bound, given by the column generation, is equal to its solution on the 12 instances: it proves that they are optimal.
 
 Imahori et al. (2005)
 ~~~~~~~~~~~~~~~~~~~~~
@@ -181,10 +181,10 @@ The table below gives the results per group of 5 instances with the same items (
      - 1146
      - 1162
      - 164.0
-     - **1149**
-     - 2
-     - 1 / 1
-     - 19.1
+     - **1147**
+     - 4
+     - 2 / 0
+     - 24.2
    * - :code:`AS*`
      - 122
      - **122**
@@ -197,42 +197,42 @@ The table below gives the results per group of 5 instances with the same items (
      - 790
      - 798
      - 120.5
-     - **793**
-     - 2
-     - 2 / 2
-     - 18.6
+     - **791**
+     - 4
+     - 3 / 1
+     - 12.2
    * - :code:`BL*`
      - 2585
      - 2591
      - 351.4
-     - **2590**
+     - **2587**
      - 3
      - 2 / 1
-     - 19.8
+     - 10.2
    * - :code:`BS*`
      - 181
      - **181**
      - 104.1
-     - **181**
-     - 5
-     - 0 / 0
-     - 16.6
+     - 182
+     - 4
+     - 0 / 1
+     - 6.2
    * - :code:`BV*`
      - 1341
      - 1360
      - 253.6
-     - **1344**
-     - 2
-     - 3 / 1
-     - 11.8
+     - **1342**
+     - 4
+     - 3 / 0
+     - 9.3
    * - :code:`CL*`
      - 2740
      - 2767
      - 208.7
-     - **2756**
-     - 0
-     - 1 / 4
-     - 27.1
+     - **2746**
+     - 2
+     - 2 / 3
+     - 24.2
    * - :code:`CS*`
      - 221
      - 223
@@ -240,23 +240,23 @@ The table below gives the results per group of 5 instances with the same items (
      - **222**
      - 4
      - 1 / 0
-     - 8.6
+     - 7.9
    * - :code:`CV*`
      - 971
-     - **976**
+     - 976
      - 151.5
-     - **976**
-     - 2
-     - 1 / 2
-     - 12.7
+     - **974**
+     - 4
+     - 1 / 1
+     - 15.7
    * - :code:`DL*`
      - 3191
-     - **3210**
+     - 3210
      - 169.3
-     - 3217
+     - **3202**
      - 1
      - 1 / 3
-     - 27.5
+     - 31.1
    * - :code:`DS*`
      - 266
      - **267**
@@ -264,25 +264,25 @@ The table below gives the results per group of 5 instances with the same items (
      - 268
      - 3
      - 0 / 1
-     - 8.7
+     - 12.8
    * - :code:`DV*`
-     - 2198
+     - 2197
      - 2217
      - 477.1
-     - **2207**
-     - 1
+     - **2205**
+     - 3
      - 2 / 2
-     - 31.1
+     - 19.8
    * - **Total**
-     - **15752**
+     - **15751**
      - **15874**
      - **190.7**
-     - **15825**
-     - **30**
-     - **14 / 17**
-     - **16.8**
+     - **15788**
+     - **41**
+     - **17 / 13**
+     - **14.5**
 
-PackingSolver uses 49 bins fewer than Chen et al. (2016) in total. It is better on 14 instances and worse on 17. Its gap to the best known solutions is 0.46 % in total. It is mostly on the instances with large or variable numbers of copies: 27 of the 30 instances where PackingSolver doesn't find the best known solution are in the :code:`L` (large) and :code:`V` (variable) groups. On several of them, PackingSolver finds its best solution after 40 seconds or more (for example :code:`CLY`, :code:`DLZ`, :code:`DVZ`), so the time limit matters there.
+PackingSolver uses 86 bins fewer than Chen et al. (2016) in total. It is better on 17 instances and worse on 13. Its gap to the best known solutions is 0.23 % in total. It is mostly on the instances with large or variable numbers of copies: 15 of the 19 instances where PackingSolver doesn't find the best known solution are in the :code:`L` (large) and :code:`V` (variable) groups. On several of them, PackingSolver finds its best solution after 40 seconds or more (for example :code:`ALZ`, :code:`CLZ`, :code:`DLY`), so the time limit matters there. It proves the optimality of its solution on 9 instances.
 
 Reproducing the results
 -----------------------
