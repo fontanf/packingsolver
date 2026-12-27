@@ -2499,16 +2499,22 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
         algorithm_formatter.end();
         return output;
     }
-    // With an objective other than 'Knapsack', if the linear relaxation
-    // packs all the items, even fractionally, the multipliers equal to the
-    // profits are optimal: all the reduced profits are zero, and so are 'dp'
-    // and 'rdp', and the thresholds of the search don't prune any label. The
-    // search is exact with any multipliers, so they are dropped: the reduced
-    // profits are then the areas of the items, and the area lost by a label
-    // brings it closer to the threshold.
-    if (feasibility
-            && data.lagrangian_constant != 0
+    // If the linear relaxation packs all the items, even fractionally, the
+    // multipliers equal to the profits are optimal: all the reduced profits
+    // are zero, and so are 'dp' and 'rdp', and the thresholds of the search
+    // don't prune any label. The search is exact with any multipliers, so
+    // they are dropped: the reduced profits are then the profits of the
+    // items (their areas with an objective other than 'Knapsack'), and the
+    // profit lost by a label brings it closer to the threshold.
+    // With the 'Knapsack' objective, this happens when the items fit in the
+    // bin by area, e.g. in the last bins of the sequential value correction.
+    // The bound of the multipliers, the total profit of the items, remains
+    // valid: it bounds the bound and the first threshold, the bound of 'dp'
+    // without multipliers ignoring the numbers of copies.
+    Profit multipliers_bound = std::numeric_limits<Profit>::infinity();
+    if (data.lagrangian_constant != 0
             && data.dp[hypergraph.goal()] <= 1e-9 * std::max((Profit)1, total_profit)) {
+        multipliers_bound = data.dp[hypergraph.goal()] + data.lagrangian_constant;
         data.reduced_profits = data.profits;
         data.lagrangian_constant = 0;
         if (!compute_dp(data, parameters.timer)) {
@@ -2521,7 +2527,9 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
         algorithm_formatter.end();
         return output;
     }
-    Profit bound = data.dp[hypergraph.goal()] + lagrangian_constant;
+    Profit bound = (std::min)(
+            data.dp[hypergraph.goal()] + lagrangian_constant,
+            multipliers_bound);
     Profit tolerance = 1e-9 * std::max((Profit)1, std::abs(bound));
     if (feasibility) {
         if (bound < total_profit - tolerance) {
@@ -2541,7 +2549,7 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
     // Decreasing thresholds, starting from the bound.
     Profit threshold = (feasibility)?
         total_profit - lagrangian_constant:
-        data.dp[hypergraph.goal()];
+        bound - lagrangian_constant;
     Profit step = 1e-3 * std::max((Profit)1, std::abs(bound));
     // The patterns below the knapsack cutoff are not useful (see
     // 'Instance::knapsack_cutoff'): the thresholds don't decrease below it.

@@ -366,6 +366,28 @@ TEST(RectangleGuillotineTreeSearchHypergraph, KnapsackGoalFarBelowBound)
     EXPECT_GE(output.solution_pool.best().profit(), instance.knapsack_goal());
 }
 
+TEST(RectangleGuillotineTreeSearchHypergraph, KnapsackItemsFitByArea)
+{
+    // Subproblem of the sequential value correction of Class_04.2bp_60_3
+    // (with 3 stages, non-exact, oriented items): its 28 items fit in the bin
+    // by area (9707 for 10000), so the linear relaxation packs all of them,
+    // and the reduced profits with the optimal multipliers are all zero. With
+    // these multipliers, the first search doesn't prune any label and doesn't
+    // end. Without them, the searches find and prove the optimal pattern, of
+    // 26 items.
+    InstanceBuilder instance_builder;
+    instance_builder.read((fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_items_fit_by_area" / "instance.json").string());
+    Instance instance = instance_builder.build();
+    TreeSearchHypergraphParameters tree_search_hypergraph_parameters;
+    tree_search_hypergraph_parameters.maximum_number_of_operations = 10000000000;
+    TreeSearchHypergraphOutput output = tree_search_hypergraph(
+            instance,
+            tree_search_hypergraph_parameters);
+    EXPECT_TRUE(output.solution_pool.best().feasible());
+    EXPECT_NEAR(output.solution_pool.best().profit(), 9632.71, 1e-2);
+    EXPECT_TRUE(output.is_proven_optimal());
+}
+
 TEST(RectangleGuillotineTreeSearchHypergraph, SubsetRowCutPenaltiesInLabels)
 {
     // Pricing problems of the column generation of Class_10.2bp_80_2 and
