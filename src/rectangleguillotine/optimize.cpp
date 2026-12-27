@@ -1595,8 +1595,16 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
             // The tree search finds good solutions quickly, but it slows
             // down the column generation, which finds better ones with
             // time. Only run it when the column generation doesn't run.
-            if (use_column_generation)
+            // Except with 2 or 3 stages: the pricing of the column
+            // generation doesn't run the tree search maximal spaces, which
+            // doesn't support them, and its rounding heuristics often don't
+            // find the solutions that the tree search finds quickly (e.g. on
+            // the instance berkey1987/Class_02.2bp_60_2 in 3NHO).
+            if (use_column_generation
+                    && instance.parameters().number_of_stages != 2
+                    && instance.parameters().number_of_stages != 3) {
                 use_tree_search = false;
+            }
             // With the bound 1, the other algorithms are not suited to find
             // a solution with a single bin: the sequential value correction
             // stops as soon as it finds a solution with 2 bins, and the
