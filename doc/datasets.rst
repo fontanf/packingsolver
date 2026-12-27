@@ -10,4 +10,5 @@ The instances are in the :code:`data` directory, which is downloaded with :code:
 .. toctree::
    :maxdepth: 2
 
+   datasets/onedimensional
    datasets/rectangle
