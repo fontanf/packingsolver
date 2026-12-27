@@ -56,10 +56,16 @@ constexpr auto wrapper = wrapper_impl<F, f>::wrap;
  * any exception into a per-task 'std::exception_ptr', so this is already the
  * case).  The tasks are assumed to be independent; the only shared state they
  * touch (the solution pool) is mutex-guarded by the caller.
+ *
+ * If a thread can't be started (e.g. 'std::bad_alloc' or 'std::system_error'
+ * when the memory is exhausted), 'stop' is called, if provided, to make the
+ * tasks already started end early, then they are joined and the exception is
+ * rethrown: destroying a joinable thread would terminate the program.
  */
 inline void run(
         const std::vector<std::function<void()>>& tasks,
-        bool parallel)
+        bool parallel,
+        const std::function<void()>& stop = nullptr)
 {
     if (tasks.empty())
         return;
@@ -72,8 +78,16 @@ inline void run(
 
     std::vector<std::thread> threads;
     threads.reserve(tasks.size() - 1);
-    for (std::size_t i = 0; i < tasks.size() - 1; ++i)
-        threads.push_back(std::thread(tasks[i]));
+    try {
+        for (std::size_t i = 0; i < tasks.size() - 1; ++i)
+            threads.push_back(std::thread(tasks[i]));
+    } catch (...) {
+        if (stop)
+            stop();
+        for (std::thread& thread: threads)
+            thread.join();
+        throw;
+    }
     tasks.back()();
     for (std::thread& thread: threads)
         thread.join();
@@ -169,7 +183,9 @@ inline void monitor_memory(
  * Overload of 'run' that derives parallelism from 'parameters.optimization_mode'
  * and manages a memory-monitor thread when 'parameters.memory_limit_megabytes > 0'.
  *
- * The monitor is started before the tasks and joined after all tasks finish.
+ * The monitor is started before the tasks and joined after all tasks finish,
+ * also when a task thread can't be started (the tasks already started are
+ * then stopped through 'end_boolean').
  * Setting 'end_boolean' to true after the tasks complete is safe because all
  * algorithm threads have already returned at that point.
  */
@@ -179,8 +195,6 @@ inline void run(
         AlgorithmFormatter& algorithm_formatter,
         const Parameters& parameters)
 {
-    bool parallel = parameters.optimization_mode != OptimizationMode::NotAnytimeSequential;
-
     std::thread monitor_thread;
     if (parameters.memory_limit_megabytes > 0) {
         monitor_thread = std::thread([&algorithm_formatter, &parameters]() {
@@ -188,7 +202,22 @@ inline void run(
         });
     }
 
-    run(tasks, parallel);
+    std::function<void()> stop = [&algorithm_formatter]() {
+        algorithm_formatter.end_boolean() = true;
+    };
+    try {
+        // The second argument is an rvalue: with a 'bool' variable, this
+        // overload would be selected again.
+        run(tasks,
+                parameters.optimization_mode != OptimizationMode::NotAnytimeSequential,
+                stop);
+    } catch (...) {
+        if (monitor_thread.joinable()) {
+            algorithm_formatter.end_boolean() = true;
+            monitor_thread.join();
+        }
+        throw;
+    }
 
     if (monitor_thread.joinable()) {
         algorithm_formatter.end_boolean() = true;
