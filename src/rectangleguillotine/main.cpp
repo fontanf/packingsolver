@@ -134,6 +134,7 @@ int main(int argc, char *argv[])
             ("use-tree-search-hypergraph-infinite-copies,", po::value<bool>(), "enable tree search hypergraph (infinite copies) algorithm")
             ("use-tree-search-hypergraph,", po::value<bool>(), "enable tree search hypergraph algorithm")
             ("tree-search-hypergraph-start-at-knapsack-goal,", po::value<bool>(), "start the thresholds of the tree search hypergraph algorithm at the knapsack goal")
+            ("tree-search-hypergraph-use-widening,", po::value<bool>(), "run widening searches at the knapsack goal in the tree search hypergraph algorithm")
             ("use-milp-three-spaces,", po::value<bool>(), "enable MILP three spaces algorithm")
             ("milp-three-spaces-disable-heuristics,", po::value<bool>(), "disable the heuristics of the MILP solver in the MILP three spaces algorithm")
             ("use-milp-two-staged,", po::value<bool>(), "enable MILP two-staged algorithm")
@@ -353,6 +354,8 @@ int main(int argc, char *argv[])
             parameters.use_tree_search_hypergraph = vm["use-tree-search-hypergraph"].as<bool>();
         if (vm.count("tree-search-hypergraph-start-at-knapsack-goal"))
             parameters.tree_search_hypergraph_start_at_knapsack_goal = vm["tree-search-hypergraph-start-at-knapsack-goal"].as<bool>();
+        if (vm.count("tree-search-hypergraph-use-widening"))
+            parameters.tree_search_hypergraph_use_widening = vm["tree-search-hypergraph-use-widening"].as<bool>();
         if (vm.count("use-milp-three-spaces"))
             parameters.use_milp_three_spaces = vm["use-milp-three-spaces"].as<bool>();
         if (vm.count("milp-three-spaces-disable-heuristics"))

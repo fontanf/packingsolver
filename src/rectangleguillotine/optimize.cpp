@@ -410,6 +410,10 @@ void optimize_tree_search_hypergraph(
     tsh_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     tsh_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
     tsh_parameters.start_at_knapsack_goal = parameters.tree_search_hypergraph_start_at_knapsack_goal;
+    tsh_parameters.use_widening = parameters.tree_search_hypergraph_use_widening;
+    // In 'Exact' mode, the other searches are needed for the proofs: the
+    // widening searches run in parallel, without delaying them.
+    tsh_parameters.parallel_widening = (parameters.optimization_mode == OptimizationMode::Exact);
     if (parameters.optimization_mode != OptimizationMode::Anytime
             && parameters.optimization_mode != OptimizationMode::Exact
             && parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item >= 0) {
@@ -927,6 +931,11 @@ void optimize_single_bin_feasibility(
     sub_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     sub_parameters.optimization_mode = parameters.optimization_mode;
     sub_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+    // The single bin solutions are often close to perfect fillings of the
+    // bin: the widening searches of the tree search hypergraph find them
+    // much faster than its search with all the items (see
+    // 'TreeSearchHypergraphParameters::use_widening').
+    sub_parameters.tree_search_hypergraph_use_widening = true;
     sub_parameters.new_solution_callback = [&instance, &algorithm_formatter](
             const rectangleguillotine::Output& sub_output)
     {
@@ -1021,7 +1030,12 @@ void optimize_column_generation(
             // solutions.
             // Its thresholds start at the knapsack goal: only a column
             // reaching it is useful, and a single search finds one or proves
-            // that there is none.
+            // that there is none. Its widening searches (see
+            // 'TreeSearchHypergraphParameters::use_widening') find the
+            // columns reaching the goal that the other pricing calls missed
+            // much faster than this search when they are close to perfect
+            // fillings of the bin; in 'Exact' mode, they run in parallel
+            // with it.
             if (pricing_type == PricingType::Dual
                     && tree_search_hypergraph_supported(kp_instance)
                     && tree_search_hypergraph_number_of_states(kp_instance)
@@ -1030,6 +1044,7 @@ void optimize_column_generation(
                     kp_parameters.optimization_mode = OptimizationMode::Exact;
                 kp_parameters.use_tree_search_hypergraph = true;
                 kp_parameters.tree_search_hypergraph_start_at_knapsack_goal = true;
+                kp_parameters.tree_search_hypergraph_use_widening = true;
             }
             // The Benders decomposition also runs in the 'PricingType::Dual'
             // calls: with the cuts on the items crossing a middle line of the
@@ -1131,6 +1146,13 @@ void optimize_column_generation(
             // bin alone (e.g. on the cutting stock instances of Cui (2004)):
             // the tree search hypergraph infinite copies then runs alone (see
             // above).
+            // Its widening searches at the knapsack goal run first (see
+            // 'TreeSearchHypergraphParameters::use_widening'), with the same
+            // maximum number of operations: they find the columns reaching
+            // the goal which are close to perfect fillings of the bin (e.g.
+            // with a limited number of stages), that the other algorithms
+            // miss and that the searches from the bound take too long to
+            // reach.
             if (pricing_type == PricingType::Intensified
                     && (!intensified_infinite_copies || !instance_all_item_types_fill_a_bin)
                     && parameters.column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item >= 0
@@ -1140,6 +1162,7 @@ void optimize_column_generation(
                 kp_parameters.use_tree_search_hypergraph = true;
                 kp_parameters.not_anytime_tree_search_hypergraph_number_of_operations_per_item
                     = parameters.column_generation_intensified_subproblem_tree_search_hypergraph_number_of_operations_per_item;
+                kp_parameters.tree_search_hypergraph_use_widening = true;
             }
             rectangleguillotine::Output kp_output = optimize(kp_instance, kp_parameters);
 

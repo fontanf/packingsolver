@@ -8,11 +8,15 @@
 #include "columngenerationsolver/algorithms/column_generation.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <exception>
 #include <limits>
 #include <map>
+#include <memory>
 #include <numeric>
+#include <thread>
 #include <tuple>
 
 using namespace packingsolver;
@@ -1219,6 +1223,21 @@ struct TreeSearchHypergraphData
 
     /** The empty set. */
     LabelSet empty;
+
+    /**
+     * Maximum loss of the forward labels in the widening searches (see
+     * 'TreeSearchHypergraphParameters::use_widening'): a forward label is
+     * only kept if its reduced profit is at least the 'dp' of its state
+     * minus this loss.
+     *
+     * The backward labels may then lose more: the slack of a state (its
+     * 'dp' plus its 'rdp' minus the threshold) minus this loss, instead of
+     * half the slack. Otherwise, the patterns whose forward part loses at
+     * most this loss, but whose backward part loses more than half the
+     * slack, would be missed on both sides. With this loss at half the
+     * slack, the filters are the exact ones.
+     */
+    Profit forward_maximum_loss = std::numeric_limits<Profit>::infinity();
 };
 
 const LabelSet& forward_set(
@@ -1727,7 +1746,9 @@ bool forward_pass(
                 || data.dp[state_id] + data.rdp[state_id] < threshold) {
             continue;
         }
-        Profit state_threshold = (threshold + data.dp[state_id] - data.rdp[state_id]) / 2;
+        Profit state_threshold = (std::max)(
+                (threshold + data.dp[state_id] - data.rdp[state_id]) / 2,
+                data.dp[state_id] - data.forward_maximum_loss);
         hypergraph.for_each_leaf(
                 state_id,
                 [&data, &table, &buffer, state_threshold](
@@ -1809,7 +1830,9 @@ bool backward_pass(
     std::vector<LabelTable> table_pool;
     std::vector<int32_t> free_tables;
     StateId goal = hypergraph.goal();
-    if ((threshold + data.rdp[goal] - data.dp[goal]) / 2 <= 0) {
+    if ((std::min)(
+                (threshold + data.rdp[goal] - data.dp[goal]) / 2,
+                threshold + data.forward_maximum_loss - data.dp[goal]) <= 0) {
         data.backward[goal] = data.backward_sets.size();
         data.backward_sets.push_back(data.zero);
     }
@@ -1840,7 +1863,9 @@ bool backward_pass(
                         StateId other = (pos == 0)? s2: s1;
                         if (source < 0 || (pos == 1 && s1 == s2))
                             continue;
-                        Profit source_threshold = (threshold + data.rdp[source] - data.dp[source]) / 2;
+                        Profit source_threshold = (std::min)(
+                                (threshold + data.rdp[source] - data.dp[source]) / 2,
+                                threshold + data.forward_maximum_loss - data.dp[source]);
                         if (rdp_target + ((other >= 0)? data.dp[other]: 0) < source_threshold)
                             continue;
                         const LabelSet& other_set = (other >= 0)? forward_set(data, other): data.zero;
@@ -2404,6 +2429,75 @@ Solution build_solution(
     return data.builder.build();
 }
 
+/*
+ * Widening searches at 'threshold' (see
+ * 'TreeSearchHypergraphParameters::use_widening'): the maximum loss of the
+ * forward labels starts at 'widening_initial_loss_factor' times the bound,
+ * and is multiplied by 'widening_loss_growth_factor' after each search which
+ * doesn't find a pattern, until the maximum loss doesn't remove any label
+ * anymore: then, the search would be the search at 'threshold'. With a
+ * smaller growth factor, the maximum loss may jump from a value with which
+ * the search finds nothing to a value with which it keeps many labels and
+ * takes long.
+ *
+ * 'threshold' is a threshold on the reduced profits, and 'goal' the profit
+ * (not reduced) to reach: the profit of a pattern is its reduced profit plus
+ * the multipliers of its copies, which may be less than the Lagrangian
+ * constant, so a pattern reaching the threshold may not reach the goal.
+ *
+ * The first pattern found which reaches the goal and satisfies the features
+ * of the instance is reported to 'algorithm_formatter'.
+ *
+ * Return 'true' iff a pattern was found and reported.
+ */
+bool widening_searches(
+        TreeSearchHypergraphData& data,
+        Profit threshold,
+        Profit goal,
+        Profit bound,
+        const optimizationtools::Timer& timer,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    const double widening_initial_loss_factor = 1e-4;
+    const double widening_loss_growth_factor = 1.25;
+    // Above this loss, the forward labels kept are those of the search at
+    // 'threshold'.
+    Profit maximum_loss = 0;
+    for (StateId state_id = 0;
+            state_id < data.hypergraph.number_of_states();
+            ++state_id) {
+        if (data.rdp[state_id] == -std::numeric_limits<Profit>::infinity())
+            continue;
+        maximum_loss = (std::max)(
+                maximum_loss,
+                (data.dp[state_id] + data.rdp[state_id] - threshold) / 2);
+    }
+    Counter number_of_widening_searches = 0;
+    for (Profit loss = widening_initial_loss_factor * std::abs(bound);
+            loss < maximum_loss;
+            loss *= widening_loss_growth_factor) {
+        data.forward_maximum_loss = loss;
+        SearchOutput result = search(data, threshold, timer);
+        data.forward_maximum_loss = std::numeric_limits<Profit>::infinity();
+        number_of_widening_searches++;
+        if (result.interrupted)
+            return false;
+        if (!result.found || result.profit < goal)
+            continue;
+        Solution solution = build_solution(data.instance, data.hypergraph, result.tree);
+        bool feasibility = (data.instance.objective() != Objective::Knapsack);
+        if (solution.feasible()
+                && solution.number_of_items() > 0
+                && (!feasibility || solution.number_of_items() == data.instance.number_of_items())) {
+            algorithm_formatter.update_solution(
+                    solution,
+                    "W" + std::to_string(number_of_widening_searches));
+            return true;
+        }
+    }
+    return false;
+}
+
 }
 
 Counter packingsolver::rectangleguillotine::tree_search_hypergraph_number_of_states(
@@ -2576,13 +2670,91 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
             && !feasibility
             && std::isfinite(instance.knapsack_goal()))
         threshold = (std::min)(threshold, instance.knapsack_goal() - lagrangian_constant);
+
+    // Widening searches at the knapsack goal, or at the total profit with an
+    // objective other than 'Knapsack' (see
+    // 'TreeSearchHypergraphParameters::use_widening'), before the other
+    // searches or in parallel with them (see
+    // 'TreeSearchHypergraphParameters::parallel_widening'). In parallel, they
+    // have their own data, and the first one to end stops the other.
+    Profit widening_threshold = (feasibility)?
+        total_profit - lagrangian_constant:
+        instance.knapsack_goal() - lagrangian_constant;
+    bool widening = parameters.use_widening
+        && std::isfinite(widening_threshold)
+        && widening_threshold <= bound - lagrangian_constant + tolerance;
+    optimizationtools::Timer search_timer = parameters.timer;
+    std::atomic<bool> widening_found(false);
+    std::atomic<bool> searches_ended(false);
+    std::unique_ptr<TreeSearchHypergraphData> widening_data;
+    std::exception_ptr widening_exception;
+    std::thread widening_thread;
+    // Join the thread of the widening searches when leaving the function,
+    // also with an exception: destroying a joinable thread would terminate
+    // the program.
+    struct WideningThreadJoiner
+    {
+        std::thread& thread;
+        std::atomic<bool>& searches_ended;
+        ~WideningThreadJoiner()
+        {
+            if (thread.joinable()) {
+                searches_ended = true;
+                thread.join();
+            }
+        }
+    } widening_thread_joiner{widening_thread, searches_ended};
+    if (widening && !parameters.parallel_widening) {
+        if (widening_searches(
+                    data,
+                    widening_threshold - tolerance,
+                    widening_threshold + lagrangian_constant - tolerance,
+                    bound,
+                    parameters.timer,
+                    algorithm_formatter)) {
+            output.number_of_operations = data.work.number_of_operations;
+            algorithm_formatter.end();
+            return output;
+        }
+    } else if (widening) {
+        widening_data.reset(new TreeSearchHypergraphData(data));
+        search_timer.add_end_boolean(&widening_found);
+        widening_thread = std::thread([
+                &parameters,
+                &algorithm_formatter,
+                &widening_data,
+                &widening_found,
+                &searches_ended,
+                &widening_exception,
+                widening_threshold,
+                lagrangian_constant,
+                tolerance,
+                bound]()
+        {
+            try {
+                optimizationtools::Timer widening_timer = parameters.timer;
+                widening_timer.add_end_boolean(&searches_ended);
+                if (widening_searches(
+                            *widening_data,
+                            widening_threshold - tolerance,
+                            widening_threshold + lagrangian_constant - tolerance,
+                            bound,
+                            widening_timer,
+                            algorithm_formatter)) {
+                    widening_found = true;
+                }
+            } catch (...) {
+                widening_exception = std::current_exception();
+            }
+        });
+    }
+
     for (;;) {
-        // The best solution known, possibly found by other algorithms.
+        // The best solution known, possibly found by other algorithms or by
+        // the widening searches running in parallel.
         Profit best_profit = std::max(
                 parameters.best_known_profit(),
-                (output.solution_pool.best().number_of_items() > 0)?
-                output.solution_pool.best().profit():
-                0);
+                algorithm_formatter.best_solution_profit());
         if (!feasibility)
             threshold = std::max(threshold, best_profit - lagrangian_constant);
         threshold = std::max(threshold, threshold_minimum);
@@ -2595,7 +2767,7 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
         if (threshold - step <= threshold_minimum)
             threshold = threshold_minimum;
 
-        SearchOutput result = search(data, threshold - tolerance, parameters.timer);
+        SearchOutput result = search(data, threshold - tolerance, search_timer);
         if (result.interrupted)
             break;
         output.number_of_searches++;
@@ -2651,6 +2823,13 @@ const TreeSearchHypergraphOutput packingsolver::rectangleguillotine::tree_search
     }
 
     output.number_of_operations = data.work.number_of_operations;
+    if (widening_thread.joinable()) {
+        searches_ended = true;
+        widening_thread.join();
+        if (widening_exception)
+            std::rethrow_exception(widening_exception);
+        output.number_of_operations += widening_data->work.number_of_operations;
+    }
     algorithm_formatter.end();
     return output;
 }

@@ -329,6 +329,17 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     bool tree_search_hypergraph_start_at_knapsack_goal = false;
 
     /**
+     * Run widening searches at the knapsack goal in the
+     * 'tree_search_hypergraph' algorithm (see
+     * 'TreeSearchHypergraphParameters::use_widening'): before the other
+     * searches, or, in 'Exact' mode, in parallel with them. Set for the
+     * 'PricingType::Intensified' and 'PricingType::Dual' calls of the
+     * pricing of the column generation, and for the single bin feasibility
+     * subproblems.
+     */
+    bool tree_search_hypergraph_use_widening = false;
+
+    /**
      * Disable the primal heuristics of the MILP solver in the
      * 'milp_three_spaces' algorithm (see
      * 'MilpThreeSpacesParameters::disable_heuristics').
