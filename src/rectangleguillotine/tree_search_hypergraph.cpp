@@ -1419,6 +1419,8 @@ public:
         for (ItemTypeId item_type_id = 0;
                 item_type_id < number_of_item_types;
                 ++item_type_id) {
+            // The duals are nonnegative (see 'compute_multipliers'), up to
+            // the tolerance of the linear programming solver.
             multipliers[item_type_id] = std::max(0.0, duals[item_type_id]);
             data_.reduced_profits[item_type_id]
                 = ((solve_feasibility)? 0: data_.profits[item_type_id])
@@ -1496,8 +1498,14 @@ void compute_multipliers(
     for (ItemTypeId item_type_id = 0;
             item_type_id < number_of_item_types;
             ++item_type_id) {
+        // No lower bound: it would be redundant, the coefficients being
+        // nonnegative, and with it, the dual of a row whose item isn't in
+        // the solution of the master could be negative. Clamped to 0 (see
+        // 'TreeSearchHypergraphPricingSolver::solve_pricing'), it would hide
+        // the columns with a positive reduced cost, and the column
+        // generation would stop before reaching the best multipliers.
         columngenerationsolver::Row row;
-        row.lower_bound = 0;
+        row.lower_bound = -std::numeric_limits<double>::infinity();
         row.upper_bound = data.copies[item_type_id];
         row.coefficient_lower_bound = 0;
         row.coefficient_upper_bound = area / data.instance.item_type(item_type_id).area();
