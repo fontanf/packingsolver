@@ -27,8 +27,22 @@
  * - an item type can't be in a pattern of multiplicity larger than its
  *   maximum number of copies; the item types which can only be in the
  *   patterns of the smallest multiplicities must fit in them.
- * The vectors of multiplicities which satisfy them are then sorted by
- * decreasing number of combinations of the first condition (summed in
+ * The patterns of the largest multiplicities are the most constrained ones:
+ * during the enumeration, once the multiplicities x_1 >= ... >= x_p of a
+ * prefix are fixed, contents a_1, ..., a_p of these patterns are searched such
+ * that the remaining minimum numbers of copies fit in the remaining bins:
+ *   sum_i l_i max(0, copies_min_i - sum_j x_j a_ij) <= (R - x_1 - ... - x_p) L.
+ * Equivalently, the loss of these patterns, x_j L minus the length of the
+ * copies which cover minimum numbers of copies, is at most the slack
+ * R L - sum_i copies_min_i l_i in total. A pattern of multiplicity x then has
+ * a waste of at most the remaining slack divided by x, which leaves few
+ * contents to the patterns of large multiplicities. If no contents exist, all
+ * the vectors of multiplicities starting with the prefix are skipped. The
+ * search is interrupted after a maximum number of nodes, in which case the
+ * prefix is kept.
+ *
+ * The vectors of multiplicities which satisfy the conditions are then sorted
+ * by decreasing number of combinations of the first condition (summed in
  * logarithm over the item types), so that the most flexible ones are tried
  * first.
  *
@@ -66,6 +80,15 @@ struct MultiplicityEnumerationOutput: Output
 
     /** Number of integer linear programs solved. */
     Counter number_of_milps = 0;
+
+    /** Number of prefixes of vectors of multiplicities checked. */
+    Counter number_of_prefix_checks = 0;
+
+    /** Number of prefixes proven infeasible. */
+    Counter number_of_prefixes_infeasible = 0;
+
+    /** Number of prefix checks interrupted by the maximum number of nodes. */
+    Counter number_of_prefix_checks_interrupted = 0;
 };
 
 struct MultiplicityEnumerationParameters: packingsolver::Parameters<Instance, Solution, Output>
@@ -82,6 +105,15 @@ struct MultiplicityEnumerationParameters: packingsolver::Parameters<Instance, So
      * the items is used if it is larger.
      */
     BinPos number_of_bins_lower_bound = 0;
+
+    /**
+     * Maximum number of multiplicities of the prefixes checked (see the
+     * comment at the top of this file).
+     */
+    BinPos prefix_check_maximum_length = 3;
+
+    /** Maximum number of nodes of the search of a prefix check. */
+    Counter prefix_check_maximum_number_of_nodes = 1000000;
 };
 
 /**

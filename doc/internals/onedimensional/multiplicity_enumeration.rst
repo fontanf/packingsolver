@@ -36,6 +36,16 @@ For a pair :math:`(R, P)`, the vectors of multiplicities are enumerated recursiv
 * **Length.** The length of a pattern of multiplicity :math:`x` is at most the largest total length of items fitting in the bin with at most :math:`\lfloor q_i / x \rfloor` copies of each item type :math:`i`, computed by a bounded subset sum (for bins of length at most :math:`10^6`; otherwise, the length of the bin is used). The length of the patterns counted with their multiplicities must be at least the length of the smallest numbers of copies which can be produced (from the dynamic programming above).
 * **Small item types.** An item type with :math:`q_i < x` copies can't be in a pattern of multiplicity :math:`x`: the item types with fewer copies than the multiplicity :math:`x_{j - 1}` can only be in the patterns :math:`j, \ldots, P`, of the smallest multiplicities. The smallest numbers of copies of these item types in these patterns, to produce their minimum numbers of copies, must fit in their length.
 
+**Prefixes.** The patterns of the largest multiplicities are the most constrained ones, and they make most of the vectors infeasible. While the vectors are enumerated, once the multiplicities :math:`x_1 \ge \ldots \ge x_p` of a prefix are fixed (:math:`p \le 3`), the algorithm searches contents :math:`a_1, \ldots, a_p` of these patterns, within the bounds above and producing at most :math:`q_i` copies of each item type :math:`i`, such that the remaining minimum numbers of copies fit in the remaining bins:
+
+.. math::
+
+   \sum_i \ell_i \, \max\Big(0, q_i^{\min} - \sum_{j \le p} x_j \, a_{i,j}\Big) \le \Big(R - \sum_{j \le p} x_j\Big) \, L
+
+Equivalently, the *loss* of these patterns, :math:`x_j \, L` minus the length of the copies which cover minimum numbers of copies, is at most the *slack* :math:`R \, L - \sum_i q_i^{\min} \, \ell_i` in total: a pattern of multiplicity :math:`x` loses :math:`x` times its waste, plus the length of its over-produced copies. When the number of bins is close to its lower bound, the slack is small, and a pattern of large multiplicity can only have a small waste, which leaves it few possible contents. The contents are searched by depth-first search, pattern by pattern, the item types by decreasing length, and a branch is cut as soon as its loss exceeds the remaining slack. If no contents exist, all the vectors starting with the prefix are skipped. The search is stopped after :math:`10^6` nodes, in which case the prefix is kept, and the results are cached, since they only depend on the prefix and on the number of bins.
+
+For example, on the instance :code:`fiber19_9080` of the pattern minimization benchmark, which has an optimal solution with 73 bins and 6 patterns, the prefix check reduces the number of integer linear programs solved from 10301 to 1329.
+
 The vectors which satisfy the conditions are sorted by decreasing number of combinations of the first condition (the product over the item types of the number of ways to produce them), so that the most flexible ones are tried first.
 
 Integer linear program
@@ -73,7 +83,7 @@ For given multiplicities :math:`x_1, \ldots, x_P`:
 
    \forall j \text{ such that } x_j = x_{j + 1} \qquad \sum_i \ell_i \, a_{i,j} \ge \sum_i \ell_i \, a_{i,j+1}
 
-There is no objective: any feasible solution gives a solution of the pair. The programs are solved with HiGHS, with a single thread. If a program is stopped by the time limit, the algorithm stops.
+There is no objective: any feasible solution gives a solution of the pair. The programs are solved with HiGHS, with a single thread. Most of them are infeasible, and HiGHS proves it at the root node, with its cutting planes and its conflict analysis; so the presolve and the primal heuristics, which only slow down these proofs, are disabled. If a program is stopped by the time limit, the algorithm stops.
 
 The number of vectors of multiplicities grows quickly with the number of patterns. So the algorithm is efficient when the optimal solutions have few patterns, which is the case when the pattern cost is large compared to the cost of a bin. The other algorithms cover the other cases.
 

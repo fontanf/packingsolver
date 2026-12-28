@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <functional>
 #include <queue>
 #include <set>
@@ -308,6 +309,219 @@ bool check_multiplicities(
 }
 
 /**
+ * Check of the prefixes of the vectors of multiplicities (see the comment at
+ * the top of 'multiplicity_enumeration.hpp'): search contents of the patterns
+ * of the prefix whose loss is at most the slack.
+ *
+ * The contents of the patterns are searched pattern by pattern, the item
+ * types by decreasing length. The loss of a pattern of multiplicity x is
+ * x times its waste plus the length of the copies produced beyond the
+ * remaining minimum numbers of copies.
+ */
+class PrefixCheck
+{
+
+public:
+
+    PrefixCheck(
+            const Instance& instance,
+            Counter maximum_number_of_nodes):
+        instance_(instance),
+        maximum_number_of_nodes_(maximum_number_of_nodes)
+    {
+        for (ItemTypeId item_type_id = 0;
+                item_type_id < instance.number_of_item_types();
+                ++item_type_id) {
+            item_type_ids_.push_back(item_type_id);
+        }
+        std::sort(
+                item_type_ids_.begin(),
+                item_type_ids_.end(),
+                [&instance](ItemTypeId item_type_id_1, ItemTypeId item_type_id_2)
+                {
+                    return instance.item_type(item_type_id_1).length
+                        > instance.item_type(item_type_id_2).length;
+                });
+        copies_min_length_ = 0;
+        for (ItemTypeId item_type_id = 0;
+                item_type_id < instance.number_of_item_types();
+                ++item_type_id) {
+            const ItemType& item_type = instance.item_type(item_type_id);
+            copies_min_length_ += (Length)item_type.copies_min * item_type.length;
+        }
+    }
+
+    /**
+     * Return 'false' if the prefix of multiplicities of a pair with
+     * 'number_of_bins' bins is proven infeasible.
+     */
+    bool operator()(
+            BinPos number_of_bins,
+            const std::vector<BinPos>& multiplicities,
+            MultiplicityEnumerationOutput& output)
+    {
+        auto key = std::make_pair(number_of_bins, multiplicities);
+        auto it = cache_.find(key);
+        if (it != cache_.end())
+            return it->second;
+
+        output.number_of_prefix_checks++;
+        const BinType& bin_type = instance_.bin_type(0);
+        Length slack = (Length)number_of_bins * bin_type.length - copies_min_length_;
+        multiplicities_ = multiplicities;
+        produced_.assign(instance_.number_of_item_types(), 0);
+        number_of_nodes_ = 0;
+        interrupted_ = false;
+        bool feasible = (slack >= 0) && search_pattern(0, slack);
+        if (interrupted_)
+            output.number_of_prefix_checks_interrupted++;
+        if (!feasible)
+            output.number_of_prefixes_infeasible++;
+        cache_[key] = feasible;
+        return feasible;
+    }
+
+private:
+
+    /**
+     * Search the contents of the patterns from 'pattern_pos' on, with a
+     * remaining slack 'slack'.
+     */
+    bool search_pattern(
+            BinPos pattern_pos,
+            Length slack)
+    {
+        if (pattern_pos == (BinPos)multiplicities_.size())
+            return true;
+        BinPos multiplicity = multiplicities_[pattern_pos];
+
+        // Maximum numbers of copies of the item types in the pattern, and
+        // largest length of the item types from a position on.
+        std::vector<ItemPos> copies_max(instance_.number_of_item_types());
+        std::vector<Length> lengths_max(instance_.number_of_item_types() + 1, 0);
+        for (ItemPos pos = instance_.number_of_item_types() - 1;
+                pos >= 0;
+                --pos) {
+            ItemTypeId item_type_id = item_type_ids_[pos];
+            const ItemType& item_type = instance_.item_type(item_type_id);
+            copies_max[pos] = (std::min)(
+                    maximum_number_of_copies(instance_, item_type_id, multiplicity),
+                    (ItemPos)((item_type.copies - produced_[item_type_id]) / multiplicity));
+            lengths_max[pos] = lengths_max[pos + 1]
+                + (Length)copies_max[pos] * item_type.length;
+        }
+        std::swap(copies_max, copies_max_);
+        std::swap(lengths_max, lengths_max_);
+        bool result = search_content(
+                pattern_pos,
+                0,
+                instance_.bin_type(0).length,
+                0,
+                slack);
+        std::swap(copies_max, copies_max_);
+        std::swap(lengths_max, lengths_max_);
+        return result;
+    }
+
+    /**
+     * Search the numbers of copies of the item types from position 'pos' on
+     * in the pattern at position 'pattern_pos'. 'remaining_length' is the
+     * remaining length of the pattern, 'over_production_length' the length of
+     * the copies of the pattern produced beyond the minimum numbers of copies.
+     */
+    bool search_content(
+            BinPos pattern_pos,
+            ItemPos pos,
+            Length remaining_length,
+            Length over_production_length,
+            Length slack)
+    {
+        number_of_nodes_++;
+        if (number_of_nodes_ > maximum_number_of_nodes_) {
+            // The prefix is kept.
+            interrupted_ = true;
+            return true;
+        }
+        BinPos multiplicity = multiplicities_[pattern_pos];
+        Length waste_min = (std::max)((Length)0, remaining_length - lengths_max_[pos]);
+        if ((Length)multiplicity * waste_min + over_production_length > slack)
+            return false;
+        if (pos == instance_.number_of_item_types()) {
+            // A pattern contains at least one item.
+            if (remaining_length == instance_.bin_type(0).length)
+                return false;
+            Length loss = (Length)multiplicity * remaining_length
+                + over_production_length;
+            return search_pattern(pattern_pos + 1, slack - loss);
+        }
+
+        ItemTypeId item_type_id = item_type_ids_[pos];
+        const ItemType& item_type = instance_.item_type(item_type_id);
+        ItemPos copies_max = (std::min)(
+                copies_max_[pos],
+                (ItemPos)(remaining_length / item_type.length));
+        ItemPos copies_min_remaining = (std::max)(
+                (ItemPos)0,
+                item_type.copies_min - produced_[item_type_id]);
+        for (ItemPos copies = copies_max; copies >= 0; --copies) {
+            ItemPos produced = (ItemPos)(copies * multiplicity);
+            Length over_production = (Length)(std::max)(
+                    (ItemPos)0,
+                    produced - copies_min_remaining) * item_type.length;
+            produced_[item_type_id] += produced;
+            bool result = search_content(
+                    pattern_pos,
+                    pos + 1,
+                    remaining_length - (Length)copies * item_type.length,
+                    over_production_length + over_production,
+                    slack);
+            produced_[item_type_id] -= produced;
+            if (result)
+                return true;
+        }
+        return false;
+    }
+
+    /** Instance. */
+    const Instance& instance_;
+
+    /** Maximum number of nodes of a search. */
+    Counter maximum_number_of_nodes_;
+
+    /** Item types sorted by decreasing length. */
+    std::vector<ItemTypeId> item_type_ids_;
+
+    /** Length of the minimum numbers of copies of the item types. */
+    Length copies_min_length_ = 0;
+
+    /** Results of the prefixes already checked. */
+    std::map<std::pair<BinPos, std::vector<BinPos>>, bool> cache_;
+
+    /*
+     * Search state.
+     */
+
+    /** Multiplicities of the prefix. */
+    std::vector<BinPos> multiplicities_;
+
+    /** Numbers of copies produced by the patterns of the prefix. */
+    std::vector<ItemPos> produced_;
+
+    /** Maximum numbers of copies in the current pattern. */
+    std::vector<ItemPos> copies_max_;
+
+    /** Largest length of the item types from a position on. */
+    std::vector<Length> lengths_max_;
+
+    /** Number of nodes of the current search. */
+    Counter number_of_nodes_ = 0;
+
+    /** 'true' iff the current search has been interrupted. */
+    bool interrupted_ = false;
+
+};
+
+/**
  * Integer linear program finding patterns for given multiplicities (see the
  * comment at the top of 'multiplicity_enumeration.hpp').
  */
@@ -468,6 +682,15 @@ MilpStatus solve_patterns_milp(
         mathoptsolverscmake::reduce_printout(highs);
         mathoptsolverscmake::set_time_limit(highs, parameters.timer.remaining_time());
         highs.setOptionValue("threads", 1);
+        // Most of the integer linear programs are infeasible: the primal
+        // heuristics and the presolve only slow down the proofs of
+        // infeasibility, which are found at the root node.
+        highs.setOptionValue("presolve", "off");
+        highs.setOptionValue("mip_heuristic_effort", 0.0);
+        highs.setOptionValue("mip_heuristic_run_feasibility_jump", false);
+        highs.setOptionValue("mip_heuristic_run_rins", false);
+        highs.setOptionValue("mip_heuristic_run_rens", false);
+        highs.setOptionValue("mip_heuristic_run_root_reduced_cost", false);
         mathoptsolverscmake::load(highs, milp.model);
         highs.setCallback([&parameters](
                     const int callback_type,
@@ -510,12 +733,14 @@ MilpStatus solve_patterns_milp(
 /**
  * Enumerate the vectors of multiplicities x_1 >= ... >= x_k >= 1 with
  * x_1 + ... + x_k = number_of_bins. Return 'false' if the enumeration has
- * been interrupted by the callback.
+ * been interrupted by the callback. The vectors starting with a prefix for
+ * which 'prefix_callback' returns 'false' are skipped.
  */
 bool enumerate_multiplicities(
         BinPos number_of_bins,
         BinPos number_of_patterns,
         std::vector<BinPos>& multiplicities,
+        const std::function<bool(const std::vector<BinPos>&)>& prefix_callback,
         const std::function<bool(const std::vector<BinPos>&)>& callback)
 {
     BinPos pos = multiplicities.size();
@@ -541,11 +766,15 @@ bool enumerate_multiplicities(
             multiplicity >= multiplicity_min;
             --multiplicity) {
         multiplicities.push_back(multiplicity);
-        bool result = enumerate_multiplicities(
-                number_of_bins - multiplicity,
-                number_of_patterns,
-                multiplicities,
-                callback);
+        bool result = true;
+        if (prefix_callback(multiplicities)) {
+            result = enumerate_multiplicities(
+                    number_of_bins - multiplicity,
+                    number_of_patterns,
+                    multiplicities,
+                    prefix_callback,
+                    callback);
+        }
         multiplicities.pop_back();
         if (!result)
             return false;
@@ -629,6 +858,9 @@ MultiplicityEnumerationOutput packingsolver::onedimensional::multiplicity_enumer
     add_pair(number_of_bins_lower_bound, number_of_patterns_lower_bound);
 
     PatternLengthMax pattern_length_max(instance);
+    PrefixCheck prefix_check(
+            instance,
+            parameters.prefix_check_maximum_number_of_nodes);
     std::vector<std::pair<double, std::vector<BinPos>>> candidates;
     while (!queue.empty()) {
         if (parameters.timer.needs_to_end())
@@ -662,6 +894,13 @@ MultiplicityEnumerationOutput packingsolver::onedimensional::multiplicity_enumer
                 number_of_bins,
                 number_of_patterns,
                 multiplicities,
+                [&parameters, &output, &prefix_check, number_of_bins](
+                    const std::vector<BinPos>& multiplicities)
+                {
+                    if ((BinPos)multiplicities.size() > parameters.prefix_check_maximum_length)
+                        return true;
+                    return prefix_check(number_of_bins, multiplicities, output);
+                },
                 [&instance, &parameters, &output, &candidates, &pattern_length_max](
                     const std::vector<BinPos>& multiplicities)
                 {
