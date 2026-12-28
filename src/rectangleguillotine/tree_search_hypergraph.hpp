@@ -78,6 +78,45 @@ struct TreeSearchHypergraphParameters: packingsolver::Parameters<Instance, Solut
      */
     bool start_at_knapsack_goal = false;
 
+    /**
+     * With the 'Knapsack' objective, when the knapsack goal of the instance
+     * (see 'Instance::knapsack_goal') is below the bound, run widening
+     * searches at the goal before the other searches. With an objective
+     * other than 'Knapsack', the goal is the total profit: the widening
+     * searches look for a pattern with all the items.
+     *
+     * A widening search only keeps the forward labels whose reduced profit
+     * is at most a maximum loss below the best reduced profit of their state
+     * ('dp'): it is much cheaper than a search at the goal, but it may miss
+     * the patterns reaching the goal. The maximum loss starts small, and
+     * grows by a constant factor after each widening search which doesn't
+     * find a pattern reaching the goal, until a pattern is found or until
+     * the maximum loss doesn't remove any label anymore.
+     *
+     * When the patterns reaching the goal are close to perfect fillings of
+     * the bin (e.g. when the profits per unit area of the items are almost
+     * equal, or with an objective other than 'Knapsack', where the profits
+     * are the areas), the search at the goal keeps almost all the labels,
+     * while a widening search with a small maximum loss finds one quickly.
+     *
+     * A widening search proves nothing: if no pattern is found, the other
+     * searches run, from the thresholds they would start from otherwise.
+     */
+    bool use_widening = false;
+
+    /**
+     * Run the widening searches (see 'use_widening') in parallel with the
+     * other searches instead of before them. The first one to find a pattern
+     * reaching the knapsack goal, or to prove that there is none, stops the
+     * other.
+     *
+     * Useful without maximum number of operations, when the other searches
+     * are needed for the proof: the widening searches find the patterns
+     * reaching the goal quickly, without waiting for the other searches, and
+     * the other searches don't wait for the widening searches.
+     */
+    bool parallel_widening = false;
+
     /** Linear programming solver. */
     columngenerationsolver::SolverName linear_programming_solver_name
         = columngenerationsolver::SolverName::CLP;
