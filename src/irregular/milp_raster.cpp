@@ -67,6 +67,12 @@ struct BinTypeData
     shape::ColumnId num_cols;
     shape::RowId num_rows;
     std::vector<std::vector<bool>> available;
+    /**
+     * Types of the defects covering each grid cell: a cell can only be
+     * covered by the item shapes whose quality rules allow them to overlap
+     * all of them.
+     */
+    std::vector<std::vector<std::vector<DefectTypeId>>> defect_types;
     /** Grid cells blocked by fixed items of this bin type. */
     std::vector<std::vector<bool>> fixed_items;
     std::vector<BasePlacement> base_placements;
@@ -156,9 +162,11 @@ Solution solve_milp_raster_for_cell_size(
             }
         }
 
+        data.defect_types.assign(data.num_cols, std::vector<std::vector<DefectTypeId>>(data.num_rows));
         for (Counter defect_pos = 0;
                 defect_pos < (Counter)bin_type.defects.size();
                 ++defect_pos) {
+            DefectTypeId defect_type = bin_type.defects[defect_pos].type;
             // Inflated by the item-defect spacing.
             const ShapeWithHoles& defect_shape = bin_type.defects[defect_pos].shape_inflated;
             shape::RasterizedGrid defect_grid = shape::rasterization(defect_shape, cell_size, cell_size);
@@ -173,8 +181,13 @@ Solution solve_milp_raster_for_cell_size(
                         continue;
                     shape::ColumnId c = column - data.col_shift;
                     shape::RowId r = row - data.row_shift;
-                    if (c >= 0 && c < data.num_cols && r >= 0 && r < data.num_rows)
-                        data.available[c][r] = false;
+                    if (c < 0 || c >= data.num_cols || r < 0 || r >= data.num_rows)
+                        continue;
+                    std::vector<DefectTypeId>& cell_defect_types = data.defect_types[c][r];
+                    if (std::find(cell_defect_types.begin(), cell_defect_types.end(), defect_type)
+                            == cell_defect_types.end()) {
+                        cell_defect_types.push_back(defect_type);
+                    }
                 }
             }
         }
@@ -236,8 +249,10 @@ Solution solve_milp_raster_for_cell_size(
 
                 // Rasterize each item shape (shifted to origin) and collect cells:
                 // - the cells of the item itself, which must be available
-                //   (outside of the borders and the defects, inflated by
-                //   their spacings);
+                //   (outside of the borders, inflated by their spacings);
+                // - the cells of each item shape, which can't be covered by
+                //   the defects (inflated by their spacings) that its quality
+                //   rule doesn't allow it to overlap;
                 // - the cells of the item inflated by half the item-item
                 //   spacing, which can't be covered by another placement
                 //   (whose cells are inflated the same way) or by a fixed
@@ -245,6 +260,7 @@ Solution solve_milp_raster_for_cell_size(
                 //   at least the item-item spacing apart.
                 LengthDbl half_item_spacing = instance.item_spacing_scaled() / 2;
                 std::vector<std::pair<shape::ColumnId, shape::RowId>> placement_cells;
+                std::vector<std::vector<std::pair<shape::ColumnId, shape::RowId>>> shapes_cells(item_type.shapes.size());
                 std::vector<std::pair<shape::ColumnId, shape::RowId>> conflict_cells;
                 auto collect_cells = [cell_size](
                         const ShapeWithHoles& shape,
@@ -267,7 +283,11 @@ Solution solve_milp_raster_for_cell_size(
                         ++item_shape_pos) {
                     ShapeWithHoles transformed = instance.item_shape_scaled(item_type_id, item_shape_pos, rotation.angle, rotation.mirror);
                     transformed.shift(-combined_aabb.x_min, -combined_aabb.y_min);
-                    collect_cells(transformed, placement_cells);
+                    collect_cells(transformed, shapes_cells[item_shape_pos]);
+                    placement_cells.insert(
+                            placement_cells.end(),
+                            shapes_cells[item_shape_pos].begin(),
+                            shapes_cells[item_shape_pos].end());
                     if (half_item_spacing > 0)
                         collect_cells(shape::inflate(transformed, half_item_spacing), conflict_cells);
                 }
@@ -309,6 +329,23 @@ Solution solve_milp_raster_for_cell_size(
                             if (!data.available[bc][br]) {
                                 valid = false;
                                 break;
+                            }
+                        }
+                        for (ItemShapePos item_shape_pos = 0;
+                                valid && item_shape_pos < (ItemShapePos)item_type.shapes.size();
+                                ++item_shape_pos) {
+                            QualityRule quality_rule = item_type.shapes[item_shape_pos].quality_rule;
+                            for (const std::pair<shape::ColumnId, shape::RowId>& cr: shapes_cells[item_shape_pos]) {
+                                shape::ColumnId bc = col + cr.first - data.col_shift;
+                                shape::RowId br = row + cr.second - data.row_shift;
+                                for (DefectTypeId defect_type: data.defect_types[bc][br]) {
+                                    if (!instance.can_contain(quality_rule, defect_type)) {
+                                        valid = false;
+                                        break;
+                                    }
+                                }
+                                if (!valid)
+                                    break;
                             }
                         }
                         if (!valid)
