@@ -24,9 +24,10 @@ Rasterization
 The rasterization is conservative, so that the solutions of the program are feasible packings:
 
 * a cell is *covered* by an item as soon as the item covers a part of it, however small;
-* a cell is *unavailable* in a bin as soon as a border of the bin or a defect covers a part of it, and the cells covered by fixed items are left to them.
+* a cell is *unavailable* in a bin as soon as a border of the bin covers a part of it, and the cells covered by fixed items are left to them;
+* a cell covered by a part of a defect can only be covered by the item shapes whose :ref:`quality rules <irregular-quality-rules>` allow them to overlap the type of the defect.
 
-For each item type and each of its orientations (the allowed angles, or a finite set of angles for the item types with continuous rotations), the item is rasterized once. Its *placements* are all the translations of this pattern by whole cells such that all its cells are available.
+For each item type and each of its orientations (the allowed angles, or a finite set of angles for the item types with continuous rotations), the item is rasterized once. Its *placements* are all the translations of this pattern by whole cells such that all its cells are available, and the cells of each of its shapes are only covered by defects that the shape may overlap.
 
 **Minimum spacings.** They are taken into account by inflating the shapes before rasterizing them:
 

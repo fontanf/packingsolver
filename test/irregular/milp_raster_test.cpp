@@ -17,7 +17,9 @@ namespace
 
 /**
  * Check that the items of a solution satisfy the minimum spacings: item-item,
- * item-bin (with the bounding box of the bin) and item-defect.
+ * item-bin (with the bounding box of the bin) and item-defect (for the
+ * defects that the quality rules of the item shapes don't allow them to
+ * overlap).
  */
 void check_spacings(const Solution& solution)
 {
@@ -41,8 +43,11 @@ void check_spacings(const Solution& solution)
                 EXPECT_FALSE(shape::strictly_lesser(aabb.y_min, bin_type.aabb_scaled.y_min + bin_spacing));
                 EXPECT_FALSE(shape::strictly_greater(aabb.y_max, bin_type.aabb_scaled.y_max - bin_spacing));
                 // Defects.
-                for (const Defect& defect: bin_type.defects)
+                for (const Defect& defect: bin_type.defects) {
+                    if (instance.can_contain(item_type.shapes[item_shape_pos].quality_rule, defect.type))
+                        continue;
                     EXPECT_FALSE(shape::intersect(defect.shape_inflated, item_shape, true));
+                }
                 shapes.push_back(item_shape);
             }
         }
@@ -123,6 +128,24 @@ INSTANTIATE_TEST_SUITE_P(
                 // so no item fits.
                 fs::path("data") / "irregular" / "tests" / "knapsack_item_defect_minimum_spacing.json",
                 fs::path("data") / "irregular" / "tests" / "knapsack_item_defect_minimum_spacing_solution.json"
+            }, {
+                // The bottom half of the bin is a defect that the quality rule
+                // of item type 1 allows it to overlap, but not the one of item
+                // type 0: both items fit if item type 1 is packed on the
+                // defect.
+                fs::path("data") / "irregular" / "tests" / "knapsack_quality_rule_item_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "knapsack_quality_rule_item_on_defect_solution.json"
+            }, {
+                // Same, with the feasibility objective.
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_on_defect_solution.json"
+            }, {
+                // The bottom half of the bin is a defect. The quality rule of
+                // the bottom shape of item type 1 allows it to overlap it, but
+                // not the one of its top shape: item type 1 must be packed
+                // with its bottom shape on the defect.
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_shape_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_shape_on_defect_solution.json"
             }}));
 
 class IrregularMilpRasterBoundTest: public testing::TestWithParam<IrregularMilpRasterTestParams> { };
