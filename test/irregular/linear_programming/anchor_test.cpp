@@ -240,6 +240,15 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "irregular" / "tests" / "linear_programming_anchor/lp_two_half_disks_spacing_initial.json",
                 1.0, 1.0,
                 fs::path("data") / "irregular" / "tests" / "linear_programming_anchor/lp_two_half_disks_spacing_expected.json"
+            }, {
+                // The bottom half of the bin is a defect. The quality rule of
+                // the bottom shape of the item allows it to overlap it, but
+                // not the one of its top shape: the item goes down until its
+                // top shape touches the defect.
+                fs::path("data") / "irregular" / "tests" / "linear_programming_anchor/lp_quality_rule_item_shape_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "linear_programming_anchor/lp_quality_rule_item_shape_on_defect_initial.json",
+                1.0, 1.0,
+                fs::path("data") / "irregular" / "tests" / "linear_programming_anchor/lp_quality_rule_item_shape_on_defect_expected.json"
             }}));
 
 TEST(IrregularLinearProgrammingAnchor, DiagonalSpacing)

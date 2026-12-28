@@ -416,7 +416,7 @@ A defect without a ``defect_type``, or with a type not covered by the quality ru
 
 .. note::
 
-   For now, only the :ref:`tree search <internals_irregular_tree_search>`, the :ref:`tree search with maximal spaces <internals_irregular_tree_search_maximal_spaces>`, and the :ref:`local search <internals_irregular_local_search>` with the direct trigonometry and black-box optimization engines let the items overlap the defects allowed by their quality rules. The other algorithms keep all the items out of all the defects: their solutions are feasible, but may be worse than necessary.
+   For now, only the :ref:`tree search <internals_irregular_tree_search>`, the :ref:`tree search with maximal spaces <internals_irregular_tree_search_maximal_spaces>`, the :ref:`local search <internals_irregular_local_search>`, and the optional anchoring of the items to a corner of their bin (:code:`--anchor`) let the items overlap the defects allowed by their quality rules. The other algorithms keep all the items out of all the defects: their solutions are feasible, but may be worse than necessary.
 
 .. _irregular-item-item-spacing:
 

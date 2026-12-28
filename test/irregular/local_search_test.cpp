@@ -395,6 +395,7 @@ struct IrregularLocalSearchTestParams
 {
     fs::path instance_path;
     fs::path certificate_path;
+    LocalSearchEngine engine = LocalSearchEngine::DirectTrigonometry;
 };
 
 inline std::ostream& operator<<(std::ostream& os, const IrregularLocalSearchTestParams& test_params)
@@ -421,6 +422,7 @@ TEST_P(IrregularLocalSearchTest, IrregularLocalSearch)
     LocalSearchParameters parameters;
     parameters.verbosity_level = 0;
     parameters.maximum_number_of_moves = 10000;
+    parameters.engine = test_params.engine;
     std::mt19937_64 generator(0);
     LocalSearchOutput output = local_search(instance, generator, nullptr, parameters);
     const Solution& solution = output.solution_pool.best();
@@ -528,4 +530,12 @@ INSTANTIATE_TEST_SUITE_P(
                 // with its bottom shape on the defect.
                 fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_shape_on_defect.json",
                 fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_shape_on_defect_solution.json"
+            }, {
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_on_defect_solution.json",
+                LocalSearchEngine::LinearProgramming
+            }, {
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_shape_on_defect.json",
+                fs::path("data") / "irregular" / "tests" / "feasibility_quality_rule_item_shape_on_defect_solution.json",
+                LocalSearchEngine::LinearProgramming
             }}));

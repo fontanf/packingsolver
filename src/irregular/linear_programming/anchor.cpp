@@ -400,6 +400,13 @@ Solution edge_separator_anchor(
         for (const IntersectingItemPartDefectPart& e: intersecting_parts.intersecting_item_part_defect_part) {
             ItemPos item_pos = unfixed_items[e.item_var_pos];
             const SolutionItem& item = solution_bin.items[item_pos];
+            // The defects that the quality rule of the item shape allows it
+            // to overlap aren't obstacles.
+            if (instance.can_contain(
+                        instance.item_type(item.item_type_id).shapes[e.item_shape_pos].quality_rule,
+                        icd.bin_types_defects_types[bin_type_id][e.defect_pos])) {
+                continue;
+            }
             const EdgeSeparationConstraintParameters p = find_best_edge_separator(
                     item_rotated_decompositions[item_pos][e.item_shape_pos][e.item_part_pos].shape,
                     sv * item.bl_corner,

@@ -153,6 +153,7 @@ BinNonlinearSeparationModel::BinNonlinearSeparationModel(
                     add_part(-1, placed_shape.shape, item.position, item_spacing_);
                 } else {
                     add_part(item_pos, placed_shape.shape, origin, 0.0);
+                    parts_.back().quality_rule = item_type.shapes[item_shape_pos].quality_rule;
                     for (const ShapeElement& element: placed_shape.shape.elements)
                         item_vertices.push_back(element.start);
                     const Point& center = parts_.back().center;
@@ -178,12 +179,16 @@ BinNonlinearSeparationModel::BinNonlinearSeparationModel(
     for (const auto& defect: bin_type.defects)
         defect_spacing = (std::max)(defect_spacing, scale_value * defect.item_defect_minimum_spacing);
     maximum_spacing_ = (std::max)(maximum_spacing_, defect_spacing);
-    for (const BasicShape& basic_shape: decomposition.bin_types_defects[bin_type_id]) {
+    for (Counter defect_part_pos = 0;
+            defect_part_pos < (Counter)decomposition.bin_types_defects[bin_type_id].size();
+            ++defect_part_pos) {
+        const BasicShape& basic_shape = decomposition.bin_types_defects[bin_type_id][defect_part_pos];
         if (!basic_shape.shape.is_polygon()) {
             supported_ = false;
             return;
         }
         add_part(-1, basic_shape.shape, origin, defect_spacing);
+        parts_.back().defect_type = decomposition.bin_types_defects_types[bin_type_id][defect_part_pos];
     }
 }
 
@@ -270,6 +275,8 @@ bool BinNonlinearSeparationModel::step(
                 if (part_1.item_pos == -1 && part_2.item_pos == -1)
                     continue;
                 if (part_1.item_pos == part_2.item_pos)
+                    continue;
+                if (may_overlap(part_1, part_2))
                     continue;
                 LengthDbl spacing = (part_1.item_pos == -1)? part_1.spacing:
                     (part_2.item_pos == -1)? part_2.spacing: item_spacing_;
@@ -444,6 +451,8 @@ bool BinNonlinearSeparationModel::step(
             if (part_1.item_pos == -1 && part_2.item_pos == -1)
                 continue;
             if (part_1.item_pos == part_2.item_pos)
+                continue;
+            if (may_overlap(part_1, part_2))
                 continue;
             const AxisAlignedBoundingBox& box_1 = boxes[part_pos_1];
             const AxisAlignedBoundingBox& box_2 = boxes[part_pos_2];

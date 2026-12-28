@@ -1,0 +1,17 @@
+{
+    "bins": [
+        {
+            "copies": 1,
+            "id": 0,
+            "items": [
+                {
+                    "angle": 0.0,
+                    "id": 0,
+                    "mirror": false,
+                    "x": 0.0,
+                    "y": 2.5
+                }
+            ]
+        }
+    ]
+}

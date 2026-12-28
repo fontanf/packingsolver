@@ -226,7 +226,29 @@ private:
          * an obstacle).
          */
         LengthDbl spacing = 0.0;
+
+        /** Quality rule of the item shape of the part, '-1' for an obstacle. */
+        QualityRule quality_rule = -1;
+
+        /** Type of the defect of the part, '-1' if it is not a defect. */
+        DefectTypeId defect_type = -1;
     };
+
+    /**
+     * Return true iff two parts may overlap: a part of an item shape and a
+     * part of a defect that the quality rule of the item shape allows it to
+     * overlap.
+     */
+    bool may_overlap(
+            const Part& part_1,
+            const Part& part_2) const
+    {
+        if (part_1.defect_type != -1)
+            return instance_.can_contain(part_2.quality_rule, part_1.defect_type);
+        if (part_2.defect_type != -1)
+            return instance_.can_contain(part_1.quality_rule, part_2.defect_type);
+        return false;
+    }
 
     /**
      * Separation constraint of two parts:
