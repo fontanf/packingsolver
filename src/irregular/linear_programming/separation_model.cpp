@@ -154,6 +154,7 @@ BinSeparationModel::BinSeparationModel(
                         supported_ = false;
                         return;
                     }
+                    parts_.back().quality_rule = item_type.shapes[item_shape_pos].quality_rule;
                     items_aabbs_[item_pos] = merge(items_aabbs_[item_pos], parts_.back().aabb);
                     const Point& center = parts_.back().center;
                     AxisAlignedBoundingBox& centers_aabb = items_centers_aabbs_[item_pos];
@@ -178,11 +179,15 @@ BinSeparationModel::BinSeparationModel(
     for (const auto& defect: bin_type.defects)
         defect_spacing = (std::max)(defect_spacing, scale_value * defect.item_defect_minimum_spacing);
     maximum_spacing_ = (std::max)(maximum_spacing_, defect_spacing);
-    for (const BasicShape& basic_shape: decomposition.bin_types_defects[bin_type_id]) {
+    for (Counter defect_part_pos = 0;
+            defect_part_pos < (Counter)decomposition.bin_types_defects[bin_type_id].size();
+            ++defect_part_pos) {
+        const BasicShape& basic_shape = decomposition.bin_types_defects[bin_type_id][defect_part_pos];
         if (!add_part(-1, basic_shape.shape, origin, defect_spacing)) {
             supported_ = false;
             return;
         }
+        parts_.back().defect_type = decomposition.bin_types_defects_types[bin_type_id][defect_part_pos];
     }
 }
 
@@ -503,6 +508,8 @@ LengthDbl BinSeparationModel::compute_constraints(
             if (part_1.item_pos == -1 && part_2.item_pos == -1)
                 continue;
             if (part_1.item_pos == part_2.item_pos)
+                continue;
+            if (may_overlap(part_1, part_2))
                 continue;
             if (boxes[part_pos_2].y_min > boxes[part_pos_1].y_max
                     || boxes[part_pos_1].y_min > boxes[part_pos_2].y_max) {

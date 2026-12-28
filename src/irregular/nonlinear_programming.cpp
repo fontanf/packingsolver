@@ -649,6 +649,13 @@ NonlinearProgrammingMinimizeShrinkageOutput packingsolver::irregular::nonlinear_
         for (const IntersectingItemPartDefectPart& entry:
                 intersecting_parts.intersecting_item_part_defect_part) {
             const ItemPos item_pos = unfixed_items[entry.item_var_pos];
+            // The defects that the quality rule of the item shape allows it
+            // to overlap aren't obstacles.
+            if (instance.can_contain(
+                        instance.item_type(solution_bin.items[item_pos].item_type_id).shapes[entry.item_shape_pos].quality_rule,
+                        icd.bin_types_defects_types[bin_type_id][entry.defect_pos])) {
+                continue;
+            }
             const Shape& defect_shape =
                     icd.bin_types_defects[bin_type_id][entry.defect_pos].shape;
             const Shape& item_part =

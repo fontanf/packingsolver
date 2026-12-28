@@ -53,6 +53,9 @@ struct InstanceBasicShapeDecomposition
     std::vector<std::vector<std::vector<BasicShape>>> item_types;
     std::vector<std::vector<BasicShape>> bin_types_borders;
     std::vector<std::vector<BasicShape>> bin_types_defects;
+
+    /** For each bin type, the type of the defect of each part of 'bin_types_defects'. */
+    std::vector<std::vector<DefectTypeId>> bin_types_defects_types;
 };
 
 inline InstanceBasicShapeDecomposition compute_instance_basic_shape_decomposition(
@@ -78,6 +81,7 @@ inline InstanceBasicShapeDecomposition compute_instance_basic_shape_decompositio
 
     ibsd.bin_types_borders.resize(instance.number_of_bin_types());
     ibsd.bin_types_defects.resize(instance.number_of_bin_types());
+    ibsd.bin_types_defects_types.resize(instance.number_of_bin_types());
     for (BinTypeId bin_type_id = 0;
             bin_type_id < instance.number_of_bin_types();
             ++bin_type_id) {
@@ -100,8 +104,10 @@ inline InstanceBasicShapeDecomposition compute_instance_basic_shape_decompositio
             if (!defect_shape.is_polygon()) {
                 // Defects with convex circular arcs, such as circles.
                 const BasicShapesDecomposition decomposition = decompose_into_basic_shapes(defect_shape);
-                for (const BasicShape& basic_shape: decomposition.basic_shapes)
+                for (const BasicShape& basic_shape: decomposition.basic_shapes) {
                     ibsd.bin_types_defects[bin_type_id].push_back(basic_shape);
+                    ibsd.bin_types_defects_types[bin_type_id].push_back(bin_type.defects[defect_pos].type);
+                }
                 continue;
             }
             for (const Shape& part: shape::compute_convex_partition(defect_shape)) {
@@ -109,6 +115,7 @@ inline InstanceBasicShapeDecomposition compute_instance_basic_shape_decompositio
                 basic_shape.type = BasicShapeType::ConvexPolygon;
                 basic_shape.shape = part;
                 ibsd.bin_types_defects[bin_type_id].push_back(basic_shape);
+                ibsd.bin_types_defects_types[bin_type_id].push_back(bin_type.defects[defect_pos].type);
             }
         }
     }

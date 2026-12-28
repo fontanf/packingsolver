@@ -26,7 +26,7 @@ A step builds a linear program for each bin, around the current layout. The orie
 
 * the items :math:`i` of the bin; for each item :math:`i`: its current position :math:`\bar{p}_i`, the maximum move :math:`\delta_i` (a *movement ratio* times the largest side of its bounding box), its area :math:`a_i` and its guided local search weight :math:`g_i`
 * the convex parts of the items; for each part :math:`P` of an item :math:`i(P)`: its vertices and its center :math:`c_P` (the average of its vertices), relative to the reference point of the item
-* the obstacles of the bin (borders, defects and fixed items), also decomposed into convex parts, which don't move
+* the obstacles of the bin (borders, defects and fixed items), also decomposed into convex parts, which don't move; the parts of a defect aren't obstacles for the parts of an item shape whose :ref:`quality rule <irregular-quality-rules>` allows it to overlap the type of the defect
 * the pairs of parts which may get close to each other during the step (their bounding boxes, expanded by the maximum moves and the spacing, intersect); for each pair, the selected edge :math:`e` of one of the two parts, with its outward normal :math:`n`, and the vertex :math:`v` of the other part which is the closest to it, both relative to the reference points of their items
 * the spacing :math:`s` of each pair, the bounding box of the bin and the item-bin spacing
 

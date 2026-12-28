@@ -21,7 +21,7 @@ A step builds a nonlinear program for each bin, around the current layout.
 
 * the items :math:`i` of the bin; for each item :math:`i`: its current position :math:`\bar{p}_i`, the maximum move :math:`\delta_i`, its rotation range :math:`[\theta^{\min}_i, \theta^{\max}_i]` relative to its current angle (at most 5° in each direction, for the item types with continuous rotations, decreasing with the movement ratio; :math:`\{0\}` otherwise), its area :math:`a_i` and its guided local search weight :math:`g_i`
 * the convex parts of the items; for each part :math:`P` of an item :math:`i(P)`: its vertices and its center :math:`c_P`, relative to the reference point of the item, at its current angle
-* the obstacles of the bin, decomposed into convex parts, which don't move
+* the obstacles of the bin, decomposed into convex parts, which don't move; as in the linear programming engine, the parts of a defect aren't obstacles for the parts of an item shape whose :ref:`quality rule <irregular-quality-rules>` allows it to overlap the type of the defect
 * the pairs of parts which may get close to each other during the step, with their spacing :math:`s`
 * the bounding box of the bin and the item-bin spacing
 
