@@ -20,6 +20,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <exception>
 #include <functional>
 #include <thread>
 #include <vector>
@@ -51,11 +52,13 @@ constexpr auto wrapper = wrapper_impl<F, f>::wrap;
 /**
  * Run a set of independent tasks, spawning all of them concurrently.
  *
- * Each task MUST be self-contained and exception-safe: it must not let an
- * exception escape (the callers wrap their work with 'wrapper<>' which stores
- * any exception into a per-task 'std::exception_ptr', so this is already the
- * case).  The tasks are assumed to be independent; the only shared state they
- * touch (the solution pool) is mutex-guarded by the caller.
+ * The tasks are assumed to be independent; the only shared state they touch
+ * (the solution pool) is mutex-guarded by the caller. The callers wrap their
+ * work with 'wrapper<>', which stores any exception into a per-task
+ * 'std::exception_ptr'. An exception may still escape a task, e.g. from the
+ * copy of the arguments of the wrapped function, before its 'try', when the
+ * memory is exhausted: then, 'stop' is called, if provided, all the threads
+ * are joined, and the exception is rethrown.
  *
  * If a thread can't be started (e.g. 'std::bad_alloc' or 'std::system_error'
  * when the memory is exhausted), 'stop' is called, if provided, to make the
@@ -76,11 +79,23 @@ inline void run(
         return;
     }
 
+    // Exceptions escaping the tasks run in the threads.
+    std::vector<std::exception_ptr> exception_ptrs(tasks.size() - 1);
     std::vector<std::thread> threads;
     threads.reserve(tasks.size() - 1);
     try {
-        for (std::size_t i = 0; i < tasks.size() - 1; ++i)
-            threads.push_back(std::thread(tasks[i]));
+        for (std::size_t task_pos = 0; task_pos < tasks.size() - 1; ++task_pos) {
+            threads.push_back(std::thread([&tasks, &stop, &exception_ptrs, task_pos]()
+            {
+                try {
+                    tasks[task_pos]();
+                } catch (...) {
+                    exception_ptrs[task_pos] = std::current_exception();
+                    if (stop)
+                        stop();
+                }
+            }));
+        }
     } catch (...) {
         if (stop)
             stop();
@@ -88,9 +103,23 @@ inline void run(
             thread.join();
         throw;
     }
-    tasks.back()();
+    // The last task runs in the calling thread. If it throws, the other
+    // threads must still be joined: destroying a joinable thread would
+    // terminate the program.
+    try {
+        tasks.back()();
+    } catch (...) {
+        if (stop)
+            stop();
+        for (std::thread& thread: threads)
+            thread.join();
+        throw;
+    }
     for (std::thread& thread: threads)
         thread.join();
+    for (const std::exception_ptr& exception_ptr: exception_ptrs)
+        if (exception_ptr)
+            std::rethrow_exception(exception_ptr);
 }
 
 }
