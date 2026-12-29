@@ -277,6 +277,7 @@ def test_removed_setters():
             "set_objective",
             "read",
             "set_item_item_minimum_spacing",
+            "add_quality_rule",
             "set_open_dimension_xy_aspect_ratio",
             "set_leftover_mode",
             "add_defect",
@@ -485,6 +486,31 @@ def test_defect():
     assert instance.bin_type(0).defects[0].type == 0
     # The defect is in the left half of the bin: only one item fits.
     output = psi.optimize(instance, quiet_parameters())
+    assert output.solution.profit() == pytest.approx(1)
+
+
+def test_quality_rule():
+    def build(quality_rule):
+        instance_builder = psi.InstanceBuilder()
+        instance_builder.set_objective(psi.Objective.Knapsack)
+        assert instance_builder.add_quality_rule([True]) == 0
+        assert instance_builder.add_quality_rule([0]) == 1
+        bin_type_id = instance_builder.add_bin_type(psi.build_rectangle(20, 10))
+        instance_builder.add_defect(
+                bin_type_id, 0, psi.ShapeWithHoles(square(2, 4, 4)))
+        for _ in range(2):
+            instance_builder.add_item_type(
+                    psi.ItemShape(psi.ShapeWithHoles(square(10)), quality_rule=quality_rule),
+                    profit=1)
+        return instance_builder.build()
+    instance = build(0)
+    assert instance.parameters().quality_rules == [[1], [0]]
+    # Quality rule 0 allows the items to overlap the defect: both fit.
+    output = psi.optimize(instance, quiet_parameters())
+    assert output.solution.feasible()
+    assert output.solution.profit() == pytest.approx(2)
+    # Quality rule 1 doesn't: only one item fits, as in 'test_defect'.
+    output = psi.optimize(build(1), quiet_parameters())
     assert output.solution.profit() == pytest.approx(1)
 
 
