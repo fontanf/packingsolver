@@ -10,6 +10,7 @@
 #include "onedimensional/dual_feasible_functions.hpp"
 #include "onedimensional/dynamic_programming.hpp"
 #include "onedimensional/knapsack_with_leftovers.hpp"
+#include "onedimensional/multiple_choice_knapsack.hpp"
 #include "onedimensional/trivial_bound.hpp"
 #include "algorithms/dichotomic_search.hpp"
 #include "algorithms/sequential_value_correction.hpp"
@@ -146,6 +147,8 @@ void optimize_trivial_bound(
         = parameters.dynamic_programming_subset_sum_maximum_size;
     trivial_bound_parameters.dynamic_programming_knapsack_maximum_number_of_states
         = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+    trivial_bound_parameters.multiple_choice_knapsack_maximum_size
+        = parameters.multiple_choice_knapsack_maximum_size;
     onedimensional::Output trivial_bound_output = trivial_bound(instance, trivial_bound_parameters);
     algorithm_formatter.update_bounds(trivial_bound_output, "trivial");
 }
@@ -241,6 +244,8 @@ void optimize_sequential_value_correction(
                 = parameters.dynamic_programming_subset_sum_maximum_size;
             kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                 = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+            kp_parameters.multiple_choice_knapsack_maximum_size
+                = parameters.multiple_choice_knapsack_maximum_size;
             auto kp_output = optimize(kp_instance, kp_parameters);
             return kp_output;
         };
@@ -314,6 +319,8 @@ void optimize_dichotomic_search(
                     = parameters.dynamic_programming_subset_sum_maximum_size;
                 bpp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                     = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+                bpp_parameters.multiple_choice_knapsack_maximum_size
+                    = parameters.multiple_choice_knapsack_maximum_size;
                 auto bpp_output = optimize(bpp_instance, bpp_parameters);
                 return bpp_output.solution_pool;
             };
@@ -374,6 +381,8 @@ void optimize_knapsack_with_leftovers(
         = parameters.dynamic_programming_subset_sum_maximum_size;
     kpl_parameters.knapsack_parameters.dynamic_programming_knapsack_maximum_number_of_states
         = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+    kpl_parameters.knapsack_parameters.multiple_choice_knapsack_maximum_size
+        = parameters.multiple_choice_knapsack_maximum_size;
     kpl_parameters.new_solution_callback = [&algorithm_formatter](
             const onedimensional::Output& kpl_output)
     {
@@ -383,6 +392,20 @@ void optimize_knapsack_with_leftovers(
     auto kpl_output = knapsack_with_leftovers(instance, kpl_parameters);
     algorithm_formatter.update_solution(kpl_output.solution_pool.best(), "KPL");
     algorithm_formatter.update_bounds(kpl_output, "KPL");
+}
+
+void optimize_multiple_choice_knapsack(
+        const Instance& instance,
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    MultipleChoiceKnapsackParameters mck_parameters;
+    mck_parameters.verbosity_level = 0;
+    mck_parameters.timer = parameters.timer;
+    mck_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+    auto mck_output = multiple_choice_knapsack(instance, mck_parameters);
+    algorithm_formatter.update_solution(mck_output.solution_pool.best(), "MCK");
+    algorithm_formatter.update_bounds(mck_output, "MCK");
 }
 
 /**
@@ -408,6 +431,8 @@ ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensio
                 = parameters.dynamic_programming_subset_sum_maximum_size;
             kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                 = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+            kp_parameters.multiple_choice_knapsack_maximum_size
+                = parameters.multiple_choice_knapsack_maximum_size;
             return optimize(kp_instance, kp_parameters);
         };
 }
@@ -476,6 +501,8 @@ void optimize_column_generation(
                 = parameters.dynamic_programming_subset_sum_maximum_size;
             kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                 = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+            kp_parameters.multiple_choice_knapsack_maximum_size
+                = parameters.multiple_choice_knapsack_maximum_size;
             if (instance.objective() != Objective::VariableSizedBinPackingWithLeftovers)
                 return optimize(kp_instance, kp_parameters);
 
@@ -616,6 +643,8 @@ void optimize_multiplicity_enumeration(
                 = parameters.dynamic_programming_subset_sum_maximum_size;
             kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                 = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+            kp_parameters.multiple_choice_knapsack_maximum_size
+                = parameters.multiple_choice_knapsack_maximum_size;
             return optimize(kp_instance, kp_parameters);
         };
     me_parameters.number_of_bins_lower_bound
@@ -776,6 +805,26 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         optimize_knapsack_with_leftovers(instance, parameters, algorithm_formatter);
         algorithm_formatter.end();
         return output;
+    }
+
+    // Knapsack problem with a single bin whose resources each involve a single
+    // item type (e.g. the subproblems of the column generation with pattern
+    // costs with cuts on the demand rows): the multiple-choice knapsack
+    // algorithm solves it and proves its optimality alone, if its dynamic
+    // programming isn't too large.
+    {
+        Counter mck_size = multiple_choice_knapsack_size(instance);
+        if (mck_size >= 0
+                && mck_size <= parameters.multiple_choice_knapsack_maximum_size) {
+            optimize_multiple_choice_knapsack(
+                    instance,
+                    parameters,
+                    algorithm_formatter);
+            if (algorithm_formatter.end_boolean()) {
+                algorithm_formatter.end();
+                return output;
+            }
+        }
     }
 
     // Classical knapsack problem, with a single bin, positive profits and

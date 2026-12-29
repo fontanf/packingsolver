@@ -96,6 +96,17 @@ FetchContent_Declare(
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(knapsacksolver)
 
+# Fetch fontanf/multiplechoiceknapsacksolver.
+set(MULTIPLECHOICEKNAPSACKSOLVER_BUILD_MAIN OFF)
+set(MULTIPLECHOICEKNAPSACKSOLVER_BUILD_TEST OFF)
+FetchContent_Declare(
+    multiplechoiceknapsacksolver
+    GIT_REPOSITORY https://github.com/fontanf/multiplechoiceknapsacksolver.git
+    GIT_TAG bc157c1da0b8ad84a2692979b96fb2916c7a1f4d
+    #SOURCE_DIR "${PROJECT_SOURCE_DIR}/../multiplechoiceknapsacksolver/"
+    EXCLUDE_FROM_ALL)
+FetchContent_MakeAvailable(multiplechoiceknapsacksolver)
+
 # Fetch fontanf/multiplechoicesubsetsumsolver.
 set(MULTIPLECHOICESUBSETSUMSOLVER_BUILD_MAIN OFF)
 set(MULTIPLECHOICESUBSETSUMSOLVER_BUILD_TEST OFF)

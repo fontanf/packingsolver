@@ -1,0 +1,71 @@
+{
+    "objective": "knapsack",
+    "bin_types": [
+        {
+            "length": 60,
+            "cost": 1,
+            "copies": 1,
+            "resources": [
+                {
+                    "capacity": 1,
+                    "penalize": true,
+                    "penalty": -5,
+                    "consumptions": [
+                        {
+                            "item_type_id": 0,
+                            "consumption": 1
+                        }
+                    ]
+                },
+                {
+                    "capacity": 3,
+                    "penalize": true,
+                    "penalty": -5,
+                    "consumptions": [
+                        {
+                            "item_type_id": 0,
+                            "consumption": 1
+                        }
+                    ]
+                },
+                {
+                    "capacity": 5,
+                    "penalize": true,
+                    "penalty": -5,
+                    "consumptions": [
+                        {
+                            "item_type_id": 0,
+                            "consumption": 1
+                        }
+                    ]
+                },
+                {
+                    "capacity": 2,
+                    "consumptions": [
+                        {
+                            "item_type_id": 1,
+                            "consumption": 1
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "item_types": [
+        {
+            "length": 8,
+            "profit": 4,
+            "copies": 7
+        },
+        {
+            "length": 5,
+            "profit": 6,
+            "copies": 8
+        },
+        {
+            "length": 9,
+            "profit": 8,
+            "copies": 3
+        }
+    ]
+}

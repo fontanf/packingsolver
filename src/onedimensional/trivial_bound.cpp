@@ -212,6 +212,8 @@ void trivial_bound_impl(
             = parameters.dynamic_programming_subset_sum_maximum_size;
         kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
             = parameters.dynamic_programming_knapsack_maximum_number_of_states;
+        kp_parameters.multiple_choice_knapsack_maximum_size
+            = parameters.multiple_choice_knapsack_maximum_size;
         auto kp_output = optimize(kp_instance, kp_parameters);
 
         // The knapsack bound rather than the best solution, since the
