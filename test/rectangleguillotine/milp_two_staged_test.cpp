@@ -83,6 +83,7 @@ TEST_P(
     for (bool disable_heuristics: {false, true}) {
         SCOPED_TRACE(disable_heuristics);
         MilpTwoStagedParameters milp_parameters;
+        milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
         milp_parameters.disable_heuristics = disable_heuristics;
         rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
 
@@ -126,6 +127,7 @@ TEST(RectangleGuillotineMilpTwoStaged, Rotation)
     ASSERT_TRUE(milp_two_staged_supported(instance));
 
     MilpTwoStagedParameters milp_parameters;
+    milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
 
     const Solution& solution = output.solution_pool.best();
@@ -161,6 +163,7 @@ TEST(RectangleGuillotineMilpTwoStaged, CutThickness)
     ASSERT_TRUE(milp_two_staged_supported(instance));
 
     MilpTwoStagedParameters milp_parameters;
+    milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
 
     // 4x5 and 5x5 (45) and a 10x4 item (40).
@@ -185,6 +188,7 @@ TEST(RectangleGuillotineMilpTwoStaged, PenalizedResource)
     ASSERT_TRUE(milp_two_staged_supported(instance));
 
     MilpTwoStagedParameters milp_parameters;
+    milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
 
     const Solution& solution = output.solution_pool.best();
@@ -259,6 +263,7 @@ TEST(RectangleGuillotineMilpTwoStaged, PenalizedResourceCountingCopies)
     ASSERT_TRUE(milp_two_staged_supported(instance));
 
     MilpTwoStagedParameters milp_parameters;
+    milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
 
     const Solution& solution = output.solution_pool.best();
@@ -274,6 +279,7 @@ TEST(RectangleGuillotineMilpTwoStaged, PenalizedResourceCountingItemTypes)
     ASSERT_TRUE(milp_two_staged_supported(instance));
 
     MilpTwoStagedParameters milp_parameters;
+    milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     rectangleguillotine::Output output = milp_two_staged(instance, milp_parameters);
 
     const Solution& solution = output.solution_pool.best();

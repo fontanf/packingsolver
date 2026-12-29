@@ -49,6 +49,7 @@ TEST_P(RectangleColumnGenerationBinPackingTest, RectangleColumnGenerationBinPack
     Instance instance = instance_builder.build();
 
     OptimizeParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     parameters.use_tree_search = false;
     parameters.use_tree_search_maximal_spaces = false;
     parameters.use_sequential_value_correction = false;
@@ -135,6 +136,7 @@ TEST_P(RectangleColumnGenerationVariableSizedBinPackingTest, RectangleColumnGene
     Instance instance = instance_builder.build();
 
     OptimizeParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     parameters.use_tree_search = false;
     parameters.use_tree_search_maximal_spaces = false;
     parameters.use_sequential_value_correction = false;

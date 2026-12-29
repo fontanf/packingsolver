@@ -50,6 +50,7 @@ TEST_P(OneDimensionalTreeSearchTest, OneDimensionalTreeSearch)
     Instance instance = instance_builder.build();
 
     OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     optimize_parameters.use_tree_search = true;
     optimize_parameters.use_sequential_value_correction = false;
     optimize_parameters.use_dichotomic_search = false;

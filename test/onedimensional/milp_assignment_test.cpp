@@ -49,6 +49,7 @@ TEST_P(OneDimensionalMilpAssignmentTest, OneDimensionalMilpAssignment)
     Instance instance = instance_builder.build();
 
     OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     optimize_parameters.use_milp_assignment = true;
     optimize_parameters.use_tree_search = false;
     optimize_parameters.use_sequential_value_correction = false;

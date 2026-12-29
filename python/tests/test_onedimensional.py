@@ -16,6 +16,9 @@ DATA_DIR = os.path.join(
 def quiet_parameters(**kwargs):
     parameters = pso.OptimizeParameters()
     parameters.verbosity_level = 0
+    # In anytime mode, the algorithms keep improving until the time limit
+    # unless the bound proves the solution optimal.
+    parameters.optimization_mode = pso.OptimizationMode.NotAnytimeSequential
     for name, value in kwargs.items():
         setattr(parameters, name, value)
     return parameters

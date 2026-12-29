@@ -153,6 +153,7 @@ TEST(RectangleConservativeScales, BoundUnaffectedByMergingIdenticalItems)
     // change from any of the others (e.g. item enlargement) could shift
     // this bound for unrelated reasons and defeat the point of this test.
     ReductionParameters reduction_parameters;
+    reduction_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     reduction_parameters.enlarge_wide_tall_items = false;
     reduction_parameters.enlarge_both_items = false;
     reduction_parameters.reduce_full_bin_items = false;

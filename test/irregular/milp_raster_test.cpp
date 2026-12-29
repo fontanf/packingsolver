@@ -87,6 +87,7 @@ TEST_P(IrregularMilpRasterTest, IrregularMilpRaster)
     Instance instance = instance_builder.build();
 
     MilpRasterParameters milp_raster_parameters;
+    milp_raster_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     milp_raster_parameters.verbosity_level = 0;
     milp_raster_parameters.maximum_number_of_cell_sizes = 3;
     milp_raster_parameters.maximum_number_of_nodes = 1000;

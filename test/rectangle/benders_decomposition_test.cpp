@@ -51,6 +51,7 @@ TEST_P(RectangleBendersDecompositionTest, RectangleBendersDecomposition)
     Instance instance = instance_builder.build();
 
     OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     optimize_parameters.use_benders_decomposition = true;
     rectangle::Output output = optimize(instance, optimize_parameters);
 

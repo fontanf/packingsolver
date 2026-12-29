@@ -65,6 +65,7 @@ TEST_P(
     for (bool disable_heuristics: {false, true}) {
         SCOPED_TRACE(disable_heuristics);
         MilpThreeSpacesParameters milp_parameters;
+        milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
         milp_parameters.disable_heuristics = disable_heuristics;
         rectangleguillotine::Output output = milp_three_spaces(instance, milp_parameters);
 
@@ -204,6 +205,7 @@ TEST_P(
     ASSERT_TRUE(milp_three_spaces_supported(instance));
 
     MilpThreeSpacesParameters milp_parameters;
+    milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     rectangleguillotine::Output output = milp_three_spaces(instance, milp_parameters);
 
     const Solution& solution = output.solution_pool.best();
@@ -240,6 +242,7 @@ TEST(RectangleGuillotineMilpThreeSpaces, ExactThreeStagesFirstSpaceAlone)
     ASSERT_TRUE(milp_three_spaces_supported(instance));
 
     MilpThreeSpacesParameters milp_parameters;
+    milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     rectangleguillotine::Output output = milp_three_spaces(instance, milp_parameters);
 
     const Solution& solution = output.solution_pool.best();
@@ -296,6 +299,7 @@ TEST(RectangleGuillotineMilpThreeSpaces, PenalizedResourceCountingCopies)
     ASSERT_TRUE(milp_three_spaces_supported(instance));
 
     MilpThreeSpacesParameters milp_parameters;
+    milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     rectangleguillotine::Output output = milp_three_spaces(instance, milp_parameters);
 
     const Solution& solution = output.solution_pool.best();
@@ -310,6 +314,7 @@ TEST(RectangleGuillotineMilpThreeSpaces, PenalizedResourceCountingItemTypes)
     ASSERT_TRUE(milp_three_spaces_supported(instance));
 
     MilpThreeSpacesParameters milp_parameters;
+    milp_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     rectangleguillotine::Output output = milp_three_spaces(instance, milp_parameters);
 
     const Solution& solution = output.solution_pool.best();
