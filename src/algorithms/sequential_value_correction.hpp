@@ -21,8 +21,10 @@
  * 'SequentialValueCorrectionParameters::increase_subproblem_effort'. If all
  * the subproblems solved with the current effort have been solved to
  * optimality, a greater effort would give the same solutions: the algorithm
- * keeps correcting the profits with the current effort instead, and only
- * stops once the fill rates are uniform or the bin packing goal is reached.
+ * keeps correcting the profits with the current effort instead. In the
+ * anytime modes (when the caller provides a way to increase the effort), it
+ * never stops; otherwise, it stops once the fill rates are uniform or the bin
+ * packing goal is reached.
  *
  * For Variable-sized bin packing, this algorithm should require less
  * computational effort to find a good solution than the other algorithms for
@@ -73,9 +75,6 @@ struct SequentialValueCorrectionOutput: Output
 
     /** Number of iterations. */
     Counter number_of_iterations = 0;
-
-    /** List of all patterns generated during the algorithm. */
-    std::vector<Solution> all_patterns;
 };
 
 template <typename Instance, typename Solution, typename Output = packingsolver::Output<Instance, Solution>>
@@ -133,9 +132,9 @@ struct SequentialValueCorrectionParameters: packingsolver::Parameters<Instance, 
      * The algorithm stops if it is not set or if it returns false. It is not
      * called if all the subproblems solved since the last increase have been
      * solved to optimality: a greater effort would give the same solutions.
-     * The algorithm then keeps correcting the profits, unless the fill rates
-     * are uniform (see 'minimum_fill_rate_spread') or the bin packing goal is
-     * reached (see 'bin_packing_goal'), in which case it stops.
+     * The algorithm then keeps correcting the profits; if it is not set, it
+     * stops if the fill rates are uniform (see 'minimum_fill_rate_spread') or
+     * the bin packing goal is reached (see 'bin_packing_goal').
      *
      * After an increase, the next iteration starts again from the initial
      * profits: the corrected profits favor the item types which ended up in
@@ -698,7 +697,6 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
 
                     Solution kp_solution_orig(instance);
                     kp_solution_orig.append_bin(kp_solution, 0, 1, {bin_type_id}, kp2orig);
-                    output.all_patterns.push_back(kp_solution_orig);
                     if (instance.objective() == Objective::VariableSizedBinPackingCuttingCost) {
                         // Ratio of the profit of the pattern to the cost of its
                         // bin, times the part of the cost of the pattern used
@@ -1039,10 +1037,16 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         if (increase_subproblem_effort) {
             // If all the subproblems have been solved to optimality, a
             // greater effort would give the same solutions: keep correcting
-            // the profits with the current effort, unless correcting them
-            // can't improve the solution either.
+            // the profits with the current effort. Without
+            // 'increase_subproblem_effort' (non-anytime modes), stop if
+            // correcting them can't improve the solution either; otherwise
+            // (anytime modes), never stop: the fill rates may be uniform
+            // while the solution can still improve (for example, its number
+            // of patterns with the 'VariableSizedBinPackingCuttingCost'
+            // objective).
             if (effort_all_subproblems_proven_optimal) {
-                if (profits_cannot_improve)
+                if (profits_cannot_improve
+                        && !parameters.increase_subproblem_effort)
                     break;
                 number_of_iterations_without_improvement = 0;
                 continue;
