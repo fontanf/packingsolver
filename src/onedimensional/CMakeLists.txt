@@ -11,6 +11,7 @@ target_sources(PackingSolver_onedimensional PRIVATE
     dynamic_programming.cpp
     knapsack_with_leftovers.cpp
     milp_assignment.cpp
+    multiple_choice_knapsack.cpp
     multiplicity_enumeration.cpp
     post_process.cpp
     reduction.cpp
@@ -25,6 +26,7 @@ target_link_libraries(PackingSolver_onedimensional PUBLIC
     TreeSearchSolver::treesearchsolver
     MathOptSolversCMake::mathopt
     SubsetSumSolver::dynamic_programming_bellman
+    MultipleChoiceKnapsackSolver::dynamic_programming_bellman
     Threads::Threads)
 # Resource limits: the portable RSS reader in
 # include/packingsolver/algorithms/thread_pool.hpp uses GetProcessMemoryInfo on

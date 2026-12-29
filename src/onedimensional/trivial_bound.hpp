@@ -49,6 +49,12 @@ struct TrivialBoundParameters: packingsolver::Parameters<Instance, Solution, Out
     Counter dynamic_programming_knapsack_maximum_number_of_states = (1 << 20);
 
     /**
+     * Maximum size of the dynamic programming of the multiple-choice knapsack
+     * algorithm (see 'OptimizeParameters::multiple_choice_knapsack_maximum_size').
+     */
+    Counter multiple_choice_knapsack_maximum_size = (1 << 27);
+
+    /**
      * Optimization mode of the knapsack solved to compute the bound of the
      * variable-sized bin packing objective; 'NotAnytimeSequential' keeps it
      * on the calling thread.

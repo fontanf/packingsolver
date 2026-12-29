@@ -32,6 +32,20 @@ See :doc:`the detailed description <onedimensional/dynamic_programming>`.
 
    onedimensional/dynamic_programming
 
+Multiple-choice knapsack
+------------------------
+
+This algorithm solves the :code:`knapsack` objective with a single bin whose resources each involve a single item type, and without other constraints than the length of the bin.
+
+The profit of the copies of an item type then only depends on their number: a penalized resource charges its penalty when the consumption of the copies crosses its capacity, and a hard resource bounds the number of copies. The problem is solved to optimality as a multiple-choice knapsack problem, whose groups are the item types and whose items are their numbers of copies, by dynamic programming.
+
+See :doc:`the detailed description <onedimensional/multiple_choice_knapsack>`.
+
+.. toctree::
+   :hidden:
+
+   onedimensional/multiple_choice_knapsack
+
 Tree search
 -----------
 

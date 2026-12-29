@@ -116,6 +116,7 @@ int main(int argc, char *argv[])
             ("column-generation-pattern-branching-tie-break-setup-paid,", po::value<bool>(), "with pattern costs, break branching ties by the setup paid")
             ("dynamic-programming-subset-sum-maximum-size,", po::value<Counter>(), "set the maximum size of the dynamic programming of subset sum problems")
             ("dynamic-programming-knapsack-maximum-number-of-states,", po::value<Counter>(), "set the maximum number of states of the dynamic programming of knapsack problems")
+            ("multiple-choice-knapsack-maximum-size,", po::value<Counter>(), "set the maximum size of the dynamic programming of the multiple-choice knapsack algorithm")
             ("not-anytime-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-sequential-value-correction-number-of-iterations,", po::value<Counter>(), "")
@@ -247,6 +248,8 @@ int main(int argc, char *argv[])
             parameters.dynamic_programming_subset_sum_maximum_size = vm["dynamic-programming-subset-sum-maximum-size"].as<Counter>();
         if (vm.count("dynamic-programming-knapsack-maximum-number-of-states"))
             parameters.dynamic_programming_knapsack_maximum_number_of_states = vm["dynamic-programming-knapsack-maximum-number-of-states"].as<Counter>();
+        if (vm.count("multiple-choice-knapsack-maximum-size"))
+            parameters.multiple_choice_knapsack_maximum_size = vm["multiple-choice-knapsack-maximum-size"].as<Counter>();
         if (vm.count("not-anytime-tree-search-queue-size"))
             parameters.not_anytime_tree_search_queue_size = vm["not-anytime-tree-search-queue-size"].as<Counter>();
         if (vm.count("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size"))
