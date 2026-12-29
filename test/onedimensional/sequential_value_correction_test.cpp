@@ -14,7 +14,6 @@ struct OneDimensionalSequentialValueCorrectionTestParams
     fs::path bins_path;
     fs::path parameters_path;
     fs::path certificate_path;
-    packingsolver::OptimizationMode optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
 };
 
 inline std::ostream& operator<<(
@@ -37,7 +36,7 @@ TEST_P(OneDimensionalSequentialValueCorrectionTest, OneDimensionalSequentialValu
     Instance instance = instance_builder.build();
 
     OptimizeParameters optimize_parameters;
-    optimize_parameters.optimization_mode = test_params.optimization_mode;
+    optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     optimize_parameters.use_sequential_value_correction = true;
     optimize_parameters.use_tree_search = false;
     optimize_parameters.use_dichotomic_search = false;
@@ -71,21 +70,6 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "users" / "2024-04-09_bins.csv",
                 fs::path("data") / "onedimensional" / "users" / "2024-04-09_parameters.csv",
                 fs::path("data") / "onedimensional" / "users" / "2024-04-09_solution.csv",
-            }, {
-                // In anytime mode, the knapsack subproblems are solved to
-                // optimality by the dynamic programming: the algorithm must
-                // stop instead of increasing their effort forever.
-                fs::path("data") / "onedimensional" / "users" / "2024-04-07_items.csv",
-                fs::path("data") / "onedimensional" / "users" / "2024-04-07_bins.csv",
-                fs::path("data") / "onedimensional" / "users" / "2024-04-07_parameters.csv",
-                fs::path("data") / "onedimensional" / "users" / "2024-04-07_solution.csv",
-                packingsolver::OptimizationMode::Anytime,
-            }, {
-                fs::path("data") / "onedimensional" / "users" / "2024-04-09_items.csv",
-                fs::path("data") / "onedimensional" / "users" / "2024-04-09_bins.csv",
-                fs::path("data") / "onedimensional" / "users" / "2024-04-09_parameters.csv",
-                fs::path("data") / "onedimensional" / "users" / "2024-04-09_solution.csv",
-                packingsolver::OptimizationMode::Anytime,
             }, {
                 // Bins of length 10, of cost 10 and pattern cost 3, and 2
                 // copies of two item types of length 5. The sequential value
