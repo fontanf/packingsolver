@@ -188,58 +188,24 @@ The table below gives, for each set of 60 instances, the mean times of the exact
 
 Belov and reflect+ solve all the instances to optimality; da Silva and Schouery (2025) don't solve one instance of the set BA. The VPSolver of Brandão and Pedroso (2016) and the formulation reflect alone solve none of the instances of the sets AB and BB within one hour (Delorme and Iori, 2020).
 
-.. list-table::
-   :header-rows: 1
+.. table::
    :align: center
 
-   * - Set
-     - Instances
-     - Belov (s)
-     - reflect+ (s)
-     - da Silva and Schouery (s)
-     - PackingSolver optimal
-     - PackingSolver time (s, mean)
-     - PackingSolver time (s, max)
-   * - GI AA
-     - 60
-     - 2.8
-     - 11.7
-     - 14.5
-     - 60
-     - 2.9
-     - 9.6
-   * - GI AB
-     - 60
-     - 10.9
-     - 29.6
-     - 7.9
-     - 60
-     - 7.0
-     - 24.7
-   * - GI BA
-     - 60
-     - 2.8
-     - 16.4
-     - 102.0 (59 optimal)
-     - 60
-     - 4.2
-     - 85.7
-   * - GI BB
-     - 60
-     - 10.5
-     - 47.5
-     - 25.7
-     - 60
-     - 7.1
-     - 23.8
-   * - Total
-     - 240
-     - 6.8
-     - 26.3
-     - 37.5 (239 optimal)
-     - 240
-     - 5.3
-     - 85.7
+   +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
+   | Set   | Instances | Belov (s) | reflect+ (s) | da Silva and Schouery (s) | PackingSolver                          |
+   |       |           |           |              |                           +---------+---------------+--------------+
+   |       |           |           |              |                           | Optimal | Mean time (s) | Max time (s) |
+   +=======+===========+===========+==============+===========================+=========+===============+==============+
+   | GI AA | 60        | 2.8       | 11.7         | 14.5                      | 60      | 2.9           | 9.6          |
+   +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
+   | GI AB | 60        | 10.9      | 29.6         | 7.9                       | 60      | 7.0           | 24.7         |
+   +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
+   | GI BA | 60        | 2.8       | 16.4         | 102.0 (59 optimal)        | 60      | 4.2           | 85.7         |
+   +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
+   | GI BB | 60        | 10.5      | 47.5         | 25.7                      | 60      | 7.1           | 23.8         |
+   +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
+   | Total | 240       | 6.8       | 26.3         | 37.5 (239 optimal)        | 240     | 5.3           | 85.7         |
+   +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
 
 PackingSolver solves all the instances, with mean times close to those of Belov, and lower than those of reflect+ and of da Silva and Schouery (2025). The machines are different, so the times only give orders of magnitude.
 
