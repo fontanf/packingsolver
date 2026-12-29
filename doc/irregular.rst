@@ -407,7 +407,7 @@ A defect without a ``defect_type``, or with a type not covered by the quality ru
    .. tab-item:: Python
       :sync: python
 
-      ``instance_builder.add_item_type(psi.ItemShape(psi.ShapeWithHoles(shape), quality_rule=0), ...)``. The quality rules themselves can only be read from a JSON file for now.
+      ``quality_rule = instance_builder.add_quality_rule([True])``, then ``instance_builder.add_item_type(psi.ItemShape(psi.ShapeWithHoles(shape), quality_rule=quality_rule), ...)``.
 
    .. tab-item:: C++
       :sync: cpp

@@ -457,6 +457,18 @@ void bind_irregular(nb::module_& m)
                 "Read an instance in the JSON format from a text stream (e.g. 'io.StringIO').")
         .def("set_item_item_minimum_spacing", &InstanceBuilder::set_item_item_minimum_spacing,
                 nb::arg("item_item_minimum_spacing"))
+        .def("add_quality_rule",
+                [](InstanceBuilder& instance_builder, const nb::iterable& quality_rule) {
+                    std::vector<uint8_t> values;
+                    for (nb::handle value: quality_rule)
+                        values.push_back(PyObject_IsTrue(value.ptr())? 1: 0);
+                    return instance_builder.add_quality_rule(values);
+                },
+                nb::arg("quality_rule"),
+                "Add a quality rule and return its id.\n"
+                "\n"
+                "'quality_rule[k]' is true if an item shape with this quality rule\n"
+                "can overlap the defects of type 'k'.")
         .def("set_open_dimension_xy_aspect_ratio", &InstanceBuilder::set_open_dimension_xy_aspect_ratio,
                 nb::arg("open_dimension_xy_aspect_ratio"))
         .def("set_leftover_mode", &InstanceBuilder::set_leftover_mode, nb::arg("leftover_mode"))
