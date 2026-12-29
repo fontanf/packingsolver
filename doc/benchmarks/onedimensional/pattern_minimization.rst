@@ -7,8 +7,8 @@ This page reports the results of the :ref:`one-dimensional <onedimensional>` sol
 
 Summary:
 
-* On the 39 fiber instances of Umetani et al. (2003), with a time limit of 60 seconds, PackingSolver finds **the same solution as Guimarães and Poldi (2026) on 31 instances**, 27 of which it proves optimal, and **one bin fewer on** :code:`fiber23_5180` (141 against 142). On the other 7 instances, it uses as many bins and one or two patterns more. In total, it uses 224 patterns against 214.
-* On 90 CUTGEN1 instances, with a time limit of 60 seconds, PackingSolver finds the same mean number of bins as Guimarães and Poldi (2026) on 17 of the 18 classes. It finds and proves **the optimal solutions of the classes 1, 3 and 7**, finds the same mean number of patterns on the classes 8, 13 and 14, and uses 1.04 to 1.27 times as many patterns on the other classes.
+* On the 39 fiber instances of Umetani et al. (2003), with a time limit of 60 seconds, PackingSolver finds **the same solution as Guimarães and Poldi (2026) on 33 instances**, 29 of which it proves optimal, and **one bin fewer on** :code:`fiber23_5180` (141 against 142). On the other 5 instances, it uses as many bins and one or two patterns more. In total, it uses 220 patterns against 214.
+* On 90 CUTGEN1 instances, with a time limit of 60 seconds, PackingSolver finds the same mean number of bins as Guimarães and Poldi (2026) on all the 18 classes. It finds and proves **the optimal solutions of the classes 1, 2, 3, 5 and 7**, with **fewer patterns than Guimarães and Poldi (2026) on the classes 2 and 5**, finds the same mean number of patterns on the classes 8, 13 and 14, and uses 1.04 to 1.22 times as many patterns on the classes 9, 10 and 15 to 18.
 
 Problem
 -------
@@ -57,7 +57,7 @@ Each instance is solved with the following command (see :code:`scripts/run_bench
 
 * **Optimization mode:** :ref:`anytime <optimization_modes>` (the default).
 * **Time limit:** 60 seconds per instance.
-* **Version:** commit :code:`8c03db5a8` of PackingSolver (December 2026), with commit :code:`ddbe269` of ColumnGenerationSolver.
+* **Version:** commit :code:`a2b66cb36` of PackingSolver (December 2026), with commit :code:`ddbe269` of ColumnGenerationSolver.
 * **Machine:** Intel Core Ultra 5 135U, one instance at a time.
 
 Over-production is only supported by the :ref:`column generation with pattern costs <internals_generic_algorithms_column_generation_patterns>` and the :ref:`multiplicity enumeration <internals_onedimensional_multiplicity_enumeration>`, so they are the only algorithms run on these instances:
@@ -68,7 +68,7 @@ Over-production is only supported by the :ref:`column generation with pattern co
 Results
 -------
 
-The results are given for the runs :code:`2026-12-28_14-11-44` (fiber) and :code:`2026-12-28_14-26-29` (CUTGEN1).
+The results are given for the runs :code:`prefix_check_1` (fiber and CUTGEN1).
 
 The solutions of PackingSolver are compared with those of the exact approaches of Guimarães and Poldi (2026), which solve 33 of the 39 fiber instances to optimality, and with the best known results of the literature before them, gathered in their Table 7.
 
@@ -226,8 +226,8 @@ For each instance, the best solution is in bold. The solutions proven optimal by
      - 8
      - **62**
      - **7 (optimal)**
-     - 62
-     - 9
+     - **62**
+     - **7**
    * - :code:`fiber06_9080`
      - **19**
      - **3**
@@ -324,8 +324,8 @@ For each instance, the best solution is in bold. The solutions proven optimal by
      - 10
      - **73**
      - **6 (optimal)**
-     - 73
-     - 8
+     - **73**
+     - **6**
    * - :code:`fiber20_9080`
      - **19**
      - **4**
@@ -367,9 +367,9 @@ For each instance, the best solution is in bold. The solutions proven optimal by
      - 2358
      - 214
      - 2357
-     - 224
+     - 220
 
-PackingSolver finds the same solution as Guimarães and Poldi (2026) on 31 instances. It proves the optimality of 27 of them, whose optimal solutions have at most 7 patterns, 17 in less than 2 seconds and all in at most 46 seconds. On :code:`fiber13a_5180`, this solution has 2 patterns fewer than the previous best known solution. On :code:`fiber23_5180`, it finds a solution with 141 bins, one fewer than Guimarães and Poldi (2026) and the previous best known solution; Cui et al. (2015) also report 141 bins on this instance. On :code:`fiber28b_5180`, it finds 117 bins as Guimarães and Poldi (2026), one fewer than the previous best known solution. On the other 7 instances, it finds the same number of bins as Guimarães and Poldi (2026), and one or two patterns more; on :code:`fiber26_5180` and :code:`fiber19_9080`, it still finds 2 patterns fewer than the previous best known solutions.
+PackingSolver finds the same solution as Guimarães and Poldi (2026) on 33 instances. It proves the optimality of 29 of them, whose optimal solutions have at most 7 patterns, 23 in less than 2 seconds and all in at most 26 seconds. On :code:`fiber13a_5180`, this solution has 2 patterns fewer than the previous best known solution. On :code:`fiber23_5180`, it finds a solution with 141 bins, one fewer than Guimarães and Poldi (2026) and the previous best known solution; Cui et al. (2015) also report 141 bins on this instance. On :code:`fiber28b_5180`, it finds 117 bins as Guimarães and Poldi (2026), one fewer than the previous best known solution. On the other 5 instances, it finds the same number of bins as Guimarães and Poldi (2026), and one or two patterns more; on :code:`fiber26_5180`, it still finds 2 patterns fewer than the previous best known solution.
 
 CUTGEN1
 ~~~~~~~
@@ -396,80 +396,80 @@ The table below gives the mean numbers of bins and patterns per class of 5 insta
      - 109.40
      - 4.40
      - 109.40
-     - 5.60
-     - 48.18
+     - 4.20
+     - 19.38
    * - 3
      - 23.20
      - 4.20 (optimal)
      - 23.20
      - 4.20
-     - 2.81
+     - 0.71
    * - 4
      - 225.80
      - -
      - 225.80
      - 10.20
-     - 60.10
+     - 60.09
    * - 5
      - 42.40
      - 7.20
-     - 42.60
-     - 8.80
-     - 55.11
+     - 42.40
+     - 6.60
+     - 23.80
    * - 6
      - 420.80
      - -
      - 420.80
      - 19.20
-     - 60.16
+     - 60.34
    * - 7
      - 51.20
      - 6.20 (optimal)
      - 51.20
      - 6.20
-     - 13.14
+     - 3.42
    * - 8
      - 510.00
      - 6.60 (optimal)
      - 510.00
      - 6.60
-     - 48.19
+     - 49.00
    * - 9
      - 100.40
      - 12.20 (optimal)
      - 100.40
      - 12.80
-     - 60.03
+     - 60.02
    * - 10
      - 1000.80
      - 13.80 (optimal)
      - 1000.80
      - 14.80
-     - 60.01
+     - 60.05
    * - 11
      - 175.40
      - -
      - 175.40
      - 25.00
-     - 60.02
+     - 60.03
    * - 12
      - 1756.00
      - -
      - 1756.00
      - 30.60
-     - 60.02
+     - 60.15
    * - 13
      - 62.80
      - 7.80 (optimal)
      - 62.80
      - 7.80
-     - 49.73
+     - 48.61
    * - 14
      - 625.40
      - 8.40 (optimal)
      - 625.40
      - 8.40
-     - 60.02
+     - 60.03
    * - 15
      - 125.20
      - 13.60 (optimal)
@@ -493,9 +493,9 @@ The table below gives the mean numbers of bins and patterns per class of 5 insta
      - 27.60
      - 2213.60
      - 33.80
-     - 60.01
+     - 60.02
 
-PackingSolver finds the same mean number of bins as Guimarães and Poldi (2026) on all the classes but the class 5 (42.6 against 42.4). On the classes 1, 3 and 7, it finds the optimal solutions of all the instances, and proves their optimality in at most 10 seconds on the classes 1 and 3, and 45 seconds on the class 7. It also proves the optimality of 3 instances of the class 5, and one of the classes 2, 8 and 13. On the classes 8, 13 and 14, it finds the same mean number of patterns as Guimarães and Poldi (2026); on the other classes, it uses 1.04 to 1.27 times as many patterns.
+PackingSolver finds the same mean number of bins as Guimarães and Poldi (2026) on all the classes. On the classes 1, 2, 3, 5 and 7, it finds the optimal solutions of all the instances, and proves their optimality in at most 1.3 seconds on the classes 1 and 3, 9 seconds on the class 7, and 45 seconds on the classes 2 and 5. On the classes 2 and 5, these optimal solutions have fewer patterns than the solutions of Guimarães and Poldi (2026): 4.2 against 4.4, and 6.6 against 7.2. It also proves the optimality of one instance of the classes 8 and 13. On the classes 8, 13 and 14, it finds the same mean number of patterns as Guimarães and Poldi (2026); on the classes 9, 10 and 15 to 18, it uses 1.04 to 1.22 times as many patterns.
 
 Reproducing the results
 -----------------------
