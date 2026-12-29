@@ -81,6 +81,7 @@ TEST_P(IrregularTrivialSingleItemTest, IrregularTrivialSingleItem)
     Instance instance = instance_builder.build();
 
     OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     optimize_parameters.verbosity_level = 0;
     Output output = optimize(instance, optimize_parameters);
 

@@ -149,6 +149,7 @@ TEST_P(RectangleReductionTest, RectangleReduction)
     EXPECT_EQ(reduction.proven_infeasible(), test_params.expected_proven_infeasible);
     if (test_params.expected_proven_infeasible) {
         OptimizeParameters optimize_parameters;
+        optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
         optimize_parameters.reduction_parameters = test_params.reduction_parameters;
         rectangle::Output output = optimize(instance, optimize_parameters);
         EXPECT_TRUE(output.is_proven_infeasible);
@@ -172,6 +173,7 @@ TEST_P(RectangleReductionTest, RectangleReduction)
         return;
 
     OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     optimize_parameters.reduction_parameters = test_params.reduction_parameters;
     rectangle::Output output = optimize(instance, optimize_parameters);
 

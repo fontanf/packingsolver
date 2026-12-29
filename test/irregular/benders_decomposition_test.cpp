@@ -143,6 +143,7 @@ TEST(IrregularColumnGeneration, BinPackingDualPricing)
     Instance instance = instance_builder.build();
 
     OptimizeParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     parameters.verbosity_level = 0;
     parameters.use_column_generation = true;
     irregular::Output output = optimize(instance, parameters);

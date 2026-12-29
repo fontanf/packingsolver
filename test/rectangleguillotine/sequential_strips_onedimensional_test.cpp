@@ -34,6 +34,7 @@ TEST_P(RectangleGuillotineSequentialStripsOnedimensionalTest, RectangleGuillotin
     Instance instance = instance_builder.build();
 
     SequentialStripsOnedimensionalParameters sso_parameters;
+    sso_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     SequentialStripsOnedimensionalOutput output = sequential_strips_onedimensional(instance, sso_parameters);
 
     SolutionBuilder solution_builder(instance);

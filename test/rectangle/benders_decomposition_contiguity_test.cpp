@@ -20,6 +20,7 @@ TEST(RectangleBendersDecompositionContiguity, UnsupportedObjectiveThrows)
     Instance instance = instance_builder.build();
 
     BendersDecompositionContiguityParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     parameters.verbosity_level = 0;
     EXPECT_THROW(benders_decomposition_contiguity(instance, parameters), std::invalid_argument);
 }
@@ -37,6 +38,7 @@ TEST(RectangleBendersDecompositionContiguity, SeveralBinTypesThrows)
     Instance instance = instance_builder.build();
 
     BendersDecompositionContiguityParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     parameters.verbosity_level = 0;
     EXPECT_THROW(benders_decomposition_contiguity(instance, parameters), std::invalid_argument);
 }
@@ -51,6 +53,7 @@ TEST(RectangleBendersDecompositionContiguity, BinTypeCopiesNotOneThrows)
     Instance instance = instance_builder.build();
 
     BendersDecompositionContiguityParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     parameters.verbosity_level = 0;
     EXPECT_THROW(benders_decomposition_contiguity(instance, parameters), std::invalid_argument);
 }
@@ -75,6 +78,7 @@ TEST(RectangleBendersDecompositionContiguity, UnsupportedPenalizeResourceCapacit
     Instance instance = instance_builder.build();
 
     BendersDecompositionContiguityParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     parameters.verbosity_level = 0;
     parameters.use_tree_search = false;
     EXPECT_THROW(benders_decomposition_contiguity(instance, parameters), std::invalid_argument);
@@ -97,6 +101,7 @@ TEST(RectangleBendersDecompositionContiguity, UnsupportedPenalizeResourceSchedul
     Instance instance = instance_builder.build();
 
     BendersDecompositionContiguityParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     parameters.verbosity_level = 0;
     parameters.use_tree_search = false;
     EXPECT_THROW(benders_decomposition_contiguity(instance, parameters), std::invalid_argument);
@@ -177,6 +182,7 @@ TEST_P(RectangleBendersDecompositionContiguityTest, RectangleBendersDecompositio
     Instance instance = read_instance(test_params);
 
     BendersDecompositionContiguityParameters parameters;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     parameters.verbosity_level = 0;
     BendersDecompositionContiguityOutput output = benders_decomposition_contiguity(instance, parameters);
 

@@ -23,6 +23,7 @@ def bin_packing_solution(problem_type):
     tests = importlib.import_module("test_" + problem_type)
     parameters = ps.OptimizeParameters()
     parameters.verbosity_level = 0
+    parameters.optimization_mode = ps.OptimizationMode.NotAnytimeSequential
     output = ps.optimize(tests.bin_packing_instance(5), parameters)
     assert output.solution.feasible()
     return ps, output.solution

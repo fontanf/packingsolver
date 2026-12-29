@@ -169,6 +169,7 @@ TEST_P(BoxReductionTest, BoxReduction)
         return;
 
     OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
     optimize_parameters.reduction_parameters = test_params.reduction_parameters;
     box::Output output = optimize(instance, optimize_parameters);
 

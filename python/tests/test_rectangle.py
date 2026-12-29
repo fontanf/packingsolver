@@ -19,6 +19,9 @@ DATA_DIR = os.path.join(
 def quiet_parameters(**kwargs):
     parameters = psr.OptimizeParameters()
     parameters.verbosity_level = 0
+    # In anytime mode, the algorithms keep improving until the time limit
+    # unless the bound proves the solution optimal.
+    parameters.optimization_mode = psr.OptimizationMode.NotAnytimeSequential
     for name, value in kwargs.items():
         setattr(parameters, name, value)
     return parameters
@@ -475,7 +478,8 @@ def test_linear_programming_algorithms(algorithm):
 
 def test_keyboard_interrupt():
     instance = large_knapsack_instance(500)
-    parameters = quiet_parameters()
+    parameters = quiet_parameters(
+            optimization_mode=psr.OptimizationMode.Anytime)
     timer = threading.Timer(0.5, _thread.interrupt_main)
     timer.start()
     try:
