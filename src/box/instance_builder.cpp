@@ -279,13 +279,6 @@ void InstanceBuilder::set_bin_type_copies(
                     "bin 'copies' must be > 0 (or == -1); "
                     "copies: " + std::to_string(copies) + ".");
         }
-        if (instance_.bin_types_[bin_type_id].copies_min > copies) {
-            throw std::invalid_argument(
-                    FUNC_SIGNATURE + ": "
-                    "bin 'copies_min' must be <= 'copies'; "
-                    "copies: " + std::to_string(copies) + "; "
-                    "copies_min: " + std::to_string(instance_.bin_types_[bin_type_id].copies_min) + ".");
-        }
     }
 
     instance_.bin_types_[bin_type_id].copies = copies;
@@ -306,14 +299,6 @@ void InstanceBuilder::set_bin_type_copies_min(
         throw std::invalid_argument(
                 FUNC_SIGNATURE + ": "
                 "bin 'copies_min' must be >= 0; "
-                "copies_min: " + std::to_string(copies_min) + ".");
-    }
-    if (instance_.bin_types_[bin_type_id].copies != -1
-            && copies_min > instance_.bin_types_[bin_type_id].copies) {
-        throw std::invalid_argument(
-                FUNC_SIGNATURE + ": "
-                "bin 'copies_min' must be <= 'copies'; "
-                "copies: " + std::to_string(instance_.bin_types_[bin_type_id].copies) + "; "
                 "copies_min: " + std::to_string(copies_min) + ".");
     }
 
@@ -1204,6 +1189,16 @@ Instance InstanceBuilder::build()
             bin_type_id < instance_.number_of_bin_types();
             ++bin_type_id) {
         const BinType& bin_type = instance_.bin_type(bin_type_id);
+        // Checked here rather than in 'set_bin_type_copies' and
+        // 'set_bin_type_copies_min', so that the result doesn't depend on the
+        // order in which they are called.
+        if (bin_type.copies != -1 && bin_type.copies_min > bin_type.copies) {
+            throw std::invalid_argument(
+                    FUNC_SIGNATURE + ": "
+                    "bin type " + std::to_string(bin_type_id) + " has "
+                    "'copies_min' (" + std::to_string(bin_type.copies_min) + ") "
+                    "> 'copies' (" + std::to_string(bin_type.copies) + ").");
+        }
         // Update bin_type.copies.
         if (bin_type.copies == -1)
             instance_.bin_types_[bin_type_id].copies = instance_.number_of_items();

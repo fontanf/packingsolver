@@ -106,4 +106,14 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_multiplicity_3" / "bins.csv",
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_multiplicity_3" / "parameters.csv",
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_multiplicity_3" / "solution.csv",
+            }, {
+                // Bins of length 10, with 2 copies which must both be used
+                // (copies_min = 2), and 2 copies of an item type of length 9.
+                // The knapsack subproblems have a single copy of the bin
+                // type: building them must not fail because of the
+                // copies_min of the original bin type (issue #1052).
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_bin_copies_min" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_bin_copies_min" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_bin_copies_min" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_bin_copies_min" / "solution.csv",
             }}));
