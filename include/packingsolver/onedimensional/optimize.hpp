@@ -110,9 +110,10 @@ struct Output: packingsolver::Output<Instance, Solution>
             return false;
         case Objective::VariableSizedBinPackingCuttingCost:
             return solution_pool.best().feasible()
-                && !strictly_lesser_cost(
+                && cutting_cost_bound_reached(
                         cutting_cost_bound,
-                        solution_pool.best().cutting_cost());
+                        solution_pool.best().cost(),
+                        solution_pool.best().pattern_cost());
         case Objective::Feasibility:
             return solution_pool.best().feasible();
         default:
