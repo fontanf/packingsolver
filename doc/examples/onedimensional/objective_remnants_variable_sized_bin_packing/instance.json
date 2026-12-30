@@ -1,0 +1,11 @@
+{
+    "objective": "variable-sized-bin-packing",
+    "bin_types": [
+        {"length": 60, "cost": 6, "copies": 3},
+        {"length": 100, "cost": 100, "copies": 10}
+    ],
+    "item_types": [
+        {"length": 50, "copies": 3},
+        {"length": 30, "copies": 2}
+    ]
+}
