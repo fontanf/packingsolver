@@ -10,11 +10,11 @@ Instance
 --------
 Objective:             VariableSizedBinPackingWithLeftovers
 Number of item types:  2
-Number of items:       5
+Number of items:       4
 Number of bin types:   2
 Number of bins:        13
-Total item length:     210
-Total item profit:     210
+Total item length:     180
+Total item profit:     180
 Largest item profit:   50
 Largest item copies:   3
 Largest bin cost:      100
@@ -22,26 +22,27 @@ Item-item min spacing: 0
 
         Time          Cost  # bins  Full waste (%)                         Comment
         ----          ----  ------  --------------                         -------
-       0.000           118       4           25.00                    SVC q 1 it 0
+       0.001           247       4           41.94                    SVC q 1 it 0
+       0.004           198       3           25.00                          CG n 5
 
 Final statistics
 ----------------
-Time (s):              5.00007
+Time (s):              5.00008
 Is proven infeasible:  0
-Primal bound:          118
-Dual bound:            112
-Gap:                   5.08475%
+Primal bound:          198
+Dual bound:            147
+Gap:                   25.7576%
 
 Solution
 --------
-Number of items:  5 / 5 (100%)
-Item length:      210 / 210 (100%)
-Item profit:      210 / 210 (100%)
-Number of bins:   4 / 13 (30.7692%)
-Bin length:       280 / 1180 (23.7288%)
-Bin cost:         118
-Net cost:         92.8
-Waste:            20
-Waste (%):        8.69565
-Full waste:       70
+Number of items:  4 / 4 (100%)
+Item length:      180 / 180 (100%)
+Item profit:      180 / 180 (100%)
+Number of bins:   3 / 13 (23.0769%)
+Bin length:       240 / 1210 (19.8347%)
+Bin cost:         198
+Net cost:         178
+Waste:            60
+Waste (%):        25
+Full waste:       60
 Full waste (%):   25

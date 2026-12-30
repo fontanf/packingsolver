@@ -110,30 +110,6 @@ void InstanceBuilder::set_bin_type_pattern_cost(
     instance_.bin_types_[bin_type_id].pattern_cost = pattern_cost;
 }
 
-void InstanceBuilder::set_bin_type_leftover_refund_length_offset(
-        BinTypeId bin_type_id,
-        Length leftover_refund_length_offset)
-{
-    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
-        throw std::invalid_argument(
-                FUNC_SIGNATURE + ": "
-                "invalid 'bin_type_id'; "
-                "bin_type_id: " + std::to_string(bin_type_id) + "; "
-                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
-    }
-    BinType& bin_type = instance_.bin_types_[bin_type_id];
-    if (leftover_refund_length_offset < 0
-            || leftover_refund_length_offset >= bin_type.length) {
-        throw std::invalid_argument(
-                FUNC_SIGNATURE + ": "
-                "requires '0 <= leftover_refund_length_offset < bin_type.length'; "
-                "leftover_refund_length_offset: " + std::to_string(leftover_refund_length_offset) + "; "
-                "bin_type.length: " + std::to_string(bin_type.length) + ".");
-    }
-
-    bin_type.leftover_refund_length_offset = leftover_refund_length_offset;
-}
-
 void InstanceBuilder::set_bin_type_maximum_weight(
         BinTypeId bin_type_id,
         Weight maximum_weight)
@@ -272,9 +248,6 @@ BinTypeId InstanceBuilder::add_bin_type_from_original_instance(
     set_bin_type_cost(bin_type_id, bin_type.cost);
     instance_.bin_types_[bin_type_id].has_explicit_cost = bin_type.has_explicit_cost;
     set_bin_type_pattern_cost(bin_type_id, bin_type.pattern_cost);
-    set_bin_type_leftover_refund_length_offset(
-            bin_type_id,
-            bin_type.leftover_refund_length_offset);
     set_bin_type_copies(bin_type_id, bin_type.copies);
     set_bin_type_copies_min(bin_type_id, bin_type.copies_min);
     set_bin_type_maximum_weight(
@@ -317,13 +290,11 @@ void InstanceBuilder::crop_bin_type(
     }
 
     BinType& bin_type = instance_.bin_types_[bin_type_id];
-    if (length <= bin_type.leftover_refund_length_offset
-            || length > bin_type.length) {
+    if (length <= 0 || length > bin_type.length) {
         throw std::invalid_argument(
                 FUNC_SIGNATURE + ": "
-                "requires 'bin_type.leftover_refund_length_offset < length <= bin_type.length'; "
+                "requires '0 < length <= bin_type.length'; "
                 "length: " + std::to_string(length) + "; "
-                "bin_type.leftover_refund_length_offset: " + std::to_string(bin_type.leftover_refund_length_offset) + "; "
                 "bin_type.length: " + std::to_string(bin_type.length) + ".");
     }
 
@@ -1306,8 +1277,13 @@ Instance InstanceBuilder::build()
             instance_.item_types_[fixed_item.item_type_id].copies_fixed += bin_type.copies;
     }
 
-    // Compute the factor which converts a leftover value into a length.
-    instance_.leftover_value_factor_ = 0;
+    // Compute the price of a unit of leftover value: the cost of the bin
+    // type of largest value when it is empty divided by this value (the
+    // cheapest one if several bin types have this value), so that an empty
+    // bin of this type is refunded its cost. The sub-instances keep the
+    // price of their original instance.
+    instance_.leftover_price_ = 0;
+    double largest_value = 0;
     for (BinTypeId bin_type_id = 0;
             bin_type_id < instance_.number_of_bin_types();
             ++bin_type_id) {
@@ -1315,13 +1291,17 @@ Instance InstanceBuilder::build()
         double value = instance_.leftover_value(bin_type_id, 0);
         if (value <= 0)
             continue;
-        if (instance_.leftover_value_factor_ == 0
-                || bin_type.length / value < instance_.leftover_value_factor_) {
-            instance_.leftover_value_factor_ = bin_type.length / value;
+        double price = bin_type.cost / value;
+        if (value > largest_value
+                || (value == largest_value && price < instance_.leftover_price_)) {
+            largest_value = value;
+            instance_.leftover_price_ = price;
         }
     }
-    if (leftover_value_factor_ > 0)
-        instance_.leftover_value_factor_ = leftover_value_factor_;
+    if (original_instance_ != nullptr)
+        instance_.leftover_price_ = original_instance_->leftover_price();
+    if (leftover_price_ >= 0)
+        instance_.leftover_price_ = leftover_price_;
 
     return std::move(instance_);
 }

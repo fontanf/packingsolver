@@ -30,7 +30,7 @@ KnapsackWithLeftoversOutput packingsolver::onedimensional::knapsack_with_leftove
     const BinType& bin_type = instance.bin_type(0);
     auto leftover_refund = [&instance](Length end)
     {
-        return instance.leftover_refund(0, instance.leftover_value(0, end));
+        return instance.leftover_refund(instance.leftover_value(0, end));
     };
     // A solution packing at least one item uses at least the length of the
     // smallest item, so its refund is at most 'largest_refund'.

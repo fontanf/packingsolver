@@ -85,12 +85,15 @@ Variable-sized bin packing with leftovers
 
 The :code:`variable-sized-bin-packing-with-leftovers` objective also accounts for what goes back into stock after packing the items: the leftovers of the bins which are used (see :ref:`leftovers`). It is available for all the problem types.
 
-The objective is to minimize the **net cost** of the bins: the cost of the bins which are used, minus a **refund** for each of their leftovers. A leftover is refunded at the price of its bin per unit of space (the cost of the bin divided by its area, or its volume), for the space equivalent to its value: the value of the leftover times a factor which makes the largest bin type worth its own space. With the default ``squared-area`` value type, a leftover of area :math:`a` in a bin of cost :math:`c` and area :math:`A` is refunded :math:`c / A \times a^2 / A_{\max}`, where :math:`A_{\max}` is the area of the largest bin type.
+The objective is to minimize the **net cost** of the bins: the cost of the bins which are used, minus a **refund** for each of their leftovers. In other words, it is the price of the bins taken from the stock minus the value of what goes back into it after cutting.
+
+A leftover is refunded its value times a single **leftover price**, whatever the bin it comes from: the cost of the largest bin type divided by its value when it is empty (if several bin types have the largest value, the cheapest one). So an empty bin of the largest bin type is refunded its cost. With the default ``squared-area`` value type, a leftover of area :math:`a` is refunded :math:`c_{\max} \times (a / A_{\max})^2`, where :math:`A_{\max}` is the area of the largest bin type and :math:`c_{\max}` its cost.
 
 Therefore:
 
+* two solutions which take the same bins from the stock and leave the same leftovers in it have the same net cost;
 * the cost of the bins and the value of their leftovers are traded off in a single quantity, whether costs are set for the bin types or not (if no cost is set, the cost of a bin is its space, and the net cost is the space of the bins which is not refunded);
-* a leftover is refunded less than its space, and the smaller it is, the less it is refunded per unit of space: a large leftover as large as the largest bin type is refunded in full, and a single large leftover is worth more than several smaller ones of the same total space.
+* a leftover is refunded less than its share of the largest bin type, and the smaller it is, the less it is refunded per unit of space: a single large leftover is worth more than several smaller ones of the same total space.
 
 The solutions are found by the algorithms of the :code:`variable-sized-bin-packing` objective; only the comparison of the solutions differs. Since there is no bound on the net cost, the solver never proves a solution optimal for this objective. The net cost of a solution is given in the field ``NetCost`` of the output, and by ``Solution.net_cost()`` in Python and in C++.
 
@@ -105,12 +108,12 @@ The bin types are the same as in the previous examples, with fewer items, and no
 
 **Example: remnants**
 
-The leftovers of previous cuts, the remnants, are often kept in stock, and should be used before new bins. To use them first, give them a lower cost than the new bins, for example a fraction of their space, since they have already been paid for; the variable-sized bin packing with leftovers objective then also keeps a large leftover in the new bins which have to be used, as a new remnant.
+The leftovers of previous cuts, the remnants, are often kept in stock. A remnant has already been paid for, but using it removes it from the stock: its cost should be its value as a leftover, that is, the refund it would get if it were the leftover of a bin. With the default ``squared-area`` value type, a remnant of area :math:`a` should cost :math:`c_{\max} \times (a / A_{\max})^2`. With a lower cost, for example a fraction of its space, cutting a new bin and keeping its leftover would look more profitable than keeping the remnant in stock.
 
-In the following :ref:`one-dimensional<onedimensional>` example, the stock contains 3 remnants of length 60, of cost 6 (10% of their length), and new bins of length 100, of cost 100. The items are 3 items of length 50 and 2 items of length 30: they don't all fit in the remnants.
+In the following :ref:`one-dimensional<onedimensional>` example, the stock contains 3 remnants of length 70, of cost 100 × (70 / 100)² = 49, and new bins of length 100, of cost 100. The items are an item of length 30 and 3 items of length 50: they don't all fit in the remnants. Both objectives use 2 remnants and a new bin, for a cost of 49 + 49 + 100 = 198, and keep the third remnant in stock.
 
-* With the variable-sized bin packing objective, 2 remnants and a new bin are used, for a cost of 6 + 6 + 100 = 112. The new bin is filled, and the third remnant stays in stock.
-* With the variable-sized bin packing with leftovers objective, the 3 remnants and a new bin are used, for a cost of 6 + 6 + 6 + 100 = 118, but the new bin only contains an item of length 50: its leftover of length 50 is refunded 100 / 100 × 50² / 100 = 25, and the leftovers of length 10 of the two remnants with an item of length 50 are refunded 6 / 60 × 10² / 100 = 0.1 each. The net cost is 118 - 25 - 0.2 = 92.8, against 111.9 for the first solution.
+* With the variable-sized bin packing objective, each remnant contains an item of length 50, and the new bin the last item of length 50 and the item of length 30. Three leftovers of length 20 go back into stock, refunded 100 × (20 / 100)² = 4 each: the net cost is 198 - 12 = 186.
+* With the variable-sized bin packing with leftovers objective, the new bin contains two items of length 50 and is used entirely. The leftovers of length 20 and 40 of the remnants go back into stock, refunded 4 and 100 × (40 / 100)² = 16: the net cost is 198 - 20 = 178.
 
 .. |objective_remnants_vsbpp| image:: img/onedimensional_objective_remnants_variable_sized_bin_packing.png
    :scale: 50%

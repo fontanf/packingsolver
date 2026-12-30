@@ -139,7 +139,7 @@ void Solution::update_indicators(
     // Update the leftover value, the net cost and the refunds of the
     // leftovers of the bins containing items.
     bin.leftover_value = instance().leftover_value(bin.bin_type_id, bin.end);
-    Profit leftover_refund = instance().leftover_refund(bin.bin_type_id, bin.leftover_value);
+    Profit leftover_refund = instance().leftover_refund(bin.leftover_value);
     net_cost_ += bin.copies * (bin_type.cost - leftover_refund);
     if (!bin.items.empty())
         leftover_refund_ += bin.copies * leftover_refund;

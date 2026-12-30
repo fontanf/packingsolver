@@ -567,30 +567,29 @@ public:
     inline const BinType& bin_type(BinTypeId bin_type_id) const { return bin_types_[bin_type_id]; }
 
     /**
-     * Get the factor which converts a leftover value into a space, for the
-     * 'VariableSizedBinPackingWithLeftovers' objective: the minimum, over the
-     * bin types, of the area of the bounding box of the bin divided by its leftover
-     * value when it is empty.
+     * Get the price of a unit of leftover value, for the
+     * 'VariableSizedBinPackingWithLeftovers' objective: the cost of the bin
+     * type of largest leftover value when it is empty, divided by this value
+     * (the cheapest one if several bin types have this value).
+     *
+     * A sub-instance built with 'InstanceBuilder::set_original_instance'
+     * keeps the price of its original instance.
      */
-    inline double leftover_value_factor() const { return leftover_value_factor_; }
+    inline double leftover_price() const { return leftover_price_; }
 
     /**
-     * Get the refund of a leftover of a bin, for the
-     * 'VariableSizedBinPackingWithLeftovers' objective: the price of the bin
-     * per unit of area of the bounding box, times the space equivalent to the value of
-     * the leftover.
+     * Get the refund of a leftover, for the
+     * 'VariableSizedBinPackingWithLeftovers' objective: its value times the
+     * leftover price.
      *
-     * The refund of an empty bin is at most its cost; it is equal for the
-     * bin types which define 'leftover_value_factor()'.
+     * The refund only depends on the leftover, not on the bin it comes from:
+     * two solutions which buy the same bins and leave the same leftovers in
+     * stock have the same net cost. An empty bin of the largest bin type is
+     * refunded its cost.
      */
-    inline Profit leftover_refund(
-            BinTypeId bin_type_id,
-            double leftover_value) const
+    inline Profit leftover_refund(double leftover_value) const
     {
-        const BinType& bin_type = this->bin_type(bin_type_id);
-        double space = (bin_type.aabb_orig.x_max - bin_type.aabb_orig.x_min)
-            * (bin_type.aabb_orig.y_max - bin_type.aabb_orig.y_min);
-        return bin_type.cost / space * leftover_value_factor_ * leftover_value;
+        return leftover_price_ * leftover_value;
     }
 
     /** Get the scaled item_bin_minimum_spacing of bin type 'bin_type_id'. */
@@ -807,8 +806,8 @@ private:
     /** Bin types. */
     std::vector<BinType> bin_types_;
 
-    /** Factor which converts a leftover value into a space. */
-    double leftover_value_factor_ = 0;
+    /** Leftover price (see 'leftover_price'). */
+    double leftover_price_ = 0;
 
     /** Item types. */
     std::vector<ItemType> item_types_;

@@ -192,17 +192,6 @@ struct BinType
     /** Resources of this bin type; a resource's id is its index in this vector. */
     std::vector<Resource> resources;
 
-    /**
-     * Length removed from 'length' to compute the price of the bin per unit
-     * of length, for the refund of its leftover (see
-     * 'Instance::leftover_refund').
-     *
-     * Non-zero only in the instances without item-item minimum spacing built
-     * by 'optimize' to solve the instances with item-item minimum spacing,
-     * whose bin lengths include the spacing (see
-     * 'InstanceBuilder::set_bin_type_leftover_refund_length_offset').
-     */
-    Length leftover_refund_length_offset = 0;
 
     /*
      * Computed attributes.
@@ -379,31 +368,29 @@ public:
     }
 
     /**
-     * Get the factor which converts a leftover value into a length, for the
-     * 'VariableSizedBinPackingWithLeftovers' objective: the minimum, over the
-     * bin types, of the length of the bin divided by its leftover value when
-     * it is empty, that is, one over the largest bin length, unless it is
-     * set with 'InstanceBuilder::set_leftover_value_factor'.
+     * Get the price of a unit of leftover value, for the
+     * 'VariableSizedBinPackingWithLeftovers' objective: the cost of the bin
+     * type of largest leftover value when it is empty, divided by this value
+     * (the cheapest one if several bin types have this value).
+     *
+     * A sub-instance built with 'InstanceBuilder::set_original_instance'
+     * keeps the price of its original instance.
      */
-    inline double leftover_value_factor() const { return leftover_value_factor_; }
+    inline double leftover_price() const { return leftover_price_; }
 
     /**
-     * Get the refund of a leftover of a bin, for the
-     * 'VariableSizedBinPackingWithLeftovers' objective: the price of the bin
-     * per unit of length, times the length equivalent to the value of the
-     * leftover.
+     * Get the refund of a leftover, for the
+     * 'VariableSizedBinPackingWithLeftovers' objective: its value times the
+     * leftover price.
      *
-     * The refund of an empty bin is at most its cost; it is equal for the
-     * largest bin types.
+     * The refund only depends on the leftover, not on the bin it comes from:
+     * two solutions which buy the same bins and leave the same leftovers in
+     * stock have the same net cost. An empty bin of the largest bin type is
+     * refunded its cost.
      */
-    inline Profit leftover_refund(
-            BinTypeId bin_type_id,
-            double leftover_value) const
+    inline Profit leftover_refund(double leftover_value) const
     {
-        const BinType& bin_type = this->bin_type(bin_type_id);
-        return bin_type.cost
-            / (bin_type.length - bin_type.leftover_refund_length_offset)
-            * leftover_value_factor_ * leftover_value;
+        return leftover_price_ * leftover_value;
     }
 
     /** Get the minimum spacing between two consecutive items of a bin. */
@@ -564,8 +551,8 @@ private:
     /** Largest bin cost. */
     Profit largest_bin_cost_ = 0.0;
 
-    /** Leftover value factor (see 'leftover_value_factor'). */
-    double leftover_value_factor_ = 0;
+    /** Leftover price (see 'leftover_price'). */
+    double leftover_price_ = 0;
 
     /** Number of items. */
     ItemPos number_of_items_ = 0;

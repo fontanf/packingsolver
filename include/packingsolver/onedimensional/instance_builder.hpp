@@ -22,15 +22,14 @@ public:
     void set_knapsack_cutoff(Profit knapsack_cutoff) { instance_.knapsack_cutoff_ = knapsack_cutoff; }
 
     /**
-     * Set the factor which converts a leftover value into a length (see
-     * 'Instance::leftover_value_factor') instead of computing it from the
-     * bin types.
+     * Set the price of a unit of leftover value (see
+     * 'Instance::leftover_price') instead of computing it from the bin types
+     * or copying it from the original instance.
      *
-     * It is used to build sub-instances whose leftovers are valued like the
-     * ones of the original instance, for example the pricing subproblems of
-     * the column generation.
+     * It is used to build sub-instances whose costs are scaled, for example
+     * the pricing subproblems of the column generation.
      */
-    void set_leftover_value_factor(double leftover_value_factor) { leftover_value_factor_ = leftover_value_factor; }
+    void set_leftover_price(double leftover_price) { leftover_price_ = leftover_price; }
 
     /**
      * Set the minimum spacing between two consecutive items of a bin (see
@@ -132,19 +131,6 @@ public:
     void set_bin_type_pattern_cost(
             BinTypeId bin_type_id,
             Profit pattern_cost);
-
-    /**
-     * Set the length removed from the length of a bin type to compute its
-     * price per unit of length (see 'BinType::leftover_refund_length_offset').
-     *
-     * It is used to build the instances without item-item minimum spacing
-     * equivalent to an instance with item-item minimum spacing, whose bin
-     * lengths include the spacing, and whose leftovers must be valued like
-     * the ones of the original instance.
-     */
-    void set_bin_type_leftover_refund_length_offset(
-            BinTypeId bin_type_id,
-            Length leftover_refund_length_offset);
 
     /** Set the maximum weight of a bin type. */
     void set_bin_type_maximum_weight(
@@ -397,8 +383,8 @@ private:
     /** Original instance; see 'set_original_instance'. */
     const Instance* original_instance_ = nullptr;
 
-    /** Leftover value factor; see 'set_leftover_value_factor'. */
-    double leftover_value_factor_ = 0;
+    /** Leftover price; see 'set_leftover_price'. */
+    double leftover_price_ = -1;
 
     /** Mapping from original bin type IDs to sub-instance bin type IDs. */
     std::vector<BinTypeId> orig_to_sub_bin_type_ids_;

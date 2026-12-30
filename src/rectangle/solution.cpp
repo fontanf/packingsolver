@@ -161,7 +161,7 @@ void Solution::update_indicators(
             - bin.leftover_value);
     net_cost_ += bin.copies * (
             bin_type.cost
-            - instance().leftover_refund(bin.bin_type_id, bin.leftover_value));
+            - instance().leftover_refund(bin.leftover_value));
     this->staircase_dominated_area_ += bin.copies * staircase.area();
     if (bin_pos == (BinPos)this->bins_.size() - 1) {
         this->x_max_ = bin_x_max;

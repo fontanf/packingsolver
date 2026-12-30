@@ -237,7 +237,6 @@ NOT_BOUND = {
     "add_bin_type_from_original_instance": "C++ only: builds the sub-instances of the algorithms",
     "add_item_type_from_original_instance": "C++ only: builds the sub-instances of the algorithms",
     "set_bin_type_length": "redundant with the positional 'length' argument of 'add_bin_type'",
-    "set_bin_type_leftover_refund_length_offset": "C++ only: builds the instances without item-item minimum spacing of 'optimize'",
 }
 
 

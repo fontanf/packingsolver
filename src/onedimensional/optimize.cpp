@@ -529,7 +529,7 @@ void optimize_column_generation(
             kpl_instance_builder.set_bin_type_cost(
                     kpl_bin_type_id,
                     kp_instance.bin_type(0).cost / multiplier_cost);
-            kpl_instance_builder.set_leftover_value_factor(instance.leftover_value_factor());
+            kpl_instance_builder.set_leftover_price(instance.leftover_price() / multiplier_cost);
             kpl_instance_builder.set_knapsack_cutoff(kp_instance.knapsack_cutoff());
             kpl_instance_builder.set_knapsack_goal(kp_instance.knapsack_goal());
             for (ItemTypeId item_type_id = 0;
@@ -699,8 +699,8 @@ void optimize_item_types_fit(
  * one, which occupies its length. So adding 's' to the length of the items
  * and of the bins gives an equivalent instance without spacing, in which
  * the items and the bins end 's' after the ones of the original instance.
- * Thus, the leftovers have the same lengths; their refunds are kept with
- * 'BinType::leftover_refund_length_offset'.
+ * Thus, the leftovers have the same lengths, and the same refunds, since the
+ * instance keeps the leftover price of the original instance.
  */
 Instance build_instance_without_spacing(const Instance& instance)
 {
@@ -715,16 +715,12 @@ Instance build_instance_without_spacing(const Instance& instance)
     instance_builder.set_knapsack_goal(instance.knapsack_goal());
     instance_builder.set_knapsack_cutoff(instance.knapsack_cutoff());
     instance_builder.set_variable_sized_bin_packing_goal(instance.variable_sized_bin_packing_goal());
-    instance_builder.set_leftover_value_factor(instance.leftover_value_factor());
     for (BinTypeId bin_type_id = 0;
             bin_type_id < instance.number_of_bin_types();
             ++bin_type_id) {
         const BinType& bin_type = instance.bin_type(bin_type_id);
         BinTypeId new_bin_type_id = instance_builder.add_bin_type_from_original_instance(bin_type_id);
         instance_builder.set_bin_type_length(new_bin_type_id, bin_type.length + spacing);
-        instance_builder.set_bin_type_leftover_refund_length_offset(
-                new_bin_type_id,
-                bin_type.leftover_refund_length_offset + spacing);
     }
     for (ItemTypeId item_type_id = 0;
             item_type_id < instance.number_of_item_types();

@@ -213,7 +213,7 @@ TEST(Rectangle, VariableSizedBinPackingWithLeftovers)
         }
         packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(50, 50);
         const Instance instance = instance_builder.build();
-        EXPECT_DOUBLE_EQ(instance.leftover_value_factor(), 1.0 / 10000);
+        EXPECT_DOUBLE_EQ(instance.leftover_price(), (costs? 1.0: 10000.0) / (10000.0 * 10000.0));
 
         SolutionBuilder small_solution_builder(instance);
         small_solution_builder.add_bin(small_bin_type_id, 1);
