@@ -26,6 +26,11 @@
  * never stops; otherwise, it stops once the fill rates are uniform or the bin
  * packing goal is reached.
  *
+ * With the 'VariableSizedBinPackingCuttingCost' objective, the copies of the
+ * item types beyond their 'copies_min' are optional (over-production): a
+ * solution is complete once 'copies_min' copies of each item type are packed
+ * (see also 'SequentialValueCorrectionParameters::fractional_copies').
+ *
  * For Variable-sized bin packing, this algorithm should require less
  * computational effort to find a good solution than the other algorithms for
  * this objective.
@@ -186,6 +191,22 @@ struct SequentialValueCorrectionParameters: packingsolver::Parameters<Instance, 
      * subproblem effort increases.
      */
     BinPos bin_packing_goal = 2;
+
+    /**
+     * For the 'VariableSizedBinPackingCuttingCost' objective, the knapsack
+     * problem of a multiplicity m contains 'r / m' copies of each item type
+     * with r remaining copies to pack: its solutions are the patterns which
+     * can be used at least m times. A pattern is then used as many times as
+     * the remaining copies allow.
+     *
+     * If true, the knapsack problem of a multiplicity m also contains, for
+     * each item type whose number r of remaining copies isn't a multiple of
+     * m, a copy whose profit is the profit of the item type times
+     * '(r mod m) / m', if m copies of it don't exceed its maximum number of
+     * copies (see 'ItemType::copies_min'). A pattern containing such a copy
+     * is used m times: it over-produces the item type.
+     */
+    bool fractional_copies = false;
 };
 
 template <typename Instance, typename InstanceBuilder, typename Solution, typename AlgorithmFormatter, typename Output = packingsolver::Output<Instance, Solution>>
@@ -227,6 +248,10 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         //    << std::endl;
     }
     auto lbs = largest_bin_space(instance);
+
+    // For the 'VariableSizedBinPackingCuttingCost' objective, the copies of
+    // the item types beyond 'copies_min' are optional (over-production).
+    bool over_production = (instance.objective() == Objective::VariableSizedBinPackingCuttingCost);
 
     // Bin type of the bin at each position, in the order in which bins are
     // considered by the algorithm.
@@ -397,6 +422,84 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         Solution solution(instance);
         std::vector<double> item_type_adjusted_space(instance.number_of_item_types(), 0.0);
 
+        // Free copies of an item type which remain to be packed. For the
+        // 'VariableSizedBinPackingCuttingCost' objective, the copies beyond
+        // 'copies_min' are optional (over-production): only the mandatory
+        // ones remain to be packed.
+        auto remaining_copies = [&instance, &solution, &partial_fixed_copies, over_production](
+                ItemTypeId item_type_id)
+        {
+            const auto& item_type = instance.item_type(item_type_id);
+            ItemPos copies = (over_production)? item_type.copies_min: item_type.copies;
+            return (std::max)((ItemPos)0, copies
+                    - item_type.copies_fixed
+                    - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]));
+        };
+        // Free copies of an item type which may still be packed.
+        auto available_copies = [&instance, &solution, &partial_fixed_copies](
+                ItemTypeId item_type_id)
+        {
+            const auto& item_type = instance.item_type(item_type_id);
+            return item_type.copies
+                - item_type.copies_fixed
+                - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
+        };
+        // 'true' iff the current solution, with 'number_of_copies' copies of
+        // 'pattern' appended, contains all the copies to pack.
+        auto all_copies_packed = [&instance, &solution, over_production](
+                const Solution& pattern,
+                BinPos number_of_copies)
+        {
+            if (!over_production) {
+                return solution.number_of_items()
+                    + number_of_copies * pattern.number_of_items()
+                    == instance.number_of_items();
+            }
+            for (ItemTypeId item_type_id = 0;
+                    item_type_id < instance.number_of_item_types();
+                    ++item_type_id) {
+                if (solution.item_copies(item_type_id)
+                        + number_of_copies * pattern.item_copies(item_type_id)
+                        < instance.item_type(item_type_id).copies_min) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        // Number of copies of a pattern found by the knapsack problem of
+        // multiplicity 'multiplicity' which can be appended to the current
+        // solution (see 'fractional_copies'). Only the free items limit it.
+        auto pattern_copies = [&instance, &solution, &remaining_copies, over_production](
+                const Solution& pattern,
+                BinTypeId bin_type_id,
+                BinPos multiplicity,
+                const std::vector<ItemPos>& bin_fixed_copies)
+        {
+            BinPos number_of_copies
+                = instance.bin_type(bin_type_id).copies
+                - solution.bin_copies(bin_type_id);
+            for (ItemTypeId item_type_id = 0;
+                    item_type_id < instance.number_of_item_types();
+                    ++item_type_id) {
+                ItemPos free_packed = pattern.item_copies(item_type_id)
+                    - bin_fixed_copies[item_type_id];
+                if (free_packed <= 0)
+                    continue;
+                ItemPos remaining = remaining_copies(item_type_id);
+                if (over_production
+                        && (ItemPos)free_packed * multiplicity > remaining) {
+                    // The pattern contains the copy of the item type whose
+                    // profit is reduced: it is used 'multiplicity' times.
+                    number_of_copies = (std::min)(number_of_copies, multiplicity);
+                } else {
+                    number_of_copies = (std::min)(
+                            number_of_copies,
+                            (BinPos)(remaining / free_packed));
+                }
+            }
+            return number_of_copies;
+        };
+
         // For VBPP objective, we store the solutions found for each bin type
         // at each iteration. Thus, at the next iteration, we can check if the
         // previously computed ones are still feasible.
@@ -406,6 +509,9 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         // With pattern costs, the ratio of the solution of each bin type (see
         // the multiplicities below).
         std::vector<double> ratios_cur(instance.number_of_bin_types(), 0.0);
+        // Multiplicity of the knapsack problem of the solution of each bin
+        // type (see 'pattern_copies').
+        std::vector<BinPos> multiplicities_cur(instance.number_of_bin_types(), 1);
 
         for (;;) {
 
@@ -414,7 +520,7 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                 return output;
 
             // Stop if all items have been packed.
-            if (solution.number_of_items() == instance.number_of_items())
+            if (all_copies_packed(solution, 0))
                 break;
 
             // Stop if all bins have been used.
@@ -464,10 +570,7 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                         ItemTypeId selected_item_type_id = -1;
                         BinPos selected_number_of_bins = number_of_available_bins;
                         for (ItemTypeId item_type_id: item_type_ids_by_decreasing_space) {
-                            ItemPos remaining_copies = instance.item_type(item_type_id).copies
-                                - instance.item_type(item_type_id).copies_fixed
-                                - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
-                            if (remaining_copies <= 0)
+                            if (remaining_copies(item_type_id) <= 0)
                                 continue;
                             BinPos number_of_bins = 0;
                             for (BinTypeId bin_type_id: bin_type_ids) {
@@ -556,10 +659,9 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                     for (ItemTypeId item_type_id = 0;
                             item_type_id < instance.number_of_item_types();
                             ++item_type_id) {
-                        ItemPos free_copies = instance.item_type(item_type_id).copies
-                            - instance.item_type(item_type_id).copies_fixed
-                            - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
-                        largest_free_copies = (std::max)(largest_free_copies, free_copies);
+                        largest_free_copies = (std::max)(
+                                largest_free_copies,
+                                remaining_copies(item_type_id));
                     }
                     maximum_multiplicity = (std::min)(
                             (BinPos)largest_free_copies,
@@ -574,9 +676,7 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                     for (ItemTypeId item_type_id = 0;
                             item_type_id < instance.number_of_item_types();
                             ++item_type_id) {
-                        ItemPos free_copies = instance.item_type(item_type_id).copies
-                            - instance.item_type(item_type_id).copies_fixed
-                            - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
+                        ItemPos free_copies = remaining_copies(item_type_id);
                         copies_vector[item_type_id] = ((multiplicity == 1)?
                                 free_copies:
                                 (std::max)((ItemPos)0, free_copies) / multiplicity)
@@ -600,6 +700,29 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                         kp_instance_builder.set_item_type_profit(kp_item_type_id, profits[item_type_id]);
                         kp_instance_builder.set_item_type_copies(kp_item_type_id, copies);
                         kp2orig.push_back(item_type_id);
+                    }
+                    // Copies whose profit is reduced (see 'fractional_copies').
+                    if (parameters.fractional_copies
+                            && over_production
+                            && multiplicity > 1) {
+                        for (ItemTypeId item_type_id = 0;
+                                item_type_id < instance.number_of_item_types();
+                                ++item_type_id) {
+                            ItemPos remaining = remaining_copies(item_type_id);
+                            ItemPos remainder = remaining % multiplicity;
+                            if (remainder == 0)
+                                continue;
+                            if ((remaining / multiplicity + 1) * multiplicity
+                                    > available_copies(item_type_id)) {
+                                continue;
+                            }
+                            ItemTypeId kp_item_type_id = kp_instance_builder.add_item_type_from_original_instance(item_type_id);
+                            kp_instance_builder.set_item_type_profit(
+                                    kp_item_type_id,
+                                    profits[item_type_id] * remainder / multiplicity);
+                            kp_instance_builder.set_item_type_copies(kp_item_type_id, 1);
+                            kp2orig.push_back(item_type_id);
+                        }
                     }
                     // No item left for this multiplicity, nor for the larger ones.
                     if (kp2orig.empty()) {
@@ -631,24 +754,13 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                     // Compute the number of copies of the selected Knapsack solution
                     // to add. Only free items limit number_of_copies; fixed items
                     // are always present in the bin type.
-                    BinPos number_of_copies
-                        = instance.bin_type(bin_type_id).copies
-                        - solution.bin_copies(bin_type_id);
-                    for (ItemTypeId kp_item_type_id = 0;
-                            kp_item_type_id < kp_instance.number_of_item_types();
-                            ++kp_item_type_id) {
-                        ItemTypeId item_type_id = kp2orig[kp_item_type_id];
-                        ItemPos free_remaining = instance.item_type(item_type_id).copies
-                            - instance.item_type(item_type_id).copies_fixed
-                            - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
-                        ItemPos free_packed = kp_solution.item_copies(kp_item_type_id)
-                            - bin_fixed_copies[item_type_id];
-                        if (free_packed > 0) {
-                            number_of_copies = std::min(
-                                    number_of_copies,
-                                    (BinPos)(free_remaining / free_packed));
-                        }
-                    }
+                    Solution kp_pattern(instance);
+                    kp_pattern.append_bin(kp_solution, 0, 1, {bin_type_id}, kp2orig);
+                    BinPos number_of_copies = pattern_copies(
+                            kp_pattern,
+                            bin_type_id,
+                            multiplicity,
+                            bin_fixed_copies);
                     if (number_of_copies < 1) {
                         throw std::logic_error(
                                 FUNC_SIGNATURE + "; "
@@ -710,19 +822,19 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                             ratios_cur[bin_type_id] = ratio;
                             solutions_cur[bin_type_id].first = kp_solution_orig;
                             solutions_cur[bin_type_id].second = kp_solution.profit();
+                            multiplicities_cur[bin_type_id] = multiplicity;
                         }
                     } else {
                         solutions_cur[bin_type_id].first = kp_solution_orig;
                         solutions_cur[bin_type_id].second = kp_solution.profit();
+                        multiplicities_cur[bin_type_id] = 1;
                     }
 
                     // If the objective is VariableSizedBinPacking and the
                     // current solution is full, check if it is the new best
                     // solution.
                     if (is_variable_sized_bin_packing(instance.objective())
-                            && solution.number_of_items()
-                            + number_of_copies * kp_solution.number_of_items()
-                            == instance.number_of_items()) {
+                            && all_copies_packed(kp_solution_orig, number_of_copies)) {
 
                         // Update current solution.
                         Solution solution_tmp = solution;
@@ -817,23 +929,11 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
             // to add. Only free items limit number_of_copies.
             for (const auto& fixed_item: instance.bin_type(bin_type_id_best).fixed_items)
                 bin_fixed_copies[fixed_item.item_type_id]++;
-            BinPos number_of_copies
-                = instance.bin_type(bin_type_id_best).copies
-                - solution.bin_copies(bin_type_id_best);
-            for (ItemTypeId item_type_id = 0;
-                    item_type_id < instance.number_of_item_types();
-                    ++item_type_id) {
-                ItemPos free_remaining = instance.item_type(item_type_id).copies
-                    - instance.item_type(item_type_id).copies_fixed
-                    - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]);
-                ItemPos free_packed = kp_solution_best.item_copies(item_type_id)
-                    - bin_fixed_copies[item_type_id];
-                if (free_packed > 0) {
-                    number_of_copies = std::min(
-                            number_of_copies,
-                            (BinPos)(free_remaining / free_packed));
-                }
-            }
+            BinPos number_of_copies = pattern_copies(
+                    kp_solution_best,
+                    bin_type_id_best,
+                    multiplicities_cur[bin_type_id_best],
+                    bin_fixed_copies);
             for (const auto& fixed_item: instance.bin_type(bin_type_id_best).fixed_items)
                 bin_fixed_copies[fixed_item.item_type_id]--;
             if (number_of_copies < 1) {
@@ -901,7 +1001,7 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
         // Compute the spread of the fill rates of the bins, see
         // 'minimum_fill_rate_spread'.
         bool all_items_packed = (instance.objective() != Objective::Knapsack
-                && solution.number_of_items() == instance.number_of_items()
+                && all_copies_packed(solution, 0)
                 && !bins_spaces.empty());
         double fill_rate_spread = 0.0;
         if (all_items_packed) {
@@ -1009,11 +1109,16 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                     / solution.item_copies(item_type_id);
             } else {
                 item_type_adjusted_space[item_type_id]
-                    += 100 * lbs * (item_type.copies - item_type.copies_fixed
-                            - (solution.item_copies(item_type_id) - partial_fixed_copies[item_type_id]));
+                    += 100 * lbs * remaining_copies(item_type_id);
+                // With over-production, the copies packed may exceed
+                // 'copies_min'.
+                ItemPos copies = (!over_production)?
+                    item_type.copies:
+                    (std::max)((std::max)((ItemPos)1, item_type.copies_min),
+                            solution.item_copies(item_type_id));
                 profit_new
                     = item_type_adjusted_space[item_type_id]
-                    / item_type.copies;
+                    / copies;
             }
             profits[item_type_id] = 0.5 * profits[item_type_id] + 0.5 * profit_new;
             //std::cout << " -> " << profits[item_type_id] << std::endl;

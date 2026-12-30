@@ -7,8 +7,8 @@ This page reports the results of the :ref:`one-dimensional <onedimensional>` sol
 
 Summary:
 
-* On the 39 fiber instances of Umetani et al. (2003), with a time limit of 60 seconds, PackingSolver finds **a better solution than Cui et al. (2015) on 26 instances** and the same on 9, and **proves the optimality of 25 instances**. On the other 4, its cost is at most 0.06 % higher. In total, **its cost is 0.06 % lower**, with 2357 bins and 274 patterns against 2358 and 308.
-* On the 1800 CUTGEN1 instances, with a time limit of 10 seconds, PackingSolver **proves the optimality of 366 instances**, among which all the 200 instances of the classes 1 and 3. On the classes 1 to 3 and 7 to 18, its cost is **within 0.14 % of the best known solutions**, and lower on the class 2; on the classes 4, 5 and 6, it uses more bins and 1.4 to 1.8 times as many patterns, and its cost is up to 1.8 % higher.
+* On the 39 fiber instances of Umetani et al. (2003), with a time limit of 60 seconds, PackingSolver finds **a better solution than Cui et al. (2015) on 27 instances** and the same on 9, and **proves the optimality of 25 instances**. On the other 3, its cost is at most 0.03 % higher. In total, **its cost is 0.06 % lower**, with 2357 bins and 269 patterns against 2358 and 308.
+* On the 1800 CUTGEN1 instances, with a time limit of 10 seconds, PackingSolver **proves the optimality of 367 instances**, among which all the 200 instances of the classes 1 and 3. On all the classes, its cost is **within 0.13 % of the best known solutions**, and **lower on the classes 2, 4, 5 and 6**.
 
 Problem
 -------
@@ -57,18 +57,19 @@ Each instance is solved with the following command (see :code:`scripts/run_bench
 
 * **Optimization mode:** :ref:`anytime <optimization_modes>` (the default).
 * **Time limit:** 60 seconds per instance for the fiber instances, and 10 seconds for the CUTGEN1 instances.
-* **Version:** commit :code:`a2b66cb36` of PackingSolver (December 2026), with commit :code:`ddbe269` of ColumnGenerationSolver.
+* **Version:** commit :code:`4eccc2444` of PackingSolver (December 2026) with the sequential value correction with over-production (pull request #1060), with commit :code:`de7276f` of ColumnGenerationSolver.
 * **Machine:** Intel Core Ultra 5 135U, one instance at a time.
 
-Over-production is only supported by the :ref:`column generation with pattern costs <internals_generic_algorithms_column_generation_patterns>` and the :ref:`multiplicity enumeration <internals_onedimensional_multiplicity_enumeration>`, so they are the only algorithms run on these instances:
+Over-production is only supported by the :ref:`column generation with pattern costs <internals_generic_algorithms_column_generation_patterns>`, the :ref:`multiplicity enumeration <internals_onedimensional_multiplicity_enumeration>` and the :ref:`sequential value correction <internals_generic_algorithms_sequential_value_correction>`, so they are the only algorithms run on these instances:
 
 * in the model of the column generation with pattern costs, a column is a pattern together with its multiplicity, the number of bins cut with it, so that the cost of the patterns is part of the model. Its limited discrepancy search, which branches on the number of copies of the patterns, finds solutions with both few bins and few patterns;
 * the multiplicity enumeration considers the pairs (number of bins, number of patterns) by increasing cost, and looks for a solution with as many bins and patterns. Its first solution is optimal, and each pair proven infeasible raises the bound. It finds the optimal solutions with few patterns, and proves their optimality, but the number of pairs to consider grows quickly with the number of patterns of the optimal solution.
+* the sequential value correction builds solutions pattern by pattern, each pattern being used several times; with over-production, a pattern may contain one more copy of an item type than its remaining demand divided by the number of times the pattern is used, which yields solutions with fewer patterns, at the price of a few over-produced copies.
 
 Results
 -------
 
-The results are given for the runs :code:`prefix_check_1` (fiber and CUTGEN1).
+The results are given for the runs :code:`svc_over_production` (fiber and CUTGEN1).
 
 Fiber
 ~~~~~
@@ -103,9 +104,9 @@ The solutions of PackingSolver are compared with those of the pattern-set genera
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
    | :code:`fiber15_5180`  | 57              | 57      | 8        | **57**  | **6**    | -0.07        |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
-   | :code:`fiber16_5180`  | 82              | 82      | 11       | **82**  | **10**   | -0.02        |
+   | :code:`fiber16_5180`  | 82              | 82      | 11       | **82**  | **9**    | -0.05        |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
-   | :code:`fiber17_5180`  | 83              | **83**  | **8**    | **83**  | **8**    | 0.00         |
+   | :code:`fiber17_5180`  | 83              | 83      | 8        | **83**  | **7**    | -0.02        |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
    | :code:`fiber18_5180`  | 96              | **96**  | **10**   | **96**  | **10**   | 0.00         |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
@@ -117,11 +118,11 @@ The solutions of PackingSolver are compared with those of the pattern-set genera
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
    | :code:`fiber26_5180`  | 190             | **190** | **13**   | 190     | 15       | 0.02         |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
-   | :code:`fiber28a_5180` | 83              | 83      | 27       | **83**  | **16**   | -0.25        |
+   | :code:`fiber28a_5180` | 83              | 83      | 27       | **83**  | **15**   | -0.28        |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
    | :code:`fiber28b_5180` | 117             | 118     | 13       | **117** | **17**   | -0.78        |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
-   | :code:`fiber29_5180`  | 62              | **62**  | **11**   | 62      | 13       | 0.06         |
+   | :code:`fiber29_5180`  | 62              | **62**  | **11**   | 62      | 12       | 0.03         |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
    | :code:`fiber06_9080`  | 19              | **19**  | **3**    | **19**  | **3**    | 0.00         |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
@@ -153,7 +154,7 @@ The solutions of PackingSolver are compared with those of the pattern-set genera
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
    | :code:`fiber20_9080`  | 19              | 19      | 6        | **19**  | **4**    | -0.12        |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
-   | :code:`fiber23_9080`  | 80              | **80**  | **9**    | 80      | 10       | 0.01         |
+   | :code:`fiber23_9080`  | 80              | **80**  | **9**    | **80**  | **9**    | 0.00         |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
    | :code:`fiber26_9080`  | 107             | **107** | **9**    | 107     | 10       | 0.01         |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
@@ -161,10 +162,10 @@ The solutions of PackingSolver are compared with those of the pattern-set genera
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
    | :code:`fiber29_9080`  | 35              | 35      | 7        | **35**  | **6**    | -0.03        |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
-   | Total                 | 2357            | 2358    | 308      | 2357    | 274      | -0.06        |
+   | Total                 | 2357            | 2358    | 308      | 2357    | 269      | -0.06        |
    +-----------------------+-----------------+---------+----------+---------+----------+--------------+
 
-PackingSolver finds a solution of lower cost than Cui et al. (2015) on 26 instances, and of the same cost on 9. It proves the optimality of 25 instances, in at most 21 seconds. Among the 26 solutions of Cui et al. (2015) which it improves, it uses as many bins and 1 to 11 patterns fewer on 25 (11 on :code:`fiber28a_5180`), and one bin fewer and 4 patterns more on :code:`fiber28b_5180`. On the other 4 instances (:code:`fiber26_5180`, :code:`fiber29_5180`, :code:`fiber23_9080` and :code:`fiber26_9080`), it uses as many bins and one or two patterns more, and its cost is at most 0.06 % higher (:code:`fiber29_5180`). In total, its cost is 0.06 % lower than the one of Cui et al. (2015). The mean gap to the bound of PackingSolver is 0.048 % on the instances with the stock length 5180, and 0.007 % with the stock length 9080.
+PackingSolver finds a solution of lower cost than Cui et al. (2015) on 27 instances, and of the same cost on 9. It proves the optimality of 25 instances, in at most 21 seconds. Among the 27 solutions of Cui et al. (2015) which it improves, it uses as many bins and 1 to 12 patterns fewer on 26 (12 on :code:`fiber28a_5180`), and one bin fewer and 4 patterns more on :code:`fiber28b_5180`. On the other 3 instances (:code:`fiber26_5180`, :code:`fiber29_5180` and :code:`fiber26_9080`), it uses as many bins and one or two patterns more, and its cost is at most 0.03 % higher (:code:`fiber29_5180`). In total, its cost is 0.06 % lower than the one of Cui et al. (2015). The mean gap to the bound of PackingSolver is 0.043 % on the instances with the stock length 5180, and 0.006 % with the stock length 9080.
 
 CUTGEN1
 ~~~~~~~
@@ -184,44 +185,44 @@ The table below gives the mean numbers of bins and patterns per class of 100 ins
    |       |                 +---------+----------+---------+----------------+---------+----------+--------------+----------+
    |       |                 | Bins    | Patterns | Bins    | Patterns       | Bins    | Patterns | Cost gap (%) | Time (s) |
    +=======+=================+=========+==========+=========+================+=========+==========+==============+==========+
-   | 1     | 11.48           | 11.49   | 3.73     | 11.48   | 2.90 (optimal) | 11.48   | 2.90     | 0.00         | 0.07     |
+   | 1     | 11.48           | 11.49   | 3.73     | 11.48   | 2.90 (optimal) | 11.48   | 2.90     | 0.00         | 0.05     |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 2     | 110.25          | 110.25  | 6.42     | 110.25  | 6.27           | 110.27  | 5.37     | -0.06        | 7.47     |
+   | 2     | 110.25          | 110.25  | 6.42     | 110.25  | 6.27           | 110.25  | 5.06     | -0.11        | 7.58     |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 3     | 22.13           | 22.13   | 5.42     | 22.13   | 4.19 (optimal) | 22.13   | 4.19     | 0.00         | 0.73     |
+   | 3     | 22.13           | 22.13   | 5.42     | 22.13   | 4.19 (optimal) | 22.13   | 4.19     | 0.00         | 0.79     |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 4     | 215.93          | 215.93  | 8.84     | 215.93  | 8.25           | 216.02  | 11.18    | 0.18         | 10.17    |
+   | 4     | 215.93          | 215.93  | 8.84     | 215.93  | 8.25           | 215.93  | 7.88     | -0.02        | 10.16    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 5     | 42.95           | 42.95   | 8.01     | 42.95   | 7.84           | 43.30   | 12.21    | 1.80         | 9.36     |
+   | 5     | 42.95           | 42.95   | 8.01     | 42.95   | 7.84           | 42.95   | 7.59     | -0.06        | 8.68     |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 6     | 424.68          | 424.68  | 12.98    | 424.68  | 12.48          | 425.23  | 22.57    | 0.37         | 10.64    |
+   | 6     | 424.68          | 424.68  | 12.98    | 424.68  | 12.48          | 424.68  | 11.93    | -0.01        | 10.46    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 7     | 50.24           | 50.24   | 6.40     | 50.24   | 6.32 (optimal) | 50.24   | 6.32     | 0.00         | 4.40     |
+   | 7     | 50.24           | 50.24   | 6.40     | 50.24   | 6.32 (optimal) | 50.24   | 6.32     | 0.00         | 4.57     |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
    | 8     | 499.62          | 499.62  | 7.03     | 499.62  | 6.94           | 499.62  | 7.12     | 0.00         | 10.01    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 9     | 93.65           | 93.65   | 12.26    | 93.65   | 11.74          | 93.65   | 12.64    | 0.09         | 10.01    |
+   | 9     | 93.65           | 93.65   | 12.26    | 93.65   | 11.74          | 93.65   | 12.56    | 0.09         | 10.01    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 10    | 932.26          | 932.26  | 14.03    | 932.26  | 13.32          | 932.26  | 14.48    | 0.01         | 10.02    |
+   | 10    | 932.26          | 932.26  | 14.03    | 932.26  | 13.32          | 932.26  | 14.40    | 0.01         | 10.03    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 11    | 176.90          | 176.91  | 24.21    | 176.91  | 24.21          | 176.90  | 25.13    | 0.05         | 10.03    |
+   | 11    | 176.90          | 176.91  | 24.21    | 176.91  | 24.21          | 176.90  | 24.86    | 0.03         | 10.03    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 12    | 1763.45         | 1763.46 | 28.06    | 1763.46 | 27.99          | 1763.47 | 31.20    | 0.02         | 10.15    |
+   | 12    | 1763.45         | 1763.46 | 28.06    | 1763.46 | 27.99          | 1763.46 | 30.92    | 0.02         | 10.14    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 13    | 63.47           | 63.47   | 7.52     | 63.47   | 7.51 (optimal) | 63.47   | 7.52     | 0.00         | 8.57     |
+   | 13    | 63.47           | 63.47   | 7.52     | 63.47   | 7.51 (optimal) | 63.47   | 7.52     | 0.00         | 8.68     |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 14    | 632.36          | 632.36  | 8.10     | 632.36  | 8.08           | 632.36  | 8.16     | 0.00         | 9.63     |
+   | 14    | 632.36          | 632.36  | 8.10     | 632.36  | 8.08           | 632.36  | 8.15     | 0.00         | 9.62     |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 15    | 119.59          | 119.59  | 14.15    | 119.59  | 13.98          | 119.59  | 14.46    | 0.04         | 10.01    |
+   | 15    | 119.59          | 119.59  | 14.15    | 119.59  | 13.98          | 119.59  | 14.41    | 0.04         | 10.01    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 16    | 1192.00         | 1192.00 | 15.66    | 1192.00 | 15.32          | 1192.00 | 16.02    | 0.01         | 10.01    |
+   | 16    | 1192.00         | 1192.00 | 15.66    | 1192.00 | 15.32          | 1192.00 | 15.96    | 0.01         | 10.01    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 17    | 224.85          | 224.85  | 27.12    | 224.85  | 25.56          | 224.85  | 28.66    | 0.14         | 10.01    |
+   | 17    | 224.85          | 224.85  | 27.12    | 224.85  | 25.56          | 224.85  | 28.52    | 0.13         | 10.01    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
-   | 18    | 2242.59         | 2242.59 | 30.26    | 2242.59 | 28.25          | 2242.59 | 32.48    | 0.02         | 10.02    |
+   | 18    | 2242.59         | 2242.59 | 30.26    | 2242.59 | 28.25          | 2242.59 | 32.18    | 0.02         | 10.02    |
    +-------+-----------------+---------+----------+---------+----------------+---------+----------+--------------+----------+
 
-On the classes 1 and 3, where the items are small (at most a fifth of the stock length), with few item types (10 and 20) and a low demand, PackingSolver proves the optimality of all the instances, in 0.07 and 0.73 seconds on average: its cost is the one of the best known solutions, which are optimal (Martin et al., 2022), and lower than the cost of the solutions of Cui et al. (2015). It also proves the optimality of 70 instances of the class 7, 45 of the class 2, 23 of the class 13, 20 of the class 5, and 4 of the classes 8 and 14. On the classes 7 to 18, it reaches the mean bin lower bound on all the classes but the class 12 (2 bins more over the 100 instances), and its cost is within 0.14 % of the best known solutions: it uses up to 1.15 times as many patterns. On the class 2, its cost is 0.06 % lower than the best known solutions: it uses fewer patterns (5.37 against 6.27), and 2 bins more over the 100 instances. On the classes 4, 5 and 6, where the items are small and many patterns use the same number of bins, PackingSolver uses more bins than the bin lower bound, and 1.4 to 1.8 times as many patterns: its cost is 0.18 %, 1.80 % and 0.37 % higher than the best known solutions. In the classes with a low average demand (odd classes), the cost of the patterns is a larger part of the total cost, so the cost gaps are larger.
+On the classes 1 and 3, where the items are small (at most a fifth of the stock length), with few item types (10 and 20) and a low demand, PackingSolver proves the optimality of all the instances, in 0.05 and 0.79 seconds on average: its cost is the one of the best known solutions, which are optimal (Martin et al., 2022), and lower than the cost of the solutions of Cui et al. (2015). It also proves the optimality of 68 instances of the class 7, 44 of the class 2, 26 of the class 5, 21 of the class 13, and 4 of the classes 8 and 14. It reaches the mean bin lower bound on all the classes but the class 12 (one bin more over the 100 instances). On the classes 2, 4, 5 and 6, where the items are small, its cost is 0.11 %, 0.02 %, 0.06 % and 0.01 % lower than the best known solutions: it uses fewer patterns (for example, 7.59 against 7.84 on the class 5). On the other classes, its cost is within 0.13 % of the best known solutions: it uses up to 1.14 times as many patterns. In the classes with a low average demand (odd classes), the cost of the patterns is a larger part of the total cost, so the cost gaps are larger.
 
 Reproducing the results
 -----------------------

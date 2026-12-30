@@ -14,6 +14,7 @@ struct OneDimensionalSequentialValueCorrectionTestParams
     fs::path bins_path;
     fs::path parameters_path;
     fs::path certificate_path;
+    bool fractional_copies = true;
 };
 
 inline std::ostream& operator<<(
@@ -42,6 +43,7 @@ TEST_P(OneDimensionalSequentialValueCorrectionTest, OneDimensionalSequentialValu
     optimize_parameters.use_dichotomic_search = false;
     optimize_parameters.use_column_generation = false;
     optimize_parameters.use_milp_assignment = false;
+    optimize_parameters.sequential_value_correction_fractional_copies = test_params.fractional_copies;
     Output output = optimize(instance, optimize_parameters);
 
     SolutionBuilder solution_builder(instance);
@@ -100,4 +102,24 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_bin_copies_min" / "bins.csv",
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_bin_copies_min" / "parameters.csv",
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_bin_copies_min" / "solution.csv",
+            }, {
+                // Bins of length 10, of cost 10 and pattern cost 20, and an
+                // item type of length 5 with 3 to 4 copies (over-production).
+                // With the multiplicity 2, the knapsack problem contains a
+                // copy of the item type and a copy whose profit is halved
+                // (3 mod 2 = 1 remaining copy): the pattern {0, 0} is used
+                // twice, over-producing a copy (cost 40).
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_over_production_fractional_copy" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_over_production_fractional_copy" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_over_production_fractional_copy" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_over_production_fractional_copy" / "solution.csv",
+            }, {
+                // Same, without the fractional copies: the knapsack problem
+                // of the multiplicity 2 only contains a copy of the item
+                // type, and the pattern {0} is used 3 times (cost 50).
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_over_production_fractional_copy" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_over_production_fractional_copy" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_over_production_fractional_copy" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_cutting_cost_over_production_fractional_copy" / "solution_without_fractional_copies.csv",
+                false,
             }}));

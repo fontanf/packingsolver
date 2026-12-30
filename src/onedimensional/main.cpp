@@ -111,6 +111,7 @@ int main(int argc, char *argv[])
             ("sequential-value-correction-initial-profit-relative-space-factor,", po::value<double>(), "")
             ("sequential-value-correction-minimum-fill-rate-spread,", po::value<double>(), "")
             ("sequential-value-correction-maximum-number-of-iterations-without-improvement,", po::value<Counter>(), "")
+            ("sequential-value-correction-fractional-copies,", po::value<bool>(), "with pattern costs, add the copies whose profit is reduced to the knapsack problems of the sequential value correction")
             ("column-generation-subproblem-tree-search-queue-size,", po::value<NodeId>(), "set column generation subproblem queue size")
             ("column-generation-pattern-branching,", po::value<bool>(), "with pattern costs, branch on the number of copies of the patterns")
             ("column-generation-pattern-branching-tie-break-setup-paid,", po::value<bool>(), "with pattern costs, break branching ties by the setup paid")
@@ -238,6 +239,8 @@ int main(int argc, char *argv[])
             parameters.sequential_value_correction_minimum_fill_rate_spread = vm["sequential-value-correction-minimum-fill-rate-spread"].as<double>();
         if (vm.count("sequential-value-correction-maximum-number-of-iterations-without-improvement"))
             parameters.sequential_value_correction_maximum_number_of_iterations_without_improvement = vm["sequential-value-correction-maximum-number-of-iterations-without-improvement"].as<Counter>();
+        if (vm.count("sequential-value-correction-fractional-copies"))
+            parameters.sequential_value_correction_fractional_copies = vm["sequential-value-correction-fractional-copies"].as<bool>();
         if (vm.count("column-generation-subproblem-tree-search-queue-size"))
             parameters.column_generation_subproblem_tree_search_queue_size = vm["column-generation-subproblem-tree-search-queue-size"].as<NodeId>();
         if (vm.count("column-generation-pattern-branching"))

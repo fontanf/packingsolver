@@ -264,6 +264,8 @@ void optimize_sequential_value_correction(
         = parameters.sequential_value_correction_minimum_fill_rate_spread;
     svc_parameters.maximum_number_of_iterations_without_improvement
         = parameters.sequential_value_correction_maximum_number_of_iterations_without_improvement;
+    svc_parameters.fractional_copies
+        = parameters.sequential_value_correction_fractional_copies;
     if (anytime) {
         svc_parameters.increase_subproblem_effort = [&queue_size]()
             {
@@ -851,8 +853,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     // Over-production allowed ('copies_min' < 'copies', see
     // 'has_optional_item_copies'): the other algorithms (reduction, bounds,
     // heuristics) assume that every copy is packed, so only the column
-    // generation, whose demand rows have both bounds, and the multiplicity
-    // enumeration are run.
+    // generation, whose demand rows have both bounds, the multiplicity
+    // enumeration and the sequential value correction are run.
     bool optional_item_copies = has_optional_item_copies(instance);
 
     // Instance reduction (see 'Reduction'): applied once, upfront, wrapping
@@ -1012,17 +1014,18 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         && has_extra_constraints(instance)
         && milp_assignment_models_all_constraints(instance);
     if (optional_item_copies) {
-        // Only the column generation and the multiplicity enumeration support
-        // the over-production.
+        // Only the column generation, the multiplicity enumeration and the
+        // sequential value correction support the over-production.
         use_tree_search = false;
-        use_sequential_value_correction = false;
         use_dichotomic_search = false;
         use_milp_assignment = false;
         // Automatic selection.
         if (!use_column_generation
-                && !use_multiplicity_enumeration) {
+                && !use_multiplicity_enumeration
+                && !use_sequential_value_correction) {
             use_column_generation = true;
             use_multiplicity_enumeration = multiplicity_enumeration_applies(instance);
+            use_sequential_value_correction = true;
         }
     } else if (instance.number_of_bins() <= 1) {
         use_sequential_value_correction = false;

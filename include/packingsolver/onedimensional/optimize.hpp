@@ -312,6 +312,14 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     Counter sequential_value_correction_maximum_number_of_iterations_without_improvement = 100;
 
     /**
+     * For the sequential value correction, with the
+     * 'VariableSizedBinPackingCuttingCost' objective, add the copies whose
+     * profit is reduced to the knapsack problems (see
+     * 'SequentialValueCorrectionParameters::fractional_copies').
+     */
+    bool sequential_value_correction_fractional_copies = true;
+
+    /**
      * Size of the queue for the pricing knapsack subproblem of the column
      * generation algorithm.
      */
