@@ -237,12 +237,13 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_3nvr" / "parameters.csv",
                 fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_3nvr" / "solution.csv",
             }, {
-                // Bin packing, unlimited stages, hard trims.
-                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_unlimited_stages_hard_trims" / "items.csv",
-                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_unlimited_stages_hard_trims" / "bins.csv",
+                // Bin packing, unlimited stages, hard trims (two bins, so
+                // that it isn't solved as a feasibility instance).
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_unlimited_stages_hard_trims_two_bins" / "items.csv",
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_unlimited_stages_hard_trims_two_bins" / "bins.csv",
                 fs::path(""),
-                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_unlimited_stages_hard_trims" / "parameters.csv",
-                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_unlimited_stages_hard_trims" / "solution.csv",
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_unlimited_stages_hard_trims_two_bins" / "parameters.csv",
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_unlimited_stages_hard_trims_two_bins" / "solution.csv",
             }, {
                 // Bin packing, the pinwheel above: the four items need 2
                 // bins with guillotine cuts.
@@ -252,12 +253,13 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_ur_pinwheel" / "parameters.csv",
                 fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_ur_pinwheel" / "solution.csv",
             }, {
-                // Variable-sized bin packing, unlimited stages.
-                fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_unlimited_stages_single_bin" / "instance.json",
+                // Variable-sized bin packing, unlimited stages (two bins, so
+                // that it isn't solved as a feasibility instance).
+                fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_unlimited_stages_two_bins" / "instance.json",
                 fs::path(""),
                 fs::path(""),
                 fs::path(""),
-                fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_unlimited_stages_single_bin" / "solution.csv",
+                fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_unlimited_stages_two_bins" / "solution.csv",
             }, {
                 // Knapsack, unlimited stages: the items higher than 50 are
                 // at least 60 high, and the other items at least 43 high, so

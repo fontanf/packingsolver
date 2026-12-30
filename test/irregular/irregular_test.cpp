@@ -130,6 +130,12 @@ INSTANTIATE_TEST_SUITE_P(
                 // scaled shape used to be found self-intersecting.
                 fs::path("data") / "irregular" / "tests" / "inconsistent_arc_centers.json",
                 fs::path("data") / "irregular" / "tests" / "inconsistent_arc_centers_solution.json",
+            }, {
+                // A single bin: the local search used to be run, and its
+                // sequential feasibility, which doesn't support the
+                // variable-sized bin packing objectives, used to throw.
+                fs::path("data") / "irregular" / "tests" / "variable_sized_bin_packing_with_leftovers_single_bin.json",
+                fs::path("data") / "irregular" / "tests" / "variable_sized_bin_packing_with_leftovers_single_bin_solution.json",
             }}));
 
 TEST(Irregular, QualityRules)
@@ -300,6 +306,33 @@ TEST(Irregular, BinPackingSequentialValueCorrectionWithoutIterations)
     EXPECT_TRUE(output.solution_pool.best().full());
     EXPECT_EQ(output.solution_pool.best().number_of_bins(), 3);
     EXPECT_NE(output.solution_pool.best_label().rfind("SVC", 0), 0);
+}
+
+TEST(Irregular, VariableSizedBinPackingSingleBinLocalSearch)
+{
+    // With a single bin, the instance is solved as a 'Feasibility' instance:
+    // the local search, which only supports the 'Feasibility' objective with
+    // a single bin, finds a solution.
+    std::stringstream ss(R"({
+            "objective": "variable-sized-bin-packing",
+            "bin_types": [{"type": "rectangle", "width": 10, "height": 10}],
+            "item_types": [{"type": "rectangle", "width": 5, "height": 10, "copies": 2}]})");
+    InstanceBuilder instance_builder;
+    instance_builder.read(ss);
+    const Instance instance = instance_builder.build();
+
+    OptimizeParameters optimize_parameters;
+    optimize_parameters.verbosity_level = 0;
+    optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    optimize_parameters.use_local_search_direct_trigonometry = true;
+    const Output output = optimize(instance, optimize_parameters);
+
+    const Solution& solution = output.solution_pool.best();
+    EXPECT_TRUE(solution.feasible());
+    EXPECT_TRUE(solution.full());
+    EXPECT_EQ(solution.number_of_bins(), 1);
+    EXPECT_EQ(solution.cost(), 100);
+    EXPECT_EQ(output.solution_pool.best_label().rfind("LS-DT", 0), 0);
 }
 
 TEST(Irregular, InfeasibleSubsetItemTypeDoesntFit)

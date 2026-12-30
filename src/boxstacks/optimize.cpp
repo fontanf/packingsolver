@@ -14,6 +14,7 @@
 
 #include "algorithms/dichotomic_search.hpp"
 #include "algorithms/sequential_value_correction.hpp"
+#include "algorithms/equivalent_objective.hpp"
 
 using namespace packingsolver;
 using namespace packingsolver::boxstacks;
@@ -591,6 +592,20 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
         return output;
     }
     if (parameters.timer.needs_to_end()) {
+        algorithm_formatter.end();
+        return output;
+    }
+
+    // Instances solved as instances of an equivalent objective (see
+    // 'equivalent_objective').
+    if (optimize_equivalent_objective<Instance, InstanceBuilder, Solution, OptimizeParameters, Output>(
+                instance,
+                parameters,
+                algorithm_formatter,
+                [](const Instance& equivalent_instance, const OptimizeParameters& equivalent_parameters)
+                {
+                    return packingsolver::boxstacks::optimize(equivalent_instance, equivalent_parameters);
+                })) {
         algorithm_formatter.end();
         return output;
     }

@@ -14,6 +14,7 @@
 #include "irregular/local_search.hpp"
 #include "algorithms/dichotomic_search.hpp"
 #include "algorithms/sequential_value_correction.hpp"
+#include "algorithms/equivalent_objective.hpp"
 #include "algorithms/column_generation.hpp"
 #include "algorithms/thread_pool.hpp"
 #include "packingsolver/onedimensional/instance_builder.hpp"
@@ -1293,6 +1294,20 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
         return output;
     }
 
+    // Instances solved as instances of an equivalent objective (see
+    // 'equivalent_objective').
+    if (optimize_equivalent_objective<Instance, InstanceBuilder, Solution, OptimizeParameters, Output>(
+                instance,
+                parameters,
+                algorithm_formatter,
+                [](const Instance& equivalent_instance, const OptimizeParameters& equivalent_parameters)
+                {
+                    return packingsolver::irregular::optimize(equivalent_instance, equivalent_parameters);
+                })) {
+        algorithm_formatter.end();
+        return output;
+    }
+
     // Select algorithms to run.
     double mean_number_of_items_in_bins
         = packingsolver::mean_number_of_items_in_bins(instance);
@@ -1345,6 +1360,18 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
                 && instance.objective() != Objective::OpenDimensionY) {
             use_tree_search_relative_positions = false;
         }
+        // As with more than one bin, the local search (through the
+        // sequential feasibility) and the tree searches with periodic
+        // packings and with maximal spaces don't support the variable-sized
+        // bin packing objectives.
+        if (is_variable_sized_bin_packing(instance.objective())) {
+            use_local_search_linear_programming = false;
+            use_local_search_nonlinear_programming = false;
+            use_local_search_direct_trigonometry = false;
+            use_local_search_black_box_optimization = false;
+            use_tree_search_periodic_packing = false;
+            use_tree_search_maximal_spaces = false;
+        }
         // Automatic selection.
         if (!use_tree_search
                 && !use_benders_decomposition
@@ -1381,6 +1408,8 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
                 = packingsolver::strictly_greater(high_copies_area, 0.8 * bin_area)
                 || packingsolver::strictly_greater(high_copies_area, 0.8 * total_item_area);
 
+            if (is_variable_sized_bin_packing(instance.objective()))
+                periodic_packing_runnable = false;
             use_tree_search_periodic_packing = periodic_packing_runnable;
             use_tree_search
                 = !periodic_packing_runnable
@@ -1405,8 +1434,10 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
                     use_tree_search_maximal_spaces = true;
                 }
             }
-            if (instance.objective() != Objective::Knapsack)
+            if (instance.objective() != Objective::Knapsack
+                    && !is_variable_sized_bin_packing(instance.objective())) {
                 use_local_search_direct_trigonometry = true;
+            }
             // In 'Exact' mode, also run the algorithms which can prove
             // optimality.
             if (parameters.optimization_mode == OptimizationMode::Exact) {
