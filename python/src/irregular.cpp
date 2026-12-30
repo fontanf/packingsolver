@@ -628,6 +628,7 @@ void bind_irregular(nb::module_& m)
                 },
                 nb::arg("bin_type_id"))
         .def("cost", &Solution::cost)
+        .def("net_cost", &Solution::net_cost)
         .def("bin_area", &Solution::bin_area)
         .def("number_of_items", &Solution::number_of_items)
         .def("item_area", &Solution::item_area)

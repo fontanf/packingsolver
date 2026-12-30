@@ -92,7 +92,7 @@ Therefore:
 * the cost of the bins and the value of their leftovers are traded off in a single quantity, whether costs are set for the bin types or not (if no cost is set, the cost of a bin is its space, and the net cost is the space of the bins which is not refunded);
 * a leftover is refunded less than its space, and the smaller it is, the less it is refunded per unit of space: a large leftover as large as the largest bin type is refunded in full, and a single large leftover is worth more than several smaller ones of the same total space.
 
-The solutions are found by the algorithms of the :code:`variable-sized-bin-packing` objective; only the comparison of the solutions differs. Since there is no bound on the net cost, the solver never proves a solution optimal for this objective. The net cost of a solution is given in the field ``NetCost`` of the output.
+The solutions are found by the algorithms of the :code:`variable-sized-bin-packing` objective; only the comparison of the solutions differs. Since there is no bound on the net cost, the solver never proves a solution optimal for this objective. The net cost of a solution is given in the field ``NetCost`` of the output, and by ``Solution.net_cost()`` in Python and in C++.
 
 **Example**
 
