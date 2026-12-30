@@ -110,10 +110,10 @@ The bin types are the same as in the previous examples, with fewer items, and no
 
 The leftovers of previous cuts, the remnants, are often kept in stock. A remnant has already been paid for, but using it removes it from the stock: its cost should be its value as a leftover, that is, the refund it would get if it were the leftover of a bin. With the default ``squared-area`` value type, a remnant of area :math:`a` should cost :math:`c_{\max} \times (a / A_{\max})^2`. With a lower cost, for example a fraction of its space, cutting a new bin and keeping its leftover would look more profitable than keeping the remnant in stock.
 
-In the following :ref:`one-dimensional<onedimensional>` example, the stock contains 3 remnants of length 70, of cost 100 × (70 / 100)² = 49, and new bins of length 100, of cost 100. The items are an item of length 30 and 3 items of length 50: they don't all fit in the remnants. Both objectives use 2 remnants and a new bin, for a cost of 49 + 49 + 100 = 198, and keep the third remnant in stock.
+In the following :ref:`one-dimensional<onedimensional>` example, the stock contains a remnant of length 50, of cost 100 × (50 / 100)² = 25, and new bins of length 100, of cost 100. The items are an item of length 50 and an item of length 30: they don't fit in the remnant, so a new bin is needed.
 
-* With the variable-sized bin packing objective, each remnant contains an item of length 50, and the new bin the last item of length 50 and the item of length 30. Three leftovers of length 20 go back into stock, refunded 100 × (20 / 100)² = 4 each: the net cost is 198 - 12 = 186.
-* With the variable-sized bin packing with leftovers objective, the new bin contains two items of length 50 and is used entirely. The leftovers of length 20 and 40 of the remnants go back into stock, refunded 4 and 100 × (40 / 100)² = 16: the net cost is 198 - 20 = 178.
+* With the variable-sized bin packing objective, both items are packed in the new bin, for a cost of 100, and the remnant stays in stock. A leftover of length 20 goes back into stock, refunded 100 × (20 / 100)² = 4: the net cost is 100 - 4 = 96.
+* With the variable-sized bin packing with leftovers objective, the item of length 50 is packed in the remnant, although it fits in the new bin, for a cost of 25 + 100 = 125. A leftover of length 70 goes back into stock, refunded 100 × (70 / 100)² = 49: the net cost is 125 - 49 = 76. A single piece of length 70, worth 49, is more valuable than a remnant of length 50 and a piece of length 20, worth 25 + 4 = 29.
 
 .. |objective_remnants_vsbpp| image:: img/onedimensional_objective_remnants_variable_sized_bin_packing.png
    :scale: 50%
