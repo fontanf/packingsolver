@@ -1294,6 +1294,11 @@ std::vector<BinPos> compute_bin_type_upper_bounds_variable_sized_bin_packing(
                 bin_type_id,
                 parameters,
                 algorithm_formatter);
+        // The mandatory bins are in all the solutions, even if fewer bins
+        // are enough to pack the items.
+        bin_type_upper_bounds[bin_type_id] = (std::max)(
+                bin_type_upper_bounds[bin_type_id],
+                instance.bin_type(bin_type_id).copies_min);
         if (algorithm_formatter.end_boolean())
             break;
     }

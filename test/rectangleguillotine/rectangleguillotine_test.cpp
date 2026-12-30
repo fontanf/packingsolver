@@ -98,6 +98,16 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_mandatory_bins" / "parameters.csv",
                 fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_mandatory_bins" / "solution.csv",
             }, {
+                // A bin type with two mandatory bins: the two items fit in
+                // one of them, but the other must be in the solution too,
+                // empty. Most algorithms used to stop once all the items
+                // were packed, without the second mandatory bin.
+                fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "items.csv",
+                fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "bins.csv",
+                fs::path(""),
+                fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "parameters.csv",
+                fs::path("data") / "rectangleguillotine" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "solution.csv",
+            }, {
                 fs::path("data") / "rectangleguillotine" / "users" / "2024-11-24" / "items.csv",
                 fs::path("data") / "rectangleguillotine" / "users" / "2024-11-24" / "bins.csv",
                 fs::path(""),

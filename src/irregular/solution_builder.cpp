@@ -116,6 +116,9 @@ void SolutionBuilder::read(
 
     for (const auto& json_bin: j["bins"]) {
         BinPos bin_pos = add_bin(json_bin["id"], json_bin["copies"]);
+        // An empty bin has no "items" (see 'Solution::to_json').
+        if (!json_bin.contains("items"))
+            continue;
         for (const auto& json_item: json_bin["items"]) {
             if (json_item.contains("fixed_item_pos")) {
                 add_fixed_item(bin_pos, json_item["fixed_item_pos"]);

@@ -16,6 +16,7 @@
 #pragma once
 
 #include "packingsolver/algorithms/common.hpp"
+#include "algorithms/mandatory_bins.hpp"
 
 #include "knapsacksolver/instance_builder.hpp"
 #include "knapsacksolver/algorithms/dynamic_programming_primal_dual.hpp"
@@ -273,6 +274,10 @@ DichotomicSearchOutput<Instance, Solution, Output> dichotomic_search(
             Solution solution(instance);
             //std::cout << bpp_solution.number_of_items() << " " << bpp_solution.number_of_bins() << std::endl;
             solution.append_bins(bpp_solution, bin_types_bpp2ps, item_types_bpp2ps);
+            // The bin packing solution may not use all the mandatory bins:
+            // add the empty mandatory bins that it misses.
+            if (solution.number_of_infeasible_bin_copies_min() > 0)
+                solution = add_mandatory_bins(solution);
             //std::cout << solution.number_of_items() << " " << solution.number_of_bins() << std::endl;
             //std::cout << &instance << std::endl;
             std::stringstream ss;

@@ -1138,6 +1138,11 @@ BendersDecompositionOutput packingsolver::irregular::benders_decomposition(
             const onedimensional::SolutionBin& master_bin = master_solution.bin(master_bin_pos);
             std::vector<std::pair<ItemTypeId, ItemPos>> selected_items = aggregate_bin_items(
                     master_bin, instance.number_of_item_types());
+            // An empty bin of the master solution is a mandatory bin.
+            if (selected_items.empty()) {
+                solution.append_empty_bin(master_bin.bin_type_id, master_bin.copies);
+                continue;
+            }
 
             auto subproblem_begin = std::chrono::steady_clock::now();
             Solution packing(instance);

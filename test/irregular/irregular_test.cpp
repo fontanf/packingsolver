@@ -118,6 +118,13 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "irregular" / "tests" / "variable_sized_bin_packing_mandatory_bins.json",
                 fs::path("data") / "irregular" / "tests" / "variable_sized_bin_packing_mandatory_bins_solution.json",
             }, {
+                // A bin type with two mandatory bins: the two items fit in
+                // one of them, but the other must be in the solution too,
+                // empty. Most algorithms used to stop once all the items
+                // were packed, without the second mandatory bin.
+                fs::path("data") / "irregular" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins.json",
+                fs::path("data") / "irregular" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins_solution.json",
+            }, {
                 // Fixed items with several bins: the sub-instances of the
                 // algorithms for several bins, with fewer item types, used to
                 // check the ids of the item types of the fixed items before
