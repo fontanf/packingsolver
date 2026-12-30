@@ -1605,6 +1605,10 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
                 use_dichotomic_search = false;
                 use_tree_search = true;
             }
+        } else {
+            // The tree search packs the bins in the order of the instance:
+            // it ignores the costs and the mandatory bins of the bin types.
+            use_tree_search = false;
         }
         // Automatic selection.
         if (!use_tree_search

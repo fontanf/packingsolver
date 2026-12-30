@@ -68,6 +68,15 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "boxstacks" / "tests" / "variable_sized_bin_packing_two_bin_types" / "parameters.csv",
                 fs::path("data") / "boxstacks" / "tests" / "variable_sized_bin_packing_two_bin_types" / "solution.csv",
             }, {
+                // A bin type with two mandatory bins: the two items fit in
+                // one of them, but the other must be in the solution too,
+                // empty. Most algorithms used to stop once all the items
+                // were packed, without the second mandatory bin.
+                fs::path("data") / "boxstacks" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "items.csv",
+                fs::path("data") / "boxstacks" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "bins.csv",
+                fs::path("data") / "boxstacks" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "parameters.csv",
+                fs::path("data") / "boxstacks" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "solution.csv",
+            }, {
                 // Bin packing with leftovers: the two items should be placed
                 // side by side along X, leaving the leftover along Y.
                 fs::path("data") / "boxstacks" / "tests" / "bin_packing_with_leftovers_leftover_along_y" / "items.csv",

@@ -50,6 +50,7 @@
 #pragma once
 
 #include "packingsolver/algorithms/common.hpp"
+#include "algorithms/mandatory_bins.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -729,6 +730,9 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                                 kp_solution_orig,
                                 0,
                                 number_of_copies);
+                        // Add the empty mandatory bins that it misses.
+                        if (solution_tmp.number_of_infeasible_bin_copies_min() > 0)
+                            solution_tmp = add_mandatory_bins(solution_tmp);
 
                         // Update best solution.
                         std::stringstream ss;
@@ -931,6 +935,11 @@ SequentialValueCorrectionOutput<Instance, Solution, Output> sequential_value_cor
                 fill_rate_spread = std::sqrt(variance) / fill_rate_mean;
             }
         }
+
+        // Add the empty mandatory bins that the solution misses: once all
+        // the items are packed, the remaining mandatory bins aren't opened.
+        if (solution.number_of_infeasible_bin_copies_min() > 0)
+            solution = add_mandatory_bins(solution);
 
         // Update the number of iterations without improvement.
         if (effort_best_solution < solution) {

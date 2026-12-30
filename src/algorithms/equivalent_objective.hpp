@@ -11,7 +11,8 @@
  *   the bins have the same cost, and the cost of a solution is proportional to
  *   its number of bins: the instance is solved as a 'BinPacking' instance. The
  *   'BinPacking' objective has no mandatory bins: the 'copies_min' of the bin
- *   type is reached by adding empty bins to the solutions.
+ *   type is reached by adding empty bins to the solutions (see
+ *   'add_mandatory_bins').
  *
  * This isn't the case for the objectives with leftovers: the positions of the
  * items change the leftovers.
@@ -20,6 +21,7 @@
 #pragma once
 
 #include "packingsolver/algorithms/common.hpp"
+#include "algorithms/mandatory_bins.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -134,13 +136,8 @@ bool optimize_equivalent_objective(
                             equivalent_solution.bin(bin_pos).copies,
                             {bin_type_id});
                 }
-                if (solution.number_of_bins() < bin_type.copies_min) {
-                    solution.append_empty_bin(
-                            bin_type_id,
-                            bin_type.copies_min - solution.number_of_bins());
-                }
                 algorithm_formatter.update_solution(
-                        solution,
+                        add_mandatory_bins(solution),
                         equivalent_output.solution_pool.best_label());
             }
             // The bins used are at least the bins of the bin packing bound,

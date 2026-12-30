@@ -95,7 +95,16 @@ public:
             if (instance.item_type(item_type_id).copies_min > 0)
                 number_of_infeasible_item_copies_min_++;
         }
-        feasible_ = (number_of_infeasible_item_copies_min_ == 0);
+        if (is_variable_sized_bin_packing(instance.objective())) {
+            for (BinTypeId bin_type_id = 0;
+                    bin_type_id < instance.number_of_bin_types();
+                    ++bin_type_id) {
+                if (instance.bin_type(bin_type_id).copies_min > 0)
+                    number_of_infeasible_bin_copies_min_++;
+            }
+        }
+        feasible_ = (number_of_infeasible_item_copies_min_ == 0)
+            && (number_of_infeasible_bin_copies_min_ == 0);
     }
 
     /** Destructor. */
@@ -174,7 +183,8 @@ public:
     {
         return item_copies_feasible_
             && resource_feasible_
-            && (number_of_infeasible_item_copies_min_ == 0);
+            && (number_of_infeasible_item_copies_min_ == 0)
+            && (number_of_infeasible_bin_copies_min_ == 0);
     }
 
     /*
@@ -242,6 +252,12 @@ public:
      * have been packed.
      */
     inline ItemPos number_of_infeasible_item_copies_min() const { return number_of_infeasible_item_copies_min_; }
+
+    /**
+     * Get the number of bin types with fewer copies than their 'copies_min'
+     * (variable-sized bin packing objectives only).
+     */
+    inline BinPos number_of_infeasible_bin_copies_min() const { return number_of_infeasible_bin_copies_min_; }
 
     /** Return 'true' iff no item type has been packed more than 'copies' times. */
     inline bool item_copies_feasible() const { return item_copies_feasible_; }
@@ -472,6 +488,12 @@ private:
      * been packed.
      */
     ItemPos number_of_infeasible_item_copies_min_ = 0;
+
+    /**
+     * Number of bin types with fewer copies than their 'copies_min'
+     * (variable-sized bin packing objectives only).
+     */
+    BinPos number_of_infeasible_bin_copies_min_ = 0;
 
     /** 'true' iff no item type has been packed more than 'copies' times. */
     bool item_copies_feasible_ = true;

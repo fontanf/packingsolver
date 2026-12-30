@@ -395,6 +395,15 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_mandatory_bins" / "parameters.csv",
                 fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_mandatory_bins" / "solution.csv",
             }, {
+                // A bin type with two mandatory bins: the two items fit in
+                // one of them, but the other must be in the solution too,
+                // empty. Most algorithms used to stop once all the items
+                // were packed, without the second mandatory bin.
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "items.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "bins.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "parameters.csv",
+                fs::path("data") / "onedimensional" / "tests" / "variable_sized_bin_packing_unused_mandatory_bins" / "solution.csv",
+            }, {
                 // Single bin and the profit of each item equal to its
                 // length: the knapsack problem is a subset sum problem,
                 // solved with the word RAM dynamic programming.
