@@ -124,7 +124,7 @@ void Solution::update_indicators(
                 - bin.leftover_value);
     net_cost_ += bin.copies * (
             bin_type.cost
-            - instance().leftover_refund(bin.bin_type_id, bin.leftover_value));
+            - instance().leftover_refund(bin.leftover_value));
     staircase_dominated_area_ += bin.copies
         * ((bin_type.aabb_orig.x_max - bin_type.aabb_orig.x_min)
                 * (bin_type.aabb_orig.y_max - bin_type.aabb_orig.y_min)

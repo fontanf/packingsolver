@@ -1475,10 +1475,14 @@ Instance InstanceBuilder::build()
     if (original_instance_ != nullptr)
         copy_cache_from_original_instance();
 
-    // Compute the factor which converts a leftover value into a space.
-    instance_.leftover_value_factor_ = 0;
+    // Compute the price of a unit of leftover value: the cost of the bin
+    // type of largest value when it is empty divided by this value (the
+    // cheapest one if several bin types have this value), so that an empty
+    // bin of this type is refunded its cost. The sub-instances keep the
+    // price of their original instance.
+    instance_.leftover_price_ = 0;
+    double largest_value = 0;
     for (const BinType& bin_type: instance_.bin_types_) {
-        double space = (double)bin_type.area();
         double value = rectangle::leftover_value(
                 instance_.parameters_.leftover_value_type,
                 instance_.parameters_.leftover_mode,
@@ -1488,11 +1492,15 @@ Instance InstanceBuilder::build()
                 0);
         if (value <= 0)
             continue;
-        if (instance_.leftover_value_factor_ == 0
-                || space / value < instance_.leftover_value_factor_) {
-            instance_.leftover_value_factor_ = space / value;
+        double price = bin_type.cost / value;
+        if (value > largest_value
+                || (value == largest_value && price < instance_.leftover_price_)) {
+            largest_value = value;
+            instance_.leftover_price_ = price;
         }
     }
+    if (original_instance_ != nullptr)
+        instance_.leftover_price_ = original_instance_->leftover_price();
 
     return std::move(instance_);
 }

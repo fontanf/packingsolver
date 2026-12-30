@@ -349,7 +349,8 @@ TEST(RectangleGuillotine, VariableSizedBinPackingWithLeftovers)
     // A 100 x 100 bin with 2 copies, a 60 x 60 bin and two 50 x 50 items.
     // The leftovers of a bin are the plate after its last 1-cut and the
     // sub-plate after the last 2-cut of its last first-level sub-plate. The
-    // leftover value factor is 1 / 10000.
+    // leftover price is the cost of the large bin divided by its value
+    // 10000^2: the leftovers of both bin types are refunded at this price.
     for (bool costs: {false, true}) {
         InstanceBuilder instance_builder;
         instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingWithLeftovers);
@@ -363,7 +364,7 @@ TEST(RectangleGuillotine, VariableSizedBinPackingWithLeftovers)
         packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(50, 50);
         instance_builder.set_item_type_copies(item_type_id, 2);
         const Instance instance = instance_builder.build();
-        EXPECT_DOUBLE_EQ(instance.leftover_value_factor(), 1.0 / 10000);
+        EXPECT_DOUBLE_EQ(instance.leftover_price(), (costs? 1.0: 10000.0) / (10000.0 * 10000.0));
 
         // One item in the small bin and one item in a large bin.
         SolutionBuilder small_solution_builder(instance);
@@ -409,14 +410,14 @@ TEST(RectangleGuillotine, VariableSizedBinPackingWithLeftovers)
         EXPECT_EQ(large_solution.total_leftover_value(), large_bin + full_large_bin + small_bin);
         EXPECT_EQ(two_solution.total_leftover_value(), 2 * used_large_bin + small_bin);
         if (costs) {
-            // The large bins are much cheaper.
-            double small_price = 10.0 / 3600;
-            double large_price = 1.0 / 10000;
+            // The large bins are much cheaper. The leftovers of the small bin
+            // are refunded at the price of the large bin.
+            double price = 1.0 / large_bin;
             EXPECT_NEAR(small_solution.net_cost(),
-                    10 - small_price * used_small_bin / 10000
-                    + 1 - large_price * used_large_bin / 10000, 1e-9);
-            EXPECT_NEAR(large_solution.net_cost(), 1 - large_price * full_large_bin / 10000, 1e-9);
-            EXPECT_NEAR(two_solution.net_cost(), 2 * (1 - large_price * used_large_bin / 10000), 1e-9);
+                    10 - price * used_small_bin
+                    + 1 - price * used_large_bin, 1e-9);
+            EXPECT_NEAR(large_solution.net_cost(), 1 - price * full_large_bin, 1e-9);
+            EXPECT_NEAR(two_solution.net_cost(), 2 * (1 - price * used_large_bin), 1e-9);
             EXPECT_TRUE(small_solution < large_solution);
             EXPECT_TRUE(two_solution < large_solution);
             EXPECT_TRUE(small_solution < two_solution);

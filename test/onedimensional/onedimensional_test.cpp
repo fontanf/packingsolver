@@ -593,9 +593,9 @@ TEST(OneDimensional, VariableSizedBinPackingWithLeftovers)
     // the first solution, the item is in the small bin, which is used
     // entirely: the large bin is kept whole. In the second one, the item is
     // in the large bin, which leaves a leftover of length 50, and the small
-    // bin is kept. The leftover value factor is 1 / 100: the leftover is
-    // refunded 50^2 / 100 = 25 units of length, at the price of the large
-    // bin.
+    // bin is kept. The leftover price is the cost of the large bin divided
+    // by its value 100^2: the leftover is refunded a quarter of the cost of
+    // the large bin.
     for (bool costs: {false, true}) {
         InstanceBuilder instance_builder;
         instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingWithLeftovers);
@@ -607,7 +607,7 @@ TEST(OneDimensional, VariableSizedBinPackingWithLeftovers)
         }
         packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(50);
         const Instance instance = instance_builder.build();
-        EXPECT_DOUBLE_EQ(instance.leftover_value_factor(), 1.0 / 100);
+        EXPECT_DOUBLE_EQ(instance.leftover_price(), (costs? 1.0: 100.0) / (100 * 100));
 
         SolutionBuilder small_solution_builder(instance);
         small_solution_builder.add_bin(small_bin_type_id, 1);
@@ -643,6 +643,49 @@ TEST(OneDimensional, VariableSizedBinPackingWithLeftovers)
                 (costs)? large_bin_type_id: small_bin_type_id);
         EXPECT_FALSE(output.is_proven_optimal());
     }
+}
+
+TEST(OneDimensional, VariableSizedBinPackingWithLeftoversSameStockSameNetCost)
+{
+    // A remnant of length 70 and a new bin of length 100, and items of
+    // lengths 40, 30, 30 and 30. In both solutions, the remnant and a new
+    // bin are used, and a single piece of length 40 goes back into stock:
+    // once from the new bin, once from the remnant. The net costs are equal,
+    // whatever the costs of the bins.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingWithLeftovers);
+    packingsolver::BinTypeId remnant_bin_type_id = instance_builder.add_bin_type(70);
+    instance_builder.set_bin_type_cost(remnant_bin_type_id, 49);
+    packingsolver::BinTypeId new_bin_type_id = instance_builder.add_bin_type(100);
+    instance_builder.set_bin_type_cost(new_bin_type_id, 100);
+    packingsolver::ItemTypeId item_type_id_40 = instance_builder.add_item_type(40);
+    packingsolver::ItemTypeId item_type_id_30 = instance_builder.add_item_type(30);
+    instance_builder.set_item_type_copies(item_type_id_30, 3);
+    const Instance instance = instance_builder.build();
+    EXPECT_DOUBLE_EQ(instance.leftover_price(), 100.0 / (100 * 100));
+
+    SolutionBuilder new_leftover_solution_builder(instance);
+    new_leftover_solution_builder.add_bin(remnant_bin_type_id, 1);
+    new_leftover_solution_builder.add_item(0, item_type_id_40);
+    new_leftover_solution_builder.add_item(0, item_type_id_30);
+    new_leftover_solution_builder.add_bin(new_bin_type_id, 1);
+    new_leftover_solution_builder.add_item(1, item_type_id_30);
+    new_leftover_solution_builder.add_item(1, item_type_id_30);
+    const Solution new_leftover_solution = new_leftover_solution_builder.build();
+    SolutionBuilder remnant_leftover_solution_builder(instance);
+    remnant_leftover_solution_builder.add_bin(remnant_bin_type_id, 1);
+    remnant_leftover_solution_builder.add_item(0, item_type_id_30);
+    remnant_leftover_solution_builder.add_bin(new_bin_type_id, 1);
+    remnant_leftover_solution_builder.add_item(1, item_type_id_40);
+    remnant_leftover_solution_builder.add_item(1, item_type_id_30);
+    remnant_leftover_solution_builder.add_item(1, item_type_id_30);
+    const Solution remnant_leftover_solution = remnant_leftover_solution_builder.build();
+    ASSERT_TRUE(new_leftover_solution.feasible());
+    ASSERT_TRUE(remnant_leftover_solution.feasible());
+
+    // 49 + 100 - 40^2 / 100.
+    EXPECT_DOUBLE_EQ(new_leftover_solution.net_cost(), 149 - 16);
+    EXPECT_DOUBLE_EQ(remnant_leftover_solution.net_cost(), 149 - 16);
 }
 
 TEST(OneDimensional, VariableSizedBinPackingWithLeftoversNesting)

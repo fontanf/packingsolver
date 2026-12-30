@@ -681,22 +681,21 @@ def test_column_generation_strips():
 
 
 def test_variable_sized_bin_packing_with_leftovers_remnants():
-    """Three remnants 60x100, of cost 10% of their area, and a new sheet
-    100x100, of cost its area. The three parts 50x100 and the two parts
-    30x100 don't all fit in the remnants. With the variable-sized bin packing
-    objective, two remnants and the new sheet are used (cost 11200). With the
-    variable-sized bin packing with leftovers objective, the three remnants
-    are used and the new sheet only contains one part: the cost is 11800, but
-    the leftover 50x100 of the new sheet is refunded 10000 / 10000 * 5000^2 /
-    10000 = 2500, and the leftovers 10x100 of the two remnants with a part
-    50x100 are refunded 600 / 6000 * 1000^2 / 10000 = 10 each."""
-    costs = {}
+    """Three remnants 60x100 and new sheets 100x100, of cost 10000. A
+    leftover is refunded 10000 / 10000^2 per unit of value, whatever the bin
+    it comes from, so the remnants are given the refund they would get as
+    leftovers: 3600^2 / 10000 = 3600 (otherwise, cutting a new sheet would
+    look more profitable than keeping a remnant in stock). The three parts
+    50x100 and the two parts 30x100 don't all fit in the remnants: both
+    objectives use two remnants and a new sheet (cost 17200), and keep the
+    third remnant in stock. The leftover 10x100 of the remnant with a single
+    part 50x100 is refunded 1000^2 / 10000 = 100."""
     for objective in [
             psg.Objective.VariableSizedBinPacking,
             psg.Objective.VariableSizedBinPackingWithLeftovers]:
         instance_builder = psg.InstanceBuilder()
         instance_builder.set_objective(objective)
-        instance_builder.add_bin_type(60, 100, cost=600, copies=3)
+        instance_builder.add_bin_type(60, 100, cost=3600, copies=3)
         instance_builder.add_bin_type(100, 100, cost=10000, copies=1)
         instance_builder.add_item_type(50, 100, copies=3)
         instance_builder.add_item_type(30, 100, copies=2)
@@ -704,9 +703,7 @@ def test_variable_sized_bin_packing_with_leftovers_remnants():
                 instance_builder.build(),
                 quiet_parameters(optimization_mode=psg.OptimizationMode.NotAnytimeSequential))
         assert output.solution.feasible()
-        costs[objective] = output.solution.cost()
+        assert output.solution.cost() == 17200
+        assert output.solution.bin_copies(0) == 2
         if objective == psg.Objective.VariableSizedBinPackingWithLeftovers:
-            assert output.solution.bin_copies(0) == 3
-            assert output.solution.net_cost() == pytest.approx(11800 - 2500 - 2 * 10)
-    assert costs[psg.Objective.VariableSizedBinPacking] == 11200
-    assert costs[psg.Objective.VariableSizedBinPackingWithLeftovers] == 11800
+            assert output.solution.net_cost() == pytest.approx(17200 - 100)
