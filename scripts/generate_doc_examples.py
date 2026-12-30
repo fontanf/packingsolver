@@ -488,6 +488,38 @@ for name, time_limit, scale in irregular_examples:
 # OneDimensional
 ################
 
+print("onedimensional_objective_remnants_variable_sized_bin_packing")
+subprocess.run([
+    os.path.join(bin_dir, "packingsolver_onedimensional"),
+    "--input", os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing", "instance.json"),
+    "--certificate", os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing", "solution.csv"),
+    "--time-limit", "5",
+], stdout=open(os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing", "output.txt"), "w"), stderr=subprocess.STDOUT)
+subprocess.run([
+    sys.executable, os.path.join("scripts", "visualize_onedimensional.py"),
+    os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing", "solution.csv"),
+    "--output", os.path.join(img, "onedimensional_objective_remnants_variable_sized_bin_packing.png"),
+    "--width", "600",
+    "--height", "400",
+    "--expand-copies",
+])
+
+print("onedimensional_objective_remnants_variable_sized_bin_packing_with_leftovers")
+subprocess.run([
+    os.path.join(bin_dir, "packingsolver_onedimensional"),
+    "--input", os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing_with_leftovers", "instance.json"),
+    "--certificate", os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing_with_leftovers", "solution.csv"),
+    "--time-limit", "5",
+], stdout=open(os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing_with_leftovers", "output.txt"), "w"), stderr=subprocess.STDOUT)
+subprocess.run([
+    sys.executable, os.path.join("scripts", "visualize_onedimensional.py"),
+    os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing_with_leftovers", "solution.csv"),
+    "--output", os.path.join(img, "onedimensional_objective_remnants_variable_sized_bin_packing_with_leftovers.png"),
+    "--width", "600",
+    "--height", "400",
+    "--expand-copies",
+])
+
 print("onedimensional")
 subprocess.run([
     os.path.join(bin_dir, "packingsolver_onedimensional"),

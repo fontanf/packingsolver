@@ -9,5 +9,7 @@
     {"name": "maximum_weight_no", "title": "Maximum weight: without maximum weight"},
     {"name": "maximum_weight_yes", "title": "Maximum weight: with maximum weight"},
     {"name": "maximum_weight_after_no", "title": "Maximum weight after: no limit"},
-    {"name": "maximum_weight_after_yes", "title": "Maximum weight after: with a limit"}
+    {"name": "maximum_weight_after_yes", "title": "Maximum weight after: with a limit"},
+    {"name": "objective_remnants_variable_sized_bin_packing", "title": "Objectives: remnants, variable-sized bin packing"},
+    {"name": "objective_remnants_variable_sized_bin_packing_with_leftovers", "title": "Objectives: remnants, variable-sized bin packing with leftovers"}
 ]

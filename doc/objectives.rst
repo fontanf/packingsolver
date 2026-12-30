@@ -103,6 +103,33 @@ The bin types are the same as in the previous examples, with fewer items, and no
 
 .. example-tabs:: rectangle/objective_variable_sized_bin_packing_with_leftovers
 
+**Example: remnants**
+
+The leftovers of previous cuts, the remnants, are often kept in stock, and should be used before new bins. To use them first, give them a lower cost than the new bins, for example a fraction of their space, since they have already been paid for; the variable-sized bin packing with leftovers objective then also keeps a large leftover in the new bins which have to be used, as a new remnant.
+
+In the following :ref:`one-dimensional<onedimensional>` example, the stock contains 3 remnants of length 60, of cost 6 (10% of their length), and new bins of length 100, of cost 100. The items are 3 items of length 50 and 2 items of length 30: they don't all fit in the remnants.
+
+* With the variable-sized bin packing objective, 2 remnants and a new bin are used, for a cost of 6 + 6 + 100 = 112. The new bin is filled, and the third remnant stays in stock.
+* With the variable-sized bin packing with leftovers objective, the 3 remnants and a new bin are used, for a cost of 6 + 6 + 6 + 100 = 118, but the new bin only contains an item of length 50: its leftover of length 50 is refunded 100 / 100 × 50² / 100 = 25, and the leftovers of length 10 of the two remnants with an item of length 50 are refunded 6 / 60 × 10² / 100 = 0.1 each. The net cost is 118 - 25 - 0.2 = 92.8, against 111.9 for the first solution.
+
+.. |objective_remnants_vsbpp| image:: img/onedimensional_objective_remnants_variable_sized_bin_packing.png
+   :scale: 50%
+
+.. |objective_remnants_vsbppl| image:: img/onedimensional_objective_remnants_variable_sized_bin_packing_with_leftovers.png
+   :scale: 50%
+
+.. list-table::
+   :widths: 1 1
+   :header-rows: 1
+   :align: center
+
+   * - Variable-sized bin packing
+     - Variable-sized bin packing with leftovers
+   * - |objective_remnants_vsbpp|
+     - |objective_remnants_vsbppl|
+
+.. example-tabs:: onedimensional/objective_remnants_variable_sized_bin_packing onedimensional/objective_remnants_variable_sized_bin_packing_with_leftovers
+
 Variable-sized bin packing with cutting costs
 ---------------------------------------------
 
