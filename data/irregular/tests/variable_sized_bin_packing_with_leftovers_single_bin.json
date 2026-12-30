@@ -1,0 +1,3 @@
+{"objective": "variable-sized-bin-packing-with-leftovers",
+ "bin_types": [{"type": "rectangle", "width": 10, "height": 10}],
+ "item_types": [{"type": "rectangle", "width": 5, "height": 10}]}
