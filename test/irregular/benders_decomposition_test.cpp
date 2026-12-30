@@ -60,6 +60,57 @@ TEST(IrregularBendersDecomposition, BinPacking)
     EXPECT_EQ(output.bin_packing_bound, 2);
 }
 
+TEST(IrregularBendersDecomposition, Feasibility)
+{
+    // Feasibility with two bins: the three items fit in them.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::Feasibility);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(shape::build_rectangle(0, 100, 0, 100));
+    instance_builder.set_bin_type_copies(bin_type_id, 2);
+    add_rectangle_item_type(instance_builder, 60, 40, 1, 3);
+    Instance instance = instance_builder.build();
+
+    irregular::Output output = optimize(instance, benders_decomposition_parameters(true));
+    EXPECT_EQ(output.solution_pool.best().feasible(), true);
+    EXPECT_EQ(output.solution_pool.best().number_of_items(), 3);
+    EXPECT_EQ(output.solution_pool.best_label().rfind("BD", 0), 0);
+}
+
+TEST(IrregularBendersDecomposition, FeasibilityInfeasible)
+{
+    // Five items in two bins: by area they fit, but a bin holds at most two
+    // of them. The master problem becomes infeasible once the cuts are
+    // added: the instance is proven infeasible.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::Feasibility);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(shape::build_rectangle(0, 100, 0, 100));
+    instance_builder.set_bin_type_copies(bin_type_id, 2);
+    add_rectangle_item_type(instance_builder, 60, 40, 1, 5);
+    Instance instance = instance_builder.build();
+
+    BendersDecompositionParameters parameters;
+    parameters.verbosity_level = 0;
+    parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
+    parameters.subproblem_use_tree_search_relative_positions = true;
+    BendersDecompositionOutput output = benders_decomposition(instance, parameters);
+    EXPECT_FALSE(output.solution_pool.best().feasible());
+    EXPECT_TRUE(output.is_proven_infeasible);
+}
+
+TEST(IrregularBendersDecomposition, FeasibilitySingleBinNotSupported)
+{
+    // With a single bin, the subproblem would be the instance itself.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::Feasibility);
+    instance_builder.add_bin_type(shape::build_rectangle(0, 100, 0, 100));
+    add_rectangle_item_type(instance_builder, 60, 40, 1, 2);
+    Instance instance = instance_builder.build();
+
+    BendersDecompositionParameters parameters;
+    parameters.verbosity_level = 0;
+    EXPECT_THROW(benders_decomposition(instance, parameters), std::invalid_argument);
+}
+
 TEST(IrregularBendersDecomposition, BinPackingWithoutTreeSearchRelativePositions)
 {
     // Without the tree search on relative positions, the subproblems don't

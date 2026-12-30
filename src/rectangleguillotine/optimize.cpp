@@ -1412,6 +1412,8 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     bool use_dichotomic_search = parameters.use_dichotomic_search;
     bool use_column_generation = parameters.use_column_generation;
     bool use_benders_decomposition = parameters.use_benders_decomposition;
+    if (!benders_decomposition_supported(instance))
+        use_benders_decomposition = false;
     bool use_single_bin_feasibility = parameters.use_single_bin_feasibility;
     bool use_milp_three_spaces = parameters.use_milp_three_spaces;
     if (!milp_three_spaces_supported(instance))
