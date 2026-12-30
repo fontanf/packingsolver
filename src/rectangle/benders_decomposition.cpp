@@ -1442,6 +1442,14 @@ BendersDecompositionOutput packingsolver::rectangle::benders_decomposition(
         // here is not a timeout: it means the (sub-)problem given to the
         // master has no feasible solution at all, which should not happen
         // for a well-formed instance.
+        // For 'Feasibility', the bins are those of the instance: the master
+        // is infeasible if the items don't fit in them (it is then proven
+        // infeasible above if all the cuts are sound).
+        if (master_solution.number_of_bins() == 0
+                && instance.number_of_items() > 0
+                && instance.objective() == Objective::Feasibility) {
+            break;
+        }
         if (master_solution.number_of_bins() == 0
                 && instance.number_of_items() > 0
                 && instance.objective() != Objective::Knapsack) {

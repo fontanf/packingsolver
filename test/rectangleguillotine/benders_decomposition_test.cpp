@@ -284,6 +284,14 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path(""),
                 fs::path(""),
                 fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_unlimited_stages_tall_items_and_stacked_short_items" / "solution.csv",
+            }, {
+                // Feasibility with two bins: three 60 x 40 items in 100 x 100
+                // bins, two per bin.
+                fs::path("data") / "rectangleguillotine" / "tests" / "feasibility_unlimited_stages_two_bins" / "instance.json",
+                fs::path(""),
+                fs::path(""),
+                fs::path(""),
+                fs::path("data") / "rectangleguillotine" / "tests" / "feasibility_unlimited_stages_two_bins" / "solution.csv",
             }}));
 
 TEST(RectangleGuillotineBendersDecomposition, PenalizedResourceNotSupported)
@@ -292,6 +300,35 @@ TEST(RectangleGuillotineBendersDecomposition, PenalizedResourceNotSupported)
     // threshold: the master problem doesn't support it.
     InstanceBuilder instance_builder;
     instance_builder.read((fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_unlimited_stages_penalized_resource" / "instance.json").string());
+    Instance instance = instance_builder.build();
+    EXPECT_FALSE(benders_decomposition_supported(instance));
+}
+
+TEST(RectangleGuillotineBendersDecomposition, FeasibilityInfeasible)
+{
+    // Five 60 x 40 items in two 100 x 100 bins: by area they fit, but a bin
+    // holds at most two of them. The master problem becomes infeasible once
+    // the cuts are added: the instance is proven infeasible.
+    InstanceBuilder instance_builder;
+    instance_builder.read((fs::path("data") / "rectangleguillotine" / "tests" / "feasibility_unlimited_stages_two_bins" / "instance.json").string());
+    instance_builder.set_item_type_copies(0, 5);
+    Instance instance = instance_builder.build();
+
+    BendersDecompositionParameters parameters;
+    parameters.verbosity_level = 0;
+    parameters.optimization_mode = OptimizationMode::Exact;
+    BendersDecompositionOutput output = benders_decomposition(instance, parameters);
+    EXPECT_FALSE(output.solution_pool.best().feasible());
+    EXPECT_TRUE(output.is_proven_infeasible);
+}
+
+TEST(RectangleGuillotineBendersDecomposition, FeasibilitySingleBinNotSupported)
+{
+    // With a single bin, the subproblem would be the instance itself.
+    InstanceBuilder instance_builder;
+    instance_builder.read((fs::path("data") / "rectangleguillotine" / "tests" / "feasibility_unlimited_stages_two_bins" / "instance.json").string());
+    instance_builder.set_bin_type_copies(0, 1);
+    instance_builder.set_item_type_copies(0, 2);
     Instance instance = instance_builder.build();
     EXPECT_FALSE(benders_decomposition_supported(instance));
 }

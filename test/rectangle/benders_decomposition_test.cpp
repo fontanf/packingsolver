@@ -145,7 +145,34 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path(),
                 fs::path("data") / "rectangle" / "tests" / "knapsack_resource_capacity_one_item" / "solution.csv",
                 fs::path("data") / "rectangle" / "tests" / "knapsack_resource_capacity_one_item" / "instance.json",
+            }, {
+                // Feasibility with two bins: three 60 x 40 items in 100 x 100
+                // bins, two per bin.
+                fs::path(),
+                fs::path(),
+                fs::path(),
+                fs::path(),
+                fs::path("data") / "rectangle" / "tests" / "feasibility_two_bins" / "solution.csv",
+                fs::path("data") / "rectangle" / "tests" / "feasibility_two_bins" / "instance.json",
             }}));
+
+TEST(RectangleBendersDecomposition, FeasibilityInfeasible)
+{
+    // Five 60 x 40 items in two 100 x 100 bins: by area they fit, but a bin
+    // holds at most two of them. The master problem becomes infeasible once
+    // the cuts are added: the instance is proven infeasible.
+    InstanceBuilder instance_builder;
+    instance_builder.read((fs::path("data") / "rectangle" / "tests" / "feasibility_two_bins" / "instance.json").string());
+    instance_builder.set_item_type_copies(0, 5);
+    Instance instance = instance_builder.build();
+
+    BendersDecompositionParameters parameters;
+    parameters.verbosity_level = 0;
+    parameters.optimization_mode = OptimizationMode::Exact;
+    BendersDecompositionOutput output = benders_decomposition(instance, parameters);
+    EXPECT_FALSE(output.solution_pool.best().feasible());
+    EXPECT_TRUE(output.is_proven_infeasible);
+}
 
 TEST(RectangleThresholdSchedule, Basic)
 {

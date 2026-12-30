@@ -1317,7 +1317,14 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
     // Benders decomposition only supports these objectives.
     if (instance.objective() != Objective::Knapsack
             && instance.objective() != Objective::BinPacking
-            && !is_variable_sized_bin_packing(instance.objective())) {
+            && !is_variable_sized_bin_packing(instance.objective())
+            && instance.objective() != Objective::Feasibility) {
+        use_benders_decomposition = false;
+    }
+    // With a single bin, the subproblem of a 'Feasibility' instance is the
+    // instance itself.
+    if (instance.objective() == Objective::Feasibility
+            && instance.number_of_bins() <= 1) {
         use_benders_decomposition = false;
     }
     if (instance.number_of_bins() <= 1) {
@@ -1439,7 +1446,8 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
                 && !use_local_search_black_box_optimization
                 && !use_milp_raster
                 && !use_sequential_value_correction
-                && !use_column_generation) {
+                && !use_column_generation
+                && !use_benders_decomposition) {
             if (mean_item_type_copies(instance)
                     > parameters.many_item_type_copies_factor
                     * mean_number_of_items_in_bins) {
