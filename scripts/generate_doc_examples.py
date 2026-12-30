@@ -500,7 +500,6 @@ subprocess.run([
     os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing", "solution.csv"),
     "--output", os.path.join(img, "onedimensional_objective_remnants_variable_sized_bin_packing.png"),
     "--width", "600",
-    "--height", "400",
     "--expand-copies",
 ])
 
@@ -516,7 +515,6 @@ subprocess.run([
     os.path.join(ex, "onedimensional", "objective_remnants_variable_sized_bin_packing_with_leftovers", "solution.csv"),
     "--output", os.path.join(img, "onedimensional_objective_remnants_variable_sized_bin_packing_with_leftovers.png"),
     "--width", "600",
-    "--height", "400",
     "--expand-copies",
 ])
 
