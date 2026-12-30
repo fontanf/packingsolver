@@ -279,6 +279,7 @@ void bind_rectangle(nb::module_& m)
                 },
                 nb::arg("bin_type_id"))
         .def("cost", &Solution::cost)
+        .def("net_cost", &Solution::net_cost)
         .def("number_of_items", &Solution::number_of_items)
         .def("item_copies",
                 [](const Solution& solution, ItemTypeId item_type_id) {
