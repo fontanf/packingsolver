@@ -287,8 +287,12 @@ def test_instance_builder_invalid_argument():
         instance_builder.add_item_type(-1, 5, 5)
     with pytest.raises(ValueError):
         instance_builder.add_item_type(5, 5, 5, copies=0)
-    with pytest.raises(ValueError):
-        instance_builder.add_bin_type(10, 10, 10, copies=1, copies_min=2)
+    # 'copies_min' > 'copies' is checked when the instance is built.
+    bin_instance_builder = psb.InstanceBuilder()
+    bin_instance_builder.add_bin_type(10, 10, 10, copies=1, copies_min=2)
+    bin_instance_builder.add_item_type(5, 5, 5)
+    with pytest.raises(ValueError, match="copies_min"):
+        bin_instance_builder.build()
     # Keyword-only arguments.
     with pytest.raises(TypeError):
         instance_builder.add_item_type(5, 5, 5, 2)

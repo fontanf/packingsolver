@@ -211,8 +211,12 @@ def test_add_type_invalid_keyword():
     instance_builder = psr.InstanceBuilder()
     with pytest.raises(ValueError):
         instance_builder.add_item_type(5, 5, copies=0)
-    with pytest.raises(ValueError):
-        instance_builder.add_bin_type(5, 5, copies=2, copies_min=3)
+    # 'copies_min' > 'copies' is checked when the instance is built.
+    bin_instance_builder = psr.InstanceBuilder()
+    bin_instance_builder.add_bin_type(5, 5, copies=2, copies_min=3)
+    bin_instance_builder.add_item_type(5, 5)
+    with pytest.raises(ValueError, match="copies_min"):
+        bin_instance_builder.build()
     with pytest.raises(TypeError):
         instance_builder.add_item_type(5, 5, unknown=1)
     # Only the dimensions are positional.
