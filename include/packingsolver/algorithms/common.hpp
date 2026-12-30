@@ -132,6 +132,60 @@ inline bool equal_cost(double v1, double v2)
 }
 
 /**
+ * Relative-gap comparisons for the cutting cost, the cost of the bins plus the
+ * cost of the patterns ('VariableSizedBinPackingCuttingCost' objective).
+ *
+ * The cost of the patterns may be much smaller than the cost of the bins: for
+ * example, to minimize the number of bins, then the number of patterns, the
+ * cost of a bin is larger than the largest number of patterns, and the cost
+ * of a pattern is 1. Then, a relative gap on the cutting cost would hide the
+ * differences of a few patterns between two solutions with thousands of bins.
+ * Therefore, when the costs of the bins of the two solutions are equal, the
+ * relative gap is computed on the costs of the patterns only, and when the
+ * costs of the patterns are equal, on the costs of the bins only.
+ */
+inline bool strictly_lesser_cutting_cost(
+        double bin_cost_1,
+        double pattern_cost_1,
+        double bin_cost_2,
+        double pattern_cost_2)
+{
+    if (equal_cost(bin_cost_1, bin_cost_2))
+        return strictly_lesser_cost(pattern_cost_1, pattern_cost_2);
+    if (equal_cost(pattern_cost_1, pattern_cost_2))
+        return strictly_lesser_cost(bin_cost_1, bin_cost_2);
+    return strictly_lesser_cost(
+            bin_cost_1 + pattern_cost_1,
+            bin_cost_2 + pattern_cost_2);
+}
+
+/**
+ * Return true if the bound 'cutting_cost_bound' proves the optimality of a
+ * solution whose costs of the bins and of the patterns are 'bin_cost' and
+ * 'pattern_cost' (see 'strictly_lesser_cutting_cost').
+ *
+ * The bound isn't split between the bins and the patterns: when it is at
+ * least the cost of the bins of the solution, the relative gap is computed
+ * between the part of the bound above the cost of the bins and the cost of
+ * the patterns.
+ */
+inline bool cutting_cost_bound_reached(
+        double cutting_cost_bound,
+        double bin_cost,
+        double pattern_cost)
+{
+    if (pattern_cost > 0
+            && !strictly_lesser_cost(cutting_cost_bound, bin_cost)) {
+        return !strictly_lesser_cost(
+                cutting_cost_bound - bin_cost,
+                pattern_cost);
+    }
+    return !strictly_lesser_cost(
+            cutting_cost_bound,
+            bin_cost + pattern_cost);
+}
+
+/**
  * Absolute-tolerance comparisons for weight.
  *
  * Unlike '*_profit' / '*_cost' above, a weight comparison is typically

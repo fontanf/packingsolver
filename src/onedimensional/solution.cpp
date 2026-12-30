@@ -294,7 +294,11 @@ bool Solution::operator<(const Solution& solution) const
         return strictly_lesser_cost(solution.net_cost(), net_cost());
     } case Objective::VariableSizedBinPackingCuttingCost: {
         // The cost of the bins plus the cost of the distinct patterns.
-        return strictly_lesser_cost(solution.cutting_cost(), cutting_cost());
+        return strictly_lesser_cutting_cost(
+                solution.cost(),
+                solution.pattern_cost(),
+                cost(),
+                pattern_cost());
     } default: {
         std::stringstream ss;
         ss << FUNC_SIGNATURE << ": "
