@@ -45,3 +45,67 @@ TEST(ThreadPool, ThreadTaskThrows)
             run(tasks, true, [&end]() { end = true; }),
             std::runtime_error);
 }
+
+namespace
+{
+
+/** Algorithm formatter with the methods used by the memory monitor. */
+struct MemoryAlgorithmFormatter
+{
+    std::atomic<bool>& end_boolean() { return end; }
+
+    void update_maximum_memory(Megabytes memory_megabytes)
+    {
+        maximum_memory_megabytes = (std::max)(
+                maximum_memory_megabytes,
+                memory_megabytes);
+    }
+
+    std::atomic<bool> end{false};
+
+    Megabytes maximum_memory_megabytes = 0;
+};
+
+struct MemoryParameters
+{
+    optimizationtools::Timer timer;
+
+    OptimizationMode optimization_mode = OptimizationMode::NotAnytime;
+
+    Megabytes memory_limit_megabytes = 0;
+};
+
+}
+
+TEST(ThreadPool, MemoryLimitReached)
+{
+    MemoryAlgorithmFormatter algorithm_formatter;
+    MemoryParameters parameters;
+    parameters.memory_limit_megabytes = 1;
+    // The task only ends if the memory monitor stops it.
+    run({[&algorithm_formatter]() { wait_for_end(algorithm_formatter.end); }},
+            algorithm_formatter,
+            parameters);
+    EXPECT_GE(algorithm_formatter.maximum_memory_megabytes, parameters.memory_limit_megabytes);
+}
+
+TEST(ThreadPool, MemoryLimitNotReached)
+{
+    MemoryAlgorithmFormatter algorithm_formatter;
+    MemoryParameters parameters;
+    parameters.memory_limit_megabytes = 1000000;
+    run({[]() { std::this_thread::sleep_for(std::chrono::milliseconds(1500)); }},
+            algorithm_formatter,
+            parameters);
+    EXPECT_GT(algorithm_formatter.maximum_memory_megabytes, 0);
+    EXPECT_LT(algorithm_formatter.maximum_memory_megabytes, parameters.memory_limit_megabytes);
+}
+
+TEST(ThreadPool, NoMemoryLimit)
+{
+    MemoryAlgorithmFormatter algorithm_formatter;
+    MemoryParameters parameters;
+    run({[]() { }}, algorithm_formatter, parameters);
+    EXPECT_FALSE(algorithm_formatter.end);
+    EXPECT_EQ(algorithm_formatter.maximum_memory_megabytes, 0);
+}

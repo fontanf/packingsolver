@@ -190,6 +190,7 @@ inline std::size_t current_memory_megabytes()
  * Exits when algorithm_formatter.end_boolean() or parameters.timer.needs_to_end()
  * becomes true (either cooperative stop or time limit).  Sets end_boolean to
  * true when current_memory_megabytes() >= parameters.memory_limit_megabytes.
+ * Each measure is reported with algorithm_formatter.update_maximum_memory().
  */
 template<typename AlgorithmFormatter, typename Parameters>
 inline void monitor_memory(
@@ -202,8 +203,9 @@ inline void monitor_memory(
         if (algorithm_formatter.end_boolean()
                 || parameters.timer.needs_to_end())
             break;
-        if (current_memory_megabytes()
-                >= (std::size_t)parameters.memory_limit_megabytes)
+        Megabytes memory_megabytes = (Megabytes)current_memory_megabytes();
+        algorithm_formatter.update_maximum_memory(memory_megabytes);
+        if (memory_megabytes >= parameters.memory_limit_megabytes)
             algorithm_formatter.end_boolean() = true;
     }
 }

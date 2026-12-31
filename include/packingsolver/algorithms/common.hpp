@@ -712,14 +712,28 @@ struct Output: optimizationtools::Output
     /** Elapsed time. */
     double time = 0.0;
 
+    /**
+     * Maximum memory used by the process during the optimization, in
+     * mebibytes.
+     *
+     * It is only measured if a memory limit is set, once per second, while the
+     * main algorithms run (not during the reduction and the first bounds): it
+     * is 0 without a memory limit, or if they end before the first measure. The optimization has been stopped because of the memory limit
+     * iff a memory limit is set and this value is greater than or equal to it.
+     */
+    Megabytes maximum_memory_megabytes = 0;
+
 
     virtual nlohmann::json to_json() const
     {
-        return nlohmann::json {
+        nlohmann::json json = {
             {"Solution", solution_pool.best().to_json()},
             {"SolutionLabel", solution_pool.best_label()},
             {"Time", time}
         };
+        if (maximum_memory_megabytes > 0)
+            json["MaximumMemory"] = maximum_memory_megabytes;
+        return json;
     }
 
     virtual int format_width() const
@@ -737,6 +751,8 @@ struct Output: optimizationtools::Output
         os
             << std::setw(width) << std::left << "Time (s): " << time << std::endl
             ;
+        if (maximum_memory_megabytes > 0)
+            os << std::setw(width) << std::left << "Maximum memory (MiB): " << maximum_memory_megabytes << std::endl;
     }
 };
 

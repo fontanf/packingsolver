@@ -555,6 +555,7 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
         // anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
         algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
+        algorithm_formatter.update_maximum_memory(reduced_output.maximum_memory_megabytes);
 
         // Copy the statistics of the algorithms, which all ran on the
         // reduced instance.
@@ -613,6 +614,7 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
                 {
                     Output equivalent_output = packingsolver::boxstacks::optimize(equivalent_instance, equivalent_parameters);
                     algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
+                    algorithm_formatter.update_maximum_memory(equivalent_output.maximum_memory_megabytes);
                     return equivalent_output;
                 })) {
         algorithm_formatter.end();
