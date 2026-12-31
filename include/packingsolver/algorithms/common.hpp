@@ -765,7 +765,13 @@ struct Parameters: optimizationtools::Parameters
     /** Maximum size of the solution pool. */
     Counter maximum_size_of_the_solution_pool = 1;
 
-    /** New solution callback. */
+    /**
+     * New solution callback: called each time a better solution or a better
+     * bound is found.
+     *
+     * The calls never overlap, but may come from different threads. The output
+     * is only valid during the call.
+     */
     NewSolutionCallback<Instance, Solution, Output> new_solution_callback = [](const Output&) { };
 
     /** JSON search tree path. */
