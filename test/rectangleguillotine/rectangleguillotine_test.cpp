@@ -443,6 +443,54 @@ TEST(RectangleGuillotine, VariableSizedBinPackingWithLeftovers)
     }
 }
 
+TEST(RectangleGuillotine, VariableSizedBinPackingWithLeftoversHardTrim)
+{
+    // Issue #1065: a 1000 x 1000 bin with a left trim of 1 and an item
+    // 700 x 990. With a hard trim, the children of the root of the bin are
+    // the nodes whose parent is the root, and the leftover value is the same
+    // as with a soft trim.
+    std::vector<double> net_costs;
+    for (TrimType trim_type: {TrimType::Hard, TrimType::Soft}) {
+        InstanceBuilder instance_builder;
+        instance_builder.set_objective(packingsolver::Objective::VariableSizedBinPackingWithLeftovers);
+        instance_builder.set_number_of_stages(3);
+        packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(1000, 1000);
+        instance_builder.set_bin_type_cost(bin_type_id, 100);
+        instance_builder.add_trims(
+                bin_type_id,
+                1, trim_type,
+                0, TrimType::Hard,
+                0, TrimType::Hard,
+                0, TrimType::Hard);
+        instance_builder.add_item_type(700, 990, true);
+        const Instance instance = instance_builder.build();
+
+        OptimizeParameters parameters;
+        parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+        const Output output = optimize(instance, parameters);
+        const Solution& solution = output.solution_pool.best();
+        ASSERT_TRUE(solution.feasible());
+        ASSERT_EQ(solution.number_of_different_bins(), 1);
+
+        const SolutionBin& bin = solution.bin(0);
+        for (SolutionNodeId node_id = 0;
+                node_id < (SolutionNodeId)bin.nodes.size();
+                ++node_id) {
+            std::vector<SolutionNodeId> children;
+            for (SolutionNodeId child_id = 0;
+                    child_id < (SolutionNodeId)bin.nodes.size();
+                    ++child_id) {
+                if (bin.nodes[child_id].f == node_id)
+                    children.push_back(child_id);
+            }
+            EXPECT_EQ(bin.nodes[node_id].children, children);
+        }
+        EXPECT_GT(bin.leftover_value, 0);
+        net_costs.push_back(solution.net_cost());
+    }
+    EXPECT_DOUBLE_EQ(net_costs[0], net_costs[1]);
+}
+
 TEST(RectangleGuillotine, SolutionRoadef2018ExtraCut)
 {
     // With the 'Roadef2018' cut type, the extra cut of the last stage

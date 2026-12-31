@@ -107,16 +107,22 @@ double bin_leftover_value(
 {
     if (bin.nodes.empty())
         return bin_leftover_value(leftover_value_type, bin_type);
-    const SolutionNode& root = bin.nodes[0];
-    if (root.children.empty()) {
-        return (unused_node(root))?
-            bin_leftover_value(leftover_value_type, bin_type):
-            0.0;
+    // With hard trims, the children of the root are the trims and the
+    // usable area of the bin, its last child, of depth 0: the first-level
+    // sub-plates are the children of the usable area.
+    SolutionNodeId plates_parent_id = 0;
+    if (!bin.nodes[0].children.empty()
+            && bin.nodes[bin.nodes[0].children.back()].d == 0) {
+        plates_parent_id = bin.nodes[0].children.back();
     }
+    const SolutionNode& plates_parent = bin.nodes[plates_parent_id];
+    // Without first-level sub-plates, the bin is empty.
+    if (plates_parent.children.empty())
+        return bin_leftover_value(leftover_value_type, bin_type);
     double value = 0.0;
-    SolutionNodeId plate_pos = (SolutionNodeId)root.children.size() - 1;
+    SolutionNodeId plate_pos = (SolutionNodeId)plates_parent.children.size() - 1;
     // Plate after the last 1-cut.
-    const SolutionNode& last_plate = bin.nodes[root.children[plate_pos]];
+    const SolutionNode& last_plate = bin.nodes[plates_parent.children[plate_pos]];
     if (unused_node(last_plate)) {
         value += rectangle_leftover_value(
                 leftover_value_type,
@@ -129,7 +135,7 @@ double bin_leftover_value(
     }
     // Sub-plate after the last 2-cut of the last first-level sub-plate.
     if (plate_pos >= 0) {
-        const SolutionNode& plate = bin.nodes[root.children[plate_pos]];
+        const SolutionNode& plate = bin.nodes[plates_parent.children[plate_pos]];
         if (plate.children.size() >= 2) {
             const SolutionNode& sub_plate = bin.nodes[plate.children.back()];
             if (unused_node(sub_plate)) {

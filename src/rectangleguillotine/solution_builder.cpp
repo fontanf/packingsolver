@@ -56,7 +56,7 @@ void SolutionBuilder::add_bin(
             node.b = 0;
             node.t = bin_type.bottom_trim;
             node.item_type_id = -1;
-            root.children.push_back(bin.nodes.size());
+            bin.nodes[root_id].children.push_back(bin.nodes.size());
             bin.nodes.push_back(node);
         }
 
@@ -69,7 +69,7 @@ void SolutionBuilder::add_bin(
             node.b = bin_type.rect.h - bin_type.top_trim;
             node.t = bin_type.rect.h;
             node.item_type_id = -1;
-            root.children.push_back(bin.nodes.size());
+            bin.nodes[root_id].children.push_back(bin.nodes.size());
             bin.nodes.push_back(node);
         }
 
@@ -82,11 +82,11 @@ void SolutionBuilder::add_bin(
             node.b = 0;
             node.t = bin_type.bottom_trim;
             node.item_type_id = -1;
-            root.children.push_back(bin.nodes.size());
+            bin.nodes[root_id].children.push_back(bin.nodes.size());
             bin.nodes.push_back(node);
         }
 
-        if (right_trim && bin_type.top_trim) {
+        if (right_trim && top_trim) {
             SolutionNode node;
             node.d = -1;
             node.f = 0;
@@ -95,7 +95,7 @@ void SolutionBuilder::add_bin(
             node.b = bin_type.rect.h - bin_type.top_trim;
             node.t = bin_type.rect.h;
             node.item_type_id = -1;
-            root.children.push_back(bin.nodes.size());
+            bin.nodes[root_id].children.push_back(bin.nodes.size());
             bin.nodes.push_back(node);
         }
 
@@ -108,7 +108,7 @@ void SolutionBuilder::add_bin(
             node.b = (!bottom_trim)? 0: bin_type.bottom_trim;
             node.t = (!top_trim)? bin_type.rect.h: bin_type.rect.h - bin_type.top_trim;
             node.item_type_id = -1;
-            root.children.push_back(bin.nodes.size());
+            bin.nodes[root_id].children.push_back(bin.nodes.size());
             bin.nodes.push_back(node);
         }
 
@@ -121,7 +121,7 @@ void SolutionBuilder::add_bin(
             node.b = 0;
             node.t = bin_type.bottom_trim;
             node.item_type_id = -1;
-            root.children.push_back(bin.nodes.size());
+            bin.nodes[root_id].children.push_back(bin.nodes.size());
             bin.nodes.push_back(node);
         }
 
@@ -134,7 +134,7 @@ void SolutionBuilder::add_bin(
             node.b = (!bottom_trim)? 0: bin_type.bottom_trim;
             node.t = (!top_trim)? bin_type.rect.h: bin_type.rect.h - bin_type.top_trim;
             node.item_type_id = -1;
-            root.children.push_back(bin.nodes.size());
+            bin.nodes[root_id].children.push_back(bin.nodes.size());
             bin.nodes.push_back(node);
         }
 
@@ -147,7 +147,7 @@ void SolutionBuilder::add_bin(
             node.b = bin_type.rect.h - bin_type.top_trim;
             node.t = bin_type.rect.h;
             node.item_type_id = -1;
-            root.children.push_back(bin.nodes.size());
+            bin.nodes[root_id].children.push_back(bin.nodes.size());
             bin.nodes.push_back(node);
         }
 
@@ -159,7 +159,7 @@ void SolutionBuilder::add_bin(
         node.b = (!bottom_trim)? 0: bin_type.bottom_trim;
         node.t = (!top_trim)? bin_type.rect.h: bin_type.rect.h - bin_type.top_trim;
         node.item_type_id = -1;
-        root.children.push_back(bin.nodes.size());
+        bin.nodes[root_id].children.push_back(bin.nodes.size());
         bin.nodes.push_back(node);
     }
 
@@ -490,8 +490,11 @@ Solution SolutionBuilder::build()
         SolutionNodeId parent_id = bin.nodes.size() - 1;
         while (parent_id != -1) {
             SolutionNode& parent = bin.nodes[parent_id];
-            // Add a final child to the last node if necessary.
-            if (!parent.children.empty()) {
+            // Add a final child to the last node if necessary. With hard
+            // trims, the children of the root are the trims and the usable
+            // area of the bin, which are complete.
+            if (!parent.children.empty()
+                    && bin.nodes[parent.children.back()].d == parent.d + 1) {
                 const SolutionNode& brother = bin.nodes[parent.children.back()];
                 if (parent.r > brother.r + cut_thickness) {
                     SolutionNode child;
