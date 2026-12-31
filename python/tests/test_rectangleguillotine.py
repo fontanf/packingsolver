@@ -624,6 +624,38 @@ def test_parameters():
     assert output.solution.number_of_bins() == 2
 
 
+@pytest.mark.parametrize("item_types", [
+    # Items wider than half the bin.
+    [(60, 40, 2), (38, 19, 2), (39, 20, 2)],
+    # Items wider and taller than half the bin.
+    [(60, 60, 2), (38, 55, 2), (55, 38, 2)],
+])
+@pytest.mark.parametrize("optimization_mode", [
+    psg.OptimizationMode.NotAnytimeSequential,
+    psg.OptimizationMode.NotAnytimeDeterministic,
+])
+def test_reduction_linear_programming_solver(item_types, optimization_mode):
+    """The feasibility checks of the companion absorption of the reduction use
+    the linear programming solver of the parameters (they used to always use
+    CLP, which is not available in the Python module)."""
+    instance_builder = psg.InstanceBuilder()
+    instance_builder.set_objective(psg.Objective.BinPacking)
+    instance_builder.set_number_of_stages_unlimited()
+    instance_builder.add_bin_type(100, 100, copies=20)
+    for width, height, copies in item_types:
+        instance_builder.add_item_type(width, height, copies=copies, oriented=True)
+    instance = instance_builder.build()
+    numbers_of_bins = []
+    for reduce in [True, False]:
+        parameters = quiet_parameters(optimization_mode=optimization_mode)
+        parameters.reduction_parameters.reduce = reduce
+        output = psg.optimize(instance, parameters)
+        assert output.solution.full()
+        assert output.solution.feasible()
+        numbers_of_bins.append(output.solution.number_of_bins())
+    assert numbers_of_bins[0] == numbers_of_bins[1]
+
+
 def test_lifetimes():
     """Outputs and solutions stay valid after their instance is dropped."""
     output = psg.optimize(bin_packing_instance(5), quiet_parameters())

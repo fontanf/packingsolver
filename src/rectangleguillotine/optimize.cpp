@@ -1285,6 +1285,8 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     if (parameters.reduction_parameters.reduce) {
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
+        reduction_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+        reduction_parameters.optimization_mode = parameters.optimization_mode;
         Reduction reduction(instance, reduction_parameters);
 
         if (reduction.proven_infeasible()) {

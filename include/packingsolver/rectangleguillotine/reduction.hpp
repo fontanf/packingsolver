@@ -4,6 +4,8 @@
 
 #include "optimizationtools/utils/parameters.hpp"
 
+#include "columngenerationsolver/commons.hpp"
+
 #include <set>
 
 namespace packingsolver
@@ -111,6 +113,24 @@ struct ReductionParameters: optimizationtools::Parameters
      * maximum.
      */
     ItemPos companion_absorption_maximum_group_size = -1;
+
+    /**
+     * Linear programming solver of the feasibility checks of the companion
+     * absorption.
+     *
+     * Set by 'optimize' from 'OptimizeParameters::linear_programming_solver_name'.
+     */
+    columngenerationsolver::SolverName linear_programming_solver_name
+        = columngenerationsolver::SolverName::CLP;
+
+    /**
+     * Optimization mode of 'optimize': in 'NotAnytimeSequential' mode, the
+     * feasibility checks of the companion absorption are solved on the
+     * calling thread.
+     *
+     * Set by 'optimize' from 'OptimizeParameters::optimization_mode'.
+     */
+    OptimizationMode optimization_mode = OptimizationMode::Anytime;
 };
 
 /**
