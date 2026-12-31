@@ -11,6 +11,36 @@ PackingSolver provides 5 optimization modes:
 * Not-anytime sequential
 * Exact
 
+.. list-table::
+   :header-rows: 1
+
+   * - Mode
+     - Stops by itself
+     - Threads
+     - Deterministic
+   * - ``anytime``
+     - Not in general: use a time limit
+     - Multiple
+     - No
+   * - ``not-anytime``
+     - Yes
+     - Multiple
+     - No
+   * - ``not-anytime-deterministic``
+     - Yes
+     - Multiple
+     - Yes, if no limit is reached
+   * - ``not-anytime-sequential``
+     - Yes
+     - Single
+     - Yes, if no limit is reached
+   * - ``exact``
+     - When the solution is proven optimal: use a time limit
+     - Multiple
+     - No
+
+See :ref:`determinism` for what is guaranteed, and :ref:`optimization_progress` to follow the optimization.
+
 Anytime mode
 ------------
 
@@ -145,9 +175,7 @@ Non-anytime modes are more complex to use, since defining accurately the desired
 
 There are 3 non-anytime modes. The `not-anytime` mode uses multiple threads, typically about 8 threads. The `not-anytime-deterministic` mode uses multiple threads as well, but the result doesn't depend on the order in which the threads find their solutions. The `not-anytime-sequential` mode uses a single thread.
 
-The `not-anytime-deterministic` and `not-anytime-sequential` modes are **deterministic**. The other optimization modes may not be deterministic even if they should be most of the time.
-
-Here, deterministic means that the same input gives the same result when PackingSolver is run again with the same build on the same machine: same operating system, same compiler and standard library, same versions. The result may differ on another platform or with another standard library, since, for example, the order of elements that compare equal when sorting, the iteration order of hash containers and the last bits of floating-point computations may differ.
+The `not-anytime-deterministic` and `not-anytime-sequential` modes are **deterministic**, see :ref:`determinism`.
 
 **Example**
 
@@ -306,3 +334,20 @@ In exact mode, the subproblems whose result a bound relies on are also solved in
             --input instance.json \
             --certificate solution_rectangle.csv \
             --optimization-mode exact
+
+.. _determinism:
+
+Determinism
+-----------
+
+The `not-anytime-deterministic` and `not-anytime-sequential` modes are **deterministic**: the same input gives the same solution and the same bounds when PackingSolver is run again with the same build on the same machine: same operating system, same compiler and standard library, same versions. The result may differ on another platform or with another standard library, since, for example, the order of elements that compare equal when sorting, the iteration order of hash containers and the last bits of floating-point computations may differ.
+
+* **Limits.** This is only guaranteed if the optimization stops by itself. If it is stopped by a time limit, by a memory limit or by the user, the result depends on the speed of the machine at this moment. To get reproducible results in less time, reduce the effort of the algorithms with their :code:`not_anytime_*` parameters instead of setting a time limit.
+* **Times.** The elapsed times are never deterministic.
+* **Both modes may return different solutions.** Each one is reproducible, but they don't run the algorithms the same way.
+
+In the `anytime`, `not-anytime` and `exact` modes, the algorithms run concurrently and share their solutions and bounds: the result may depend on the order in which the threads find them. Two runs often give the same result, but it is not guaranteed. A small difference between two runs in these modes is therefore not enough to conclude that a parameter has an effect.
+
+**Randomness.** Only some algorithms for the :ref:`irregular<irregular>` problem type use random numbers. Their seed is fixed by default, and can be changed with the ``seed`` parameter (``--seed`` with the command-line solver). For the other problem types, the ``--seed`` option has no effect.
+
+**Number of threads.** The number of threads can't be set. It depends on the optimization mode and on the algorithms selected. Use the `not-anytime-sequential` mode to run the algorithms in a single thread.

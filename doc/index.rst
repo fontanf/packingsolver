@@ -9,6 +9,7 @@ PackingSolver's documentation
    objectives
    leftovers
    optimization_modes
+   optimization_progress
    onedimensional
    rectangle
    rectangleguillotine

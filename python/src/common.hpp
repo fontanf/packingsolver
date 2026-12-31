@@ -356,7 +356,7 @@ nb::class_<OptimizeParameters> bind_parameters_base(nb::module_& m)
                 p.new_solution_callback = PythonNewSolutionCallback<Output>(function);
             },
             nb::for_setter(nb::arg("function").none()),
-            "Callable 'f(output)' called each time a new best solution is found.");
+            "Callable 'f(output)' called each time a better solution or a better bound is found. The calls never overlap, and may come from another thread. An exception raised by the callable stops the optimization and is raised again by 'optimize'.");
     return cls;
 }
 
