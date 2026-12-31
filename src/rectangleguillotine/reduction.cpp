@@ -14,6 +14,26 @@ using namespace packingsolver::rectangleguillotine;
 namespace
 {
 
+/** Parameters for a feasibility check of the companion absorption. */
+OptimizeParameters build_check_parameters(
+        const ReductionParameters& parameters)
+{
+    OptimizeParameters check_parameters;
+    check_parameters.verbosity_level = 0;
+    check_parameters.timer = parameters.timer;
+    check_parameters.optimization_mode
+        = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
+        OptimizationMode::NotAnytimeSequential:
+        OptimizationMode::NotAnytimeDeterministic;
+    check_parameters.use_tree_search = true;
+    check_parameters.not_anytime_tree_search_queue_size = parameters.companion_absorption_queue_size;
+    check_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+    // The item type ids of the check solution must be the ones of the check
+    // instance.
+    check_parameters.reduction_parameters.reduce = false;
+    return check_parameters;
+}
+
 /**
  * The consumption schedule 'item_type' has for 'resource_id' in bin type
  * 'bin_type_id' of 'bin_type' (see 'ItemType::resources'), or 'nullptr' if
@@ -575,16 +595,7 @@ bool Reduction::try_absorb_companions(
         }
         Instance check_instance = check_instance_builder.build();
 
-        OptimizeParameters check_parameters;
-        check_parameters.verbosity_level = 0;
-        check_parameters.timer = parameters.timer;
-        check_parameters.optimization_mode = OptimizationMode::NotAnytimeDeterministic;
-        check_parameters.use_tree_search = true;
-        check_parameters.not_anytime_tree_search_queue_size = parameters.companion_absorption_queue_size;
-        // The item type ids of the check solution must be the ones of the
-        // check instance.
-        check_parameters.reduction_parameters.reduce = false;
-        Output check_output = optimize(check_instance, check_parameters);
+        Output check_output = optimize(check_instance, build_check_parameters(parameters));
         const Solution& check_solution = check_output.solution_pool.best();
         if (!check_solution.full()) {
             failed_companion_absorption_checks_.insert(check_key);
@@ -844,14 +855,7 @@ bool Reduction::try_absorb_both_companions(
     }
     Instance check_instance = check_instance_builder.build();
 
-    OptimizeParameters check_parameters;
-    check_parameters.verbosity_level = 0;
-    check_parameters.timer = parameters.timer;
-    check_parameters.optimization_mode = OptimizationMode::NotAnytimeDeterministic;
-    check_parameters.use_tree_search = true;
-    check_parameters.not_anytime_tree_search_queue_size = parameters.companion_absorption_queue_size;
-    check_parameters.reduction_parameters.reduce = false;
-    Output check_output = optimize(check_instance, check_parameters);
+    Output check_output = optimize(check_instance, build_check_parameters(parameters));
     const Solution& check_solution = check_output.solution_pool.best();
     if (!check_solution.full()) {
         failed_companion_absorption_checks_.insert(check_key);
