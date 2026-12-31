@@ -530,6 +530,7 @@ void bind_rectangleguillotine(nb::module_& m)
         .def_rw("sequential_value_correction_tree_search_hypergraph_minimum_queue_size", &OptimizeParameters::sequential_value_correction_tree_search_hypergraph_minimum_queue_size)
         .def_rw("not_anytime_column_generation_strips_automatic_stop_factor", &OptimizeParameters::not_anytime_column_generation_strips_automatic_stop_factor)
         .def_rw("not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes", &OptimizeParameters::not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes)
+        .def_rw("column_generation_strips_use_cutting_planes", &OptimizeParameters::column_generation_strips_use_cutting_planes)
         .def_rw("not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size", &OptimizeParameters::not_anytime_tree_search_hypergraph_infinite_copies_maximum_array_size)
         .def_rw("not_anytime_dichotomic_search_subproblem_tree_search_queue_size", &OptimizeParameters::not_anytime_dichotomic_search_subproblem_tree_search_queue_size)
         .def_rw("reduction_parameters", &OptimizeParameters::reduction_parameters);

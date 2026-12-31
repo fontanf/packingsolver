@@ -74,6 +74,19 @@ where :math:`u` and :math:`v_j` are the dual variables of the bin width and item
 
 The first pricing problem is solved with the dual values set to 0, which gives the strips of largest profit. Since the pricing problems stop early when the time is up, the bound of the column generation (the value of the linear program plus the number of items times the best reduced cost found) is only used when all of them were solved.
 
+Cutting planes
+--------------
+
+Optionally (:code:`--column-generation-strips-use-cutting-planes 1` in the CLI, :code:`column_generation_strips_use_cutting_planes` in Python, disabled by default), subset-row cuts strengthen the linear relaxation. For a set :math:`S` of item types whose total number of copies is odd, summing their demand constraints with multiplier 1/2 and rounding down gives
+
+.. math::
+
+   \sum_{k} \Big\lfloor \frac{1}{2} \sum_{j \in S} x_j^k \Big\rfloor y^k \le \Big\lfloor \frac{1}{2} \sum_{j \in S} q_j \Big\rfloor
+
+With 1 copy per item type and :math:`|S| = 3`, it means that at most one strip contains two items of :math:`S`. They are separated as in the column generation over bins (sets of 3, 5 and 7 item types), see :code:`separate_subset_row_cuts`.
+
+In the pricing problem, a strip with :math:`n` copies of the item types of :math:`S` pays :math:`\lfloor n / 2 \rfloor` times the dual value of the cut. The pricing sub-problems ignore the cuts: the duals of the cuts are only included in the reduced costs of the generated strips. The bound remains valid, since these duals can only make a strip less improving. Taking the cuts into account in the one-dimensional knapsack problems, as penalized resources (as in the column generation over bins), would prevent the use of their dynamic programming algorithm, which makes the pricing much slower.
+
 Search
 ------
 
@@ -92,3 +105,4 @@ Source files
 ------------
 
 * :code:`src/rectangleguillotine/column_generation_strips.hpp`, :code:`src/rectangleguillotine/column_generation_strips.cpp`
+* :code:`src/algorithms/subset_row_cuts.hpp`: the separation of the subset-row cuts, shared with the column generation over bins

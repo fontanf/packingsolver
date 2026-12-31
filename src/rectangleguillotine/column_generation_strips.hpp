@@ -91,6 +91,15 @@ struct ColumnGenerationStripsParameters: packingsolver::Parameters<Instance, Sol
     /** Linear programming solver. */
     columngenerationsolver::SolverName linear_programming_solver_name
         = columngenerationsolver::SolverName::CLP;
+
+    /**
+     * Separate subset-row cuts on the item type rows (see
+     * 'separate_subset_row_cuts').
+     *
+     * The pricing sub-problems ignore the cuts: the duals of the cuts are
+     * only included in the reduced costs of the generated strips.
+     */
+    columngenerationsolver::Activation use_cutting_planes = columngenerationsolver::Activation::Never;
 };
 
 const ColumnGenerationStripsOutput column_generation_strips(

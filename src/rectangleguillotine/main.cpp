@@ -170,6 +170,7 @@ int main(int argc, char *argv[])
             ("sequential-value-correction-tree-search-hypergraph-minimum-queue-size,", po::value<NodeId>(), "")
             ("sequential-value-correction-tree-search-hypergraph-infinite-copies-minimum-queue-size,", po::value<NodeId>(), "")
             ("not-anytime-column-generation-strips-automatic-stop-minimum-number-of-nodes,", po::value<Counter>(), "")
+            ("column-generation-strips-use-cutting-planes,", po::value<bool>(), "separate subset-row cuts in the column generation strips algorithm")
             ("not-anytime-tree-search-hypergraph-infinite-copies-maximum-array-size,", po::value<Counter>(), "")
             ("not-anytime-dichotomic-search-subproblem-tree-search-queue-size,", po::value<Counter>(), "")
             ("not-anytime-tree-search-hypergraph-number-of-operations-per-item,", po::value<Counter>(), "")
@@ -419,6 +420,8 @@ int main(int argc, char *argv[])
             parameters.not_anytime_column_generation_strips_automatic_stop_factor = vm["not-anytime-column-generation-strips-automatic-stop-factor"].as<double>();
         if (vm.count("not-anytime-column-generation-strips-automatic-stop-minimum-number-of-nodes"))
             parameters.not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes = vm["not-anytime-column-generation-strips-automatic-stop-minimum-number-of-nodes"].as<Counter>();
+        if (vm.count("column-generation-strips-use-cutting-planes"))
+            parameters.column_generation_strips_use_cutting_planes = vm["column-generation-strips-use-cutting-planes"].as<bool>();
         if (vm.count("not-anytime-tree-search-maximal-spaces-queue-size"))
             parameters.not_anytime_tree_search_maximal_spaces_queue_size = vm["not-anytime-tree-search-maximal-spaces-queue-size"].as<Counter>();
         if (vm.count("not-anytime-sequential-value-correction-subproblem-tree-search-queue-size"))

@@ -145,6 +145,7 @@ Source files
 ------------
 
 * :code:`src/algorithms/column_generation.hpp`: the model, the pricing problem, the cuts and the scheme for the :code:`bin-packing` objective
+* :code:`src/algorithms/subset_row_cuts.hpp`: the separation of the subset-row cuts, shared with the :ref:`column generation strips <internals_rectangleguillotine_column_generation_strips>` algorithm
 * :code:`src/<problem type>/optimize.cpp`: the pricing algorithms and the parameters of each problem type
 * the column generation and the limited discrepancy search are provided by the `columngenerationsolver <https://github.com/fontanf/columngenerationsolver>`_ library
 * :code:`scripts/doc_figures/generic_algorithms.py`, :code:`scripts/doc_figures/generic_algorithms_model.py`: the figures, computed with the rules above (without the heuristics of the root node)
