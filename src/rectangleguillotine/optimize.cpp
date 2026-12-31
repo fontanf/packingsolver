@@ -1401,28 +1401,30 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         return output;
     }
 
-    optimize_trivial_bound(instance, algorithm_formatter);
+    if (parameters.use_preliminary_bounds) {
+        optimize_trivial_bound(instance, algorithm_formatter);
 
-    if (instance.objective() == Objective::BinPacking
-            || instance.objective() == Objective::BinPackingWithLeftovers
-            || instance.objective() == Objective::Knapsack
-            || is_variable_sized_bin_packing(instance.objective())
-            || instance.objective() == Objective::Feasibility) {
-        optimize_onedimensional_bound(
-                instance,
-                parameters,
-                algorithm_formatter);
-    }
-
-    if (instance.objective() == Objective::BinPacking
-            || instance.objective() == Objective::Feasibility) {
-        if (instance.number_of_bin_types() == 1
-                && (parameters.use_dual_feasible_functions
-                    || instance.number_of_items() <= 100)) {
-            optimize_dual_feasible_functions(
+        if (instance.objective() == Objective::BinPacking
+                || instance.objective() == Objective::BinPackingWithLeftovers
+                || instance.objective() == Objective::Knapsack
+                || is_variable_sized_bin_packing(instance.objective())
+                || instance.objective() == Objective::Feasibility) {
+            optimize_onedimensional_bound(
                     instance,
                     parameters,
                     algorithm_formatter);
+        }
+
+        if (instance.objective() == Objective::BinPacking
+                || instance.objective() == Objective::Feasibility) {
+            if (instance.number_of_bin_types() == 1
+                    && (parameters.use_dual_feasible_functions
+                        || instance.number_of_items() <= 100)) {
+                optimize_dual_feasible_functions(
+                        instance,
+                        parameters,
+                        algorithm_formatter);
+            }
         }
     }
 

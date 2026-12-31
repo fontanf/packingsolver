@@ -6,6 +6,7 @@
 #include "algorithms/thread_pool.hpp"
 
 #include "packingsolver/rectangleguillotine/instance_builder.hpp"
+#include "packingsolver/rectangleguillotine/optimize.hpp"
 
 #include "packingsolver/onedimensional/instance_builder.hpp"
 #include "packingsolver/onedimensional/optimize.hpp"
@@ -2136,15 +2137,22 @@ void ColumnGenerationPricingSolver::generate_lower_stage_patterns(
 
         Instance sub_instance = sub_instance_builder.build();
 
-        ColumnGenerationStripsParameters sub_params;
-        sub_params.verbosity_level = 0;
-        sub_params.optimization_mode = OptimizationMode::NotAnytimeSequential;
-        sub_params.automatic_stop_factor = parameters_.automatic_stop_factor;
-        sub_params.automatic_stop_minimum_number_of_nodes = parameters_.automatic_stop_minimum_number_of_nodes;
-        sub_params.linear_programming_solver_name = parameters_.linear_programming_solver_name;
-        sub_params.timer = parameters_.timer;
-        sub_params.timer.add_end_boolean(&algorithm_formatter_.end_boolean());
-        auto sub_output = column_generation_strips(sub_instance, sub_params);
+        // For now, only the column generation strips algorithm runs on the
+        // sub-instance: no instance reduction and no preliminary bounds.
+        OptimizeParameters sub_optimize_parameters;
+        sub_optimize_parameters.verbosity_level = 0;
+        sub_optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
+        sub_optimize_parameters.linear_programming_solver_name = parameters_.linear_programming_solver_name;
+        sub_optimize_parameters.timer = parameters_.timer;
+        sub_optimize_parameters.timer.add_end_boolean(&algorithm_formatter_.end_boolean());
+        sub_optimize_parameters.reduction_parameters.reduce = false;
+        sub_optimize_parameters.use_preliminary_bounds = false;
+        sub_optimize_parameters.use_column_generation_strips = true;
+        sub_optimize_parameters.not_anytime_column_generation_strips_automatic_stop_factor
+            = parameters_.automatic_stop_factor;
+        sub_optimize_parameters.not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes
+            = parameters_.automatic_stop_minimum_number_of_nodes;
+        rectangleguillotine::Output sub_output = optimize(sub_instance, sub_optimize_parameters);
         if (parameters_.timer.needs_to_end())
             break;
 

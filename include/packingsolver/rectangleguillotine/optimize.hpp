@@ -239,6 +239,16 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      */
     bool use_dual_feasible_functions = false;
 
+    /**
+     * Compute the bounds (trivial bound, onedimensional bound, dual feasible
+     * functions bound) before running the selected algorithms.
+     *
+     * Disabled, e.g., when 'optimize' is called to run a single algorithm,
+     * whose results are then the same as when this algorithm is called
+     * directly.
+     */
+    bool use_preliminary_bounds = true;
+
     /** Use tree search algorithm. */
     bool use_tree_search = false;
 
