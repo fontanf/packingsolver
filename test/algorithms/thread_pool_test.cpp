@@ -99,6 +99,9 @@ TEST(ThreadPool, MemoryLimitNotReached)
             parameters);
     EXPECT_GT(algorithm_formatter.maximum_memory_megabytes, 0);
     EXPECT_LT(algorithm_formatter.maximum_memory_megabytes, parameters.memory_limit_megabytes);
+    // The end boolean also stops what runs after the tasks (e.g. the
+    // post-process).
+    EXPECT_FALSE(algorithm_formatter.end);
 }
 
 TEST(ThreadPool, NoMemoryLimit)
@@ -108,4 +111,29 @@ TEST(ThreadPool, NoMemoryLimit)
     run({[]() { }}, algorithm_formatter, parameters);
     EXPECT_FALSE(algorithm_formatter.end);
     EXPECT_EQ(algorithm_formatter.maximum_memory_megabytes, 0);
+}
+
+TEST(ThreadPool, MemoryMonitorEndsWithTasks)
+{
+    MemoryAlgorithmFormatter algorithm_formatter;
+    MemoryParameters parameters;
+    parameters.memory_limit_megabytes = 1000000;
+    auto begin = std::chrono::steady_clock::now();
+    run({[]() { }}, algorithm_formatter, parameters);
+    auto end = std::chrono::steady_clock::now();
+    // The monitor doesn't wait for its next measure.
+    EXPECT_LT(end - begin, std::chrono::milliseconds(500));
+    EXPECT_FALSE(algorithm_formatter.end);
+}
+
+TEST(ThreadPool, TaskThrowsWithMemoryMonitor)
+{
+    MemoryAlgorithmFormatter algorithm_formatter;
+    MemoryParameters parameters;
+    parameters.memory_limit_megabytes = 1000000;
+    EXPECT_THROW(
+            run({[]() { throw std::runtime_error("task"); }},
+                algorithm_formatter,
+                parameters),
+            std::runtime_error);
 }
