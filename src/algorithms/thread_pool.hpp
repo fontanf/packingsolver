@@ -19,9 +19,11 @@
  */
 
 #include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <exception>
 #include <functional>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -184,41 +186,90 @@ inline std::size_t current_memory_megabytes()
 }
 
 /**
- * Background task that monitors memory usage and signals the algorithms to
- * stop when the memory limit is reached.
+ * Monitor of the memory usage, in a background thread: it signals the
+ * algorithms to stop when the memory limit is reached.
  *
- * Exits when algorithm_formatter.end_boolean() or parameters.timer.needs_to_end()
- * becomes true (either cooperative stop or time limit).  Sets end_boolean to
- * true when current_memory_megabytes() >= parameters.memory_limit_megabytes.
- * Each measure is reported with algorithm_formatter.update_maximum_memory().
+ * Every second, it reports the current memory usage with
+ * 'algorithm_formatter.update_maximum_memory()', and sets
+ * 'algorithm_formatter.end_boolean()' to true if it is greater than or equal
+ * to 'parameters.memory_limit_megabytes'.
+ *
+ * It ends when it is destroyed, or when 'algorithm_formatter.end_boolean()' or
+ * 'parameters.timer.needs_to_end()' becomes true. If the memory limit isn't
+ * reached, it doesn't modify 'algorithm_formatter.end_boolean()', which also
+ * stops what runs after the algorithms (e.g. the post-process).
  */
 template<typename AlgorithmFormatter, typename Parameters>
-inline void monitor_memory(
-        AlgorithmFormatter& algorithm_formatter,
-        const Parameters& parameters)
+class MemoryMonitor
 {
-    while (!algorithm_formatter.end_boolean()
-            && !parameters.timer.needs_to_end()) {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-        if (algorithm_formatter.end_boolean()
-                || parameters.timer.needs_to_end())
-            break;
-        Megabytes memory_megabytes = (Megabytes)current_memory_megabytes();
-        algorithm_formatter.update_maximum_memory(memory_megabytes);
-        if (memory_megabytes >= parameters.memory_limit_megabytes)
-            algorithm_formatter.end_boolean() = true;
+
+public:
+
+    /** Constructor: start the monitor, if there is a memory limit. */
+    MemoryMonitor(
+            AlgorithmFormatter& algorithm_formatter,
+            const Parameters& parameters):
+        algorithm_formatter_(algorithm_formatter),
+        parameters_(parameters)
+    {
+        if (parameters.memory_limit_megabytes > 0)
+            thread_ = std::thread([this]() { monitor(); });
     }
-}
+
+    /** Destructor: end the monitor, without waiting for its next measure. */
+    ~MemoryMonitor()
+    {
+        if (!thread_.joinable())
+            return;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            done_ = true;
+        }
+        condition_variable_.notify_one();
+        thread_.join();
+    }
+
+    MemoryMonitor(const MemoryMonitor&) = delete;
+    MemoryMonitor& operator=(const MemoryMonitor&) = delete;
+
+private:
+
+    void monitor()
+    {
+        std::unique_lock<std::mutex> lock(mutex_);
+        while (!condition_variable_.wait_for(
+                    lock,
+                    std::chrono::seconds(1),
+                    [this]() { return done_; })) {
+            if (algorithm_formatter_.end_boolean()
+                    || parameters_.timer.needs_to_end())
+                return;
+            Megabytes memory_megabytes = (Megabytes)current_memory_megabytes();
+            algorithm_formatter_.update_maximum_memory(memory_megabytes);
+            if (memory_megabytes >= parameters_.memory_limit_megabytes)
+                algorithm_formatter_.end_boolean() = true;
+        }
+    }
+
+    AlgorithmFormatter& algorithm_formatter_;
+
+    const Parameters& parameters_;
+
+    /** Mutex protecting 'done_'. */
+    std::mutex mutex_;
+
+    std::condition_variable condition_variable_;
+
+    /** True when the monitor must end. */
+    bool done_ = false;
+
+    std::thread thread_;
+
+};
 
 /**
  * Overload of 'run' that derives parallelism from 'parameters.optimization_mode'
- * and manages a memory-monitor thread when 'parameters.memory_limit_megabytes > 0'.
- *
- * The monitor is started before the tasks and joined after all tasks finish,
- * also when a task thread can't be started (the tasks already started are
- * then stopped through 'end_boolean').
- * Setting 'end_boolean' to true after the tasks complete is safe because all
- * algorithm threads have already returned at that point.
+ * and monitors the memory usage while the tasks run (see 'MemoryMonitor').
  */
 template<typename AlgorithmFormatter, typename Parameters>
 inline void run(
@@ -226,34 +277,17 @@ inline void run(
         AlgorithmFormatter& algorithm_formatter,
         const Parameters& parameters)
 {
-    std::thread monitor_thread;
-    if (parameters.memory_limit_megabytes > 0) {
-        monitor_thread = std::thread([&algorithm_formatter, &parameters]() {
-            monitor_memory(algorithm_formatter, parameters);
-        });
-    }
-
+    MemoryMonitor<AlgorithmFormatter, Parameters> memory_monitor(
+            algorithm_formatter,
+            parameters);
     std::function<void()> stop = [&algorithm_formatter]() {
         algorithm_formatter.end_boolean() = true;
     };
-    try {
-        // The second argument is an rvalue: with a 'bool' variable, this
-        // overload would be selected again.
-        run(tasks,
-                parameters.optimization_mode != OptimizationMode::NotAnytimeSequential,
-                stop);
-    } catch (...) {
-        if (monitor_thread.joinable()) {
-            algorithm_formatter.end_boolean() = true;
-            monitor_thread.join();
-        }
-        throw;
-    }
-
-    if (monitor_thread.joinable()) {
-        algorithm_formatter.end_boolean() = true;
-        monitor_thread.join();
-    }
+    // The second argument is an rvalue: with a 'bool' variable, this overload
+    // would be selected again.
+    run(tasks,
+            parameters.optimization_mode != OptimizationMode::NotAnytimeSequential,
+            stop);
 }
 
 }
