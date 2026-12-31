@@ -647,6 +647,7 @@ packingsolver::box::Output packingsolver::box::optimize(
         // for anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
         algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
+        algorithm_formatter.update_maximum_memory(reduced_output.maximum_memory_megabytes);
 
         algorithm_formatter.end();
         return output;
@@ -700,6 +701,7 @@ packingsolver::box::Output packingsolver::box::optimize(
                 {
                     Output equivalent_output = packingsolver::box::optimize(equivalent_instance, equivalent_parameters);
                     algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
+                    algorithm_formatter.update_maximum_memory(equivalent_output.maximum_memory_megabytes);
                     return equivalent_output;
                 })) {
         algorithm_formatter.end();

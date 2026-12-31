@@ -473,6 +473,7 @@ def test_json_output(tmp_path):
     # Not recorded by default.
     output = psb.optimize(bin_packing_instance(5), quiet_parameters())
     assert output.json is None
+    assert output.maximum_memory_megabytes == 0
     with pytest.raises(ValueError, match="write_json_output"):
         output.write_json_output(path)
 
