@@ -116,6 +116,12 @@ The guides compare the current area of a node to the area or to the profit of it
    * - 10
      - :math:`C / A / A \times n`
      - Same, favoring the large items.
+   * - 11
+     - :math:`r \times (n / A)^{1.5}`
+     - Same as guide 1, favoring the large items more.
+   * - 12
+     - :math:`r \times (n / A)^2`
+     - Same as guide 11, favoring the large items even more.
 
 By default, guides 4 and 5 are used for the :code:`knapsack` objective, guides 9 and 10 for the :code:`bin-packing-cutting-cost` objective, and guides 0 and 1 for the other objectives.
 
