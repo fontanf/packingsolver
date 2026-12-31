@@ -430,7 +430,7 @@ TEST(Irregular, InstanceBuilderCropBinType)
     item_shape.shape_orig.shape = shape::build_rectangle(10, 10);
     instance_builder.add_item_type({item_shape});
     packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(
-            shape::build_rectangle(100, 100));
+            shape::build_rectangle(0, 100, 0, 100));
     // Inside the part kept.
     instance_builder.add_defect(bin_type_id, -1, {shape::build_rectangle(20, 30, 20, 30)});
     // Across the right and top sides of the part kept.
@@ -622,4 +622,60 @@ TEST(Irregular, WriteJsonRoundTripFixedItems)
             EXPECT_EQ(read_fixed_item.mirror, fixed_item.mirror);
         }
     }
+}
+
+/**
+ * "Algorithms" section of the JSON output: with the reduction, it only
+ * contains the entry of the reduction, which contains the ones of the
+ * algorithms run on the reduced instance.
+ */
+TEST(IrregularJsonOutput, Algorithms)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::BinPacking);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(shape::build_rectangle(0, 100, 0, 100));
+    instance_builder.set_bin_type_copies(bin_type_id, 10);
+    for (int length: {51, 47, 43, 38, 34, 29}) {
+        ItemShape item_shape;
+        item_shape.shape_orig.shape = shape::build_rectangle(0, length, 0, 90 - length);
+        packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type({item_shape});
+        instance_builder.set_item_type_copies(item_type_id, 2);
+    }
+    const Instance instance = instance_builder.build();
+
+    for (packingsolver::OptimizationMode optimization_mode: {
+            packingsolver::OptimizationMode::NotAnytimeSequential,
+            packingsolver::OptimizationMode::NotAnytimeDeterministic,
+            packingsolver::OptimizationMode::NotAnytime}) {
+        for (bool reduce: {false, true}) {
+            OptimizeParameters parameters;
+            parameters.verbosity_level = 0;
+            parameters.optimization_mode = optimization_mode;
+            parameters.reduction_parameters.reduce = reduce;
+            parameters.write_json_output = true;
+            const Output output = optimize(instance, parameters);
+
+            ASSERT_TRUE(output.json.contains("Algorithms"));
+            nlohmann::json algorithms = output.json["Algorithms"];
+            EXPECT_EQ(algorithms.contains("Reduction"), reduce);
+            if (reduce) {
+                EXPECT_EQ(algorithms.size(), 1);
+                ASSERT_TRUE(algorithms["Reduction"].contains("Algorithms"));
+                algorithms = nlohmann::json(algorithms["Reduction"]["Algorithms"]);
+            }
+            EXPECT_GE(algorithms.size(), 2);
+            for (const auto& entry: algorithms.items()) {
+                EXPECT_TRUE(entry.value().contains("Time")) << entry.key();
+                EXPECT_TRUE(entry.value().contains("Solution")) << entry.key();
+                // No information on the subproblems.
+                EXPECT_FALSE(entry.value().contains("Algorithms")) << entry.key();
+            }
+        }
+    }
+
+    // Not recorded by default.
+    OptimizeParameters parameters;
+    parameters.verbosity_level = 0;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    EXPECT_TRUE(optimize(instance, parameters).json.is_null());
 }
