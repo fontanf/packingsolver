@@ -16,6 +16,7 @@ target_sources(PackingSolver_onedimensional PRIVATE
     post_process.cpp
     reduction.cpp
     tree_search.cpp
+    scaled_relaxation.cpp
     trivial_bound.cpp)
 target_include_directories(PackingSolver_onedimensional PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

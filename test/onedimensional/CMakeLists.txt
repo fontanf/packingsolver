@@ -10,7 +10,9 @@ target_sources(PackingSolver_onedimensional_test PRIVATE
     knapsack_with_leftovers_test.cpp
     multiple_choice_knapsack_test.cpp
     multiplicity_enumeration_test.cpp
-    reduction_test.cpp)
+    reduction_test.cpp
+    scaled_relaxation_test.cpp
+    trivial_bound_test.cpp)
 target_include_directories(PackingSolver_onedimensional_test PRIVATE
     ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(PackingSolver_onedimensional_test
