@@ -4,7 +4,7 @@
 #include "packingsolver/onedimensional/solution_builder.hpp"
 
 #include "multiplechoiceknapsacksolver/instance_builder.hpp"
-#include "multiplechoiceknapsacksolver/algorithms/dynamic_programming_bellman.hpp"
+#include "multiplechoiceknapsacksolver/algorithms/dynamic_programming_primal_dual.hpp"
 
 #include <cmath>
 
@@ -227,7 +227,7 @@ MultipleChoiceKnapsackOutput packingsolver::onedimensional::multiple_choice_knap
     mck_parameters.verbosity_level = 0;
     mck_parameters.timer = parameters.timer;
     mck_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
-    auto mck_output = multiplechoiceknapsacksolver::dynamic_programming_bellman_array_rec(
+    auto mck_output = multiplechoiceknapsacksolver::dynamic_programming_primal_dual(
             mck_instance,
             mck_parameters);
     // When interrupted, the dynamic programming returns without solution.

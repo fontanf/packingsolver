@@ -25,9 +25,14 @@ The profit of :math:`t` copies of item type :math:`j` is therefore a function :m
 Algorithm
 ---------
 
-The lengths and the capacity are divided by the greatest common divisor of the lengths of the item types, and the profits are multiplied by the largest power of 2 such that the sum of the largest profit of each group is at most :math:`2^{53}`, then rounded to integers. The problem is solved with the dynamic programming of Bellman over the capacity, implemented in `multiplechoiceknapsacksolver <https://github.com/fontanf/multiplechoiceknapsacksolver>`_, with a recursive scheme to retrieve the solution with a memory linear in the capacity: the groups are split in two halves, the values of each half are computed for all the capacities, which gives the share of the capacity of each half in an optimal solution, and each half is solved recursively with its share.
+The lengths and the capacity are divided by the greatest common divisor of the lengths of the item types, and the profits are multiplied by the largest power of 2 such that the sum of the largest profit of each group is at most :math:`2^{53}`, then rounded to integers. The problem is solved with the primal-dual dynamic programming algorithm (the minimal algorithm of Pisinger, 1995), implemented in `multiplechoiceknapsacksolver <https://github.com/fontanf/multiplechoiceknapsacksolver>`_:
 
-Its running time is proportional to the number of items of the multiple-choice knapsack problem times the capacity. The algorithm is used if this size is at most :math:`2^{27}` (parameter :code:`multiple_choice_knapsack_maximum_size`).
+* the linear relaxation is solved; its solution, the break solution, selects one item in each group, and is feasible;
+* the groups are added one by one to a core, those whose items are the most likely to replace the item of the break solution first, according to their gradients; the selections of items of the groups of the core are enumerated by dynamic programming over their weight, the other groups keeping the item of the break solution;
+* the states which can't lead to a better solution, according to the gradients of the groups outside the core, are removed, and the items of a group which can't lead to a better solution, according to the linear relaxation, are removed before the group is added to the core;
+* the algorithm stops when no state remains: the best solution found is optimal.
+
+The core usually contains few groups, so the running time doesn't grow with the capacity, contrary to the dynamic programming over the whole capacity. In the worst case, it is proportional to the number of items of the multiple-choice knapsack problem times the capacity. The algorithm is used if this size is at most :math:`2^{27}` (parameter :code:`multiple_choice_knapsack_maximum_size`).
 
 Automatic selection
 -------------------
@@ -38,3 +43,9 @@ Source files
 ------------
 
 * :code:`src/onedimensional/multiple_choice_knapsack.hpp`, :code:`src/onedimensional/multiple_choice_knapsack.cpp`
+
+References:
+
+* "A minimal algorithm for the multiple-choice knapsack problem" (Pisinger, 1995)
+
+  * https://doi.org/10.1016/0377-2217(95)00015-I
