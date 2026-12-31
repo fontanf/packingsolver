@@ -10,6 +10,7 @@
 #include "box/trivial.hpp"
 #include "packingsolver/onedimensional/instance_builder.hpp"
 #include "packingsolver/onedimensional/optimize.hpp"
+#include "onedimensional/scaled_relaxation.hpp"
 #include "onedimensional/trivial_bound.hpp"
 #include "algorithms/dichotomic_search.hpp"
 #include "algorithms/sequential_value_correction.hpp"
@@ -82,9 +83,10 @@ void optimize_onedimensional_bound(
     onedim_trivial_bound_parameters.optimization_mode = onedim_parameters.optimization_mode;
     // With many item types, solving the onedimensional instance may take a
     // long time (e.g. column generation), so only its trivial bound is
-    // computed.
+    // computed. With large lengths, it is solved after scaling them (see
+    // 'onedimensional/scaled_relaxation.hpp').
     onedimensional::Output onedim_output = (instance.number_of_item_types() < 100)?
-        onedimensional::optimize(onedim_instance, onedim_parameters):
+        onedimensional::optimize_scaled_relaxation(onedim_instance, onedim_parameters):
         onedimensional::trivial_bound(onedim_instance, onedim_trivial_bound_parameters);
 
     // The one-dimensional instance is a relaxation: if it is infeasible, so

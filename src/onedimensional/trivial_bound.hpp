@@ -12,6 +12,10 @@
  *
  * No bound is computed for the other objectives.
  *
+ * With every objective but the knapsack ones, the instance is also proven
+ * infeasible if an item type doesn't fit in any bin type, or if the total
+ * length of the items exceeds the one of the bins.
+ *
  * These bounds don't depend on how the items can be combined in the bins, so
  * they remain cheap whatever the number of item types. They are used by the
  * other problem types when the full onedimensional relaxation would be too

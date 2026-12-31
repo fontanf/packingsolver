@@ -14,6 +14,39 @@ void trivial_bound_impl(
         const TrivialBoundParameters& parameters,
         AlgorithmFormatter& algorithm_formatter)
 {
+    // With every objective but the knapsack ones, the 'copies_min' copies of
+    // each item type must be packed: the instance is infeasible if one of
+    // them doesn't fit in any bin type, or if their length exceeds the one
+    // of all the bins. In a bin, the copies of an item type take at least
+    // their length minus their nesting length.
+    if (!is_knapsack(instance.objective())) {
+        Length bin_length = 0;
+        for (BinTypeId bin_type_id = 0;
+                bin_type_id < instance.number_of_bin_types();
+                ++bin_type_id) {
+            const BinType& bin_type = instance.bin_type(bin_type_id);
+            bin_length += bin_type.length * bin_type.copies;
+        }
+        Length item_length = 0;
+        for (ItemTypeId item_type_id = 0;
+                item_type_id < instance.number_of_item_types();
+                ++item_type_id) {
+            const ItemType& item_type = instance.item_type(item_type_id);
+            if (item_type.copies_min == 0)
+                continue;
+            if (!instance.fits_some_bin(item_type_id)) {
+                algorithm_formatter.update_is_proven_infeasible("item fit");
+                return;
+            }
+            item_length += item_type.copies_min
+                * (item_type.length - std::max(item_type.nesting_length, (Length)0));
+        }
+        if (item_length > bin_length) {
+            algorithm_formatter.update_is_proven_infeasible("length");
+            return;
+        }
+    }
+
     if (instance.objective() == Objective::Knapsack) {
         // 1D continuous relaxation (length-based Dantzig bound): pool the
         // length of all bins together (ignoring the constraint that items
