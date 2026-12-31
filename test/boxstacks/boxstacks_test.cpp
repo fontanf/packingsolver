@@ -249,3 +249,30 @@ TEST(BoxStacksJsonOutput, Algorithms)
     parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     EXPECT_TRUE(optimize(instance, parameters).json.is_null());
 }
+
+/** The memory limit stops the optimization, and the memory used is reported. */
+TEST(BoxStacksMemoryLimit, Reached)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::Knapsack);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(1500, 1507, 1514);
+    instance_builder.set_bin_type_copies(bin_type_id, 4);
+    for (int i = 0; i < 60; ++i) {
+        packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(
+                150 + (i * 137) % 401,
+                150 + (i * 211) % 401,
+                150 + (i * 293) % 401);
+        instance_builder.set_item_type_stackability_id(item_type_id, item_type_id);
+        instance_builder.set_item_type_copies(item_type_id, 5);
+    }
+    const Instance instance = instance_builder.build();
+
+    OptimizeParameters parameters;
+    parameters.verbosity_level = 0;
+    parameters.timer.set_time_limit(20);
+    parameters.memory_limit_megabytes = 1;
+    const Output output = optimize(instance, parameters);
+    EXPECT_GE(output.maximum_memory_megabytes, parameters.memory_limit_megabytes);
+    EXPECT_LT(output.time, 20);
+    EXPECT_EQ(output.to_json()["MaximumMemory"], output.maximum_memory_megabytes);
+}

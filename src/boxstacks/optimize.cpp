@@ -16,6 +16,7 @@
 #include "algorithms/dichotomic_search.hpp"
 #include "algorithms/sequential_value_correction.hpp"
 #include "algorithms/equivalent_objective.hpp"
+#include "algorithms/thread_pool.hpp"
 
 using namespace packingsolver;
 using namespace packingsolver::boxstacks;
@@ -623,38 +624,44 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
         return output;
     }
 
-    if (instance.number_of_bins() == 1) {
+    // A single task, run in this thread: 'run' monitors the memory usage.
+    std::vector<std::function<void()>> tasks;
+    tasks.push_back([&instance, &parameters, &algorithm_formatter, &output]()
+    {
+        if (instance.number_of_bins() == 1) {
 
-        optimize_sequential_onedimensional_rectangle(
+            optimize_sequential_onedimensional_rectangle(
+                    instance,
+                    parameters,
+                    algorithm_formatter,
+                    output);
+
+        } else {
+
+            optimize_sequential_value_correction(
+                    instance,
+                    parameters,
+                    algorithm_formatter,
+                    output);
+
+        }
+
+        // Last bin post-process, on the best solution. The best solution is
+        // copied since the post-process may replace it.
+        optimize_last_bin_post_process(
                 instance,
                 parameters,
-                algorithm_formatter,
-                output);
+                Solution(output.solution_pool.best()),
+                algorithm_formatter);
 
-    } else {
-
-        optimize_sequential_value_correction(
+        // Other bins post-process, on the best solution.
+        optimize_other_bins_post_process(
                 instance,
                 parameters,
-                algorithm_formatter,
-                output);
-
-    }
-
-    // Last bin post-process, on the best solution. The best solution is
-    // copied since the post-process may replace it.
-    optimize_last_bin_post_process(
-            instance,
-            parameters,
-            Solution(output.solution_pool.best()),
-            algorithm_formatter);
-
-    // Other bins post-process, on the best solution.
-    optimize_other_bins_post_process(
-            instance,
-            parameters,
-            Solution(output.solution_pool.best()),
-            algorithm_formatter);
+                Solution(output.solution_pool.best()),
+                algorithm_formatter);
+    });
+    run(tasks, algorithm_formatter, parameters);
 
     algorithm_formatter.end();
     return output;
