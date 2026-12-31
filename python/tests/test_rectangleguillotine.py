@@ -619,6 +619,9 @@ def test_parameters():
     assert parameters.reduction_parameters.lift_item_dimensions
     parameters.reduction_parameters.lift_item_dimensions = False
     assert not parameters.reduction_parameters.lift_item_dimensions
+    assert parameters.reduction_parameters.absorb_companions
+    parameters.reduction_parameters.absorb_companions = False
+    assert not parameters.reduction_parameters.absorb_companions
     parameters.verbosity_level = 0
     output = psg.optimize(bin_packing_instance(5), parameters)
     assert output.solution.number_of_bins() == 2
@@ -654,6 +657,34 @@ def test_reduction_linear_programming_solver(item_types, optimization_mode):
         assert output.solution.feasible()
         numbers_of_bins.append(output.solution.number_of_bins())
     assert numbers_of_bins[0] == numbers_of_bins[1]
+
+
+@pytest.mark.parametrize("algorithm, label", [
+    ("use_milp_three_spaces", "MILP3S"),
+    ("use_milp_two_staged", "MILP2S"),
+])
+def test_milp_algorithms(algorithm, label):
+    instance_builder = psg.InstanceBuilder()
+    instance_builder.set_objective(psg.Objective.Knapsack)
+    instance_builder.set_first_stage_orientation(psg.CutOrientation.Any)
+    instance_builder.add_bin_type(100, 100)
+    for width, height in [(60, 50), (40, 50), (70, 45), (30, 45), (55, 60)]:
+        instance_builder.add_item_type(width, height, copies=1, oriented=True)
+    parameters = quiet_parameters()
+    setattr(parameters, algorithm, True)
+    output = psg.optimize(instance_builder.build(), parameters)
+    assert label in output.solution_label
+    # All the items but the 55x60 one.
+    assert output.solution.profit() == 9500
+
+
+def test_single_bin_feasibility():
+    parameters = quiet_parameters(use_single_bin_feasibility=True)
+    parameters.reduction_parameters.reduce = False
+    output = psg.optimize(bin_packing_instance(4), parameters)
+    assert output.solution_label.startswith("SB")
+    assert output.solution.full()
+    assert output.solution.number_of_bins() == 1
 
 
 def test_lifetimes():
