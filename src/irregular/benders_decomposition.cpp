@@ -189,6 +189,7 @@ const TreeSearchRelativePositionsResult& tree_search_relative_positions_result(
         sub_parameters.use_tree_search_relative_positions = true;
     }
     sub_parameters.tree_search_relative_positions_growing_subsets = growing_subsets;
+    sub_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
     irregular::Output sub_output = optimize(sub_instance, sub_parameters);
 
     TreeSearchRelativePositionsResult result;
