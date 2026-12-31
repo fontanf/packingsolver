@@ -211,6 +211,7 @@ void optimize_onedimensional_bound(
     onedimensional::Output onedim_output = (instance.number_of_item_types() < 100)?
         onedimensional::optimize(onedim_instance, onedim_parameters):
         onedimensional::trivial_bound(onedim_instance, onedim_trivial_bound_parameters);
+    algorithm_formatter.add_algorithm_output("OnedimensionalBound", onedim_output);
 
     // The one-dimensional instance is a relaxation: if it is infeasible, so
     // is the instance.
@@ -306,7 +307,9 @@ void optimize_dual_feasible_functions(
                         prefix_label("DFF", dff_output.bin_packing_bound_label));
             }
         };
-    rectangle::dual_feasible_functions(rectangle_instance, dff_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "DualFeasibleFunctions",
+            rectangle::dual_feasible_functions(rectangle_instance, dff_parameters));
 }
 
 void optimize_tree_search(
@@ -329,7 +332,9 @@ void optimize_tree_search(
         algorithm_formatter.update_solution(ts_output.solution_pool.best(), "TS " + ts_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ts_output, "TS");
     };
-    tree_search(instance, ts_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "TreeSearch",
+            tree_search(instance, ts_parameters));
 }
 
 void optimize_tree_search_maximal_spaces(
@@ -348,7 +353,9 @@ void optimize_tree_search_maximal_spaces(
     {
         algorithm_formatter.update_solution(ts_output.solution_pool.best(), "TSMS " + ts_output.solution_pool.best_label());
     };
-    tree_search_maximal_spaces(instance, ts_ms_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "TreeSearchMaximalSpaces",
+            tree_search_maximal_spaces(instance, ts_ms_parameters));
 }
 
 void optimize_tree_search_hypergraph_infinite_copies(
@@ -373,7 +380,9 @@ void optimize_tree_search_hypergraph_infinite_copies(
                 "TSHIC");
         algorithm_formatter.update_bounds(ps_output, "TSHIC");
     };
-    tree_search_hypergraph_infinite_copies(instance, tsh_ic_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "TreeSearchHypergraphInfiniteCopies",
+            tree_search_hypergraph_infinite_copies(instance, tsh_ic_parameters));
 }
 
 void optimize_benders_decomposition(
@@ -397,7 +406,9 @@ void optimize_benders_decomposition(
         algorithm_formatter.update_solution(psbd_output.solution_pool.best(), ss.str());
         algorithm_formatter.update_bounds(psbd_output, "BD");
     };
-    benders_decomposition(instance, bd_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "BendersDecomposition",
+            benders_decomposition(instance, bd_parameters));
 }
 
 void optimize_tree_search_hypergraph(
@@ -434,7 +445,9 @@ void optimize_tree_search_hypergraph(
                 "TSH " + ps_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ps_output, "TSH");
     };
-    tree_search_hypergraph(instance, tsh_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "TreeSearchHypergraph",
+            tree_search_hypergraph(instance, tsh_parameters));
 }
 
 void optimize_milp_three_spaces(
@@ -457,7 +470,9 @@ void optimize_milp_three_spaces(
                 ps_output.solution_pool.best(),
                 ps_output.solution_pool.best_label());
     };
-    milp_three_spaces(instance, milp_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "MilpThreeSpaces",
+            milp_three_spaces(instance, milp_parameters));
 }
 
 void optimize_milp_two_staged(
@@ -481,6 +496,7 @@ void optimize_milp_two_staged(
                 ps_output.solution_pool.best_label());
     };
     rectangleguillotine::Output milp_output = milp_two_staged(instance, milp_parameters);
+    algorithm_formatter.add_algorithm_output("MilpTwoStaged", milp_output);
     algorithm_formatter.update_bounds(milp_output);
 }
 
@@ -525,7 +541,9 @@ void optimize_column_generation_strips(
                     prefix_label("CGS", ps_output.open_dimension_y_bound_label));
         }
     };
-    column_generation_strips(instance, cg_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "ColumnGenerationStrips",
+            column_generation_strips(instance, cg_parameters));
 }
 
 void optimize_sequential_strips_onedimensional(
@@ -547,7 +565,9 @@ void optimize_sequential_strips_onedimensional(
                 ps_output.solution_pool.best(),
                 "SSO " + ps_output.solution_pool.best_label());
     };
-    sequential_strips_onedimensional(instance, sso_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "SequentialStripsOnedimensional",
+            sequential_strips_onedimensional(instance, sso_parameters));
 }
 
 /**
@@ -852,7 +872,9 @@ void optimize_sequential_value_correction(
         ss << "SVC q " << queue_size << " it " << pssvc_output.number_of_iterations;
         algorithm_formatter.update_solution(pssvc_output.solution_pool.best(), ss.str());
     };
-    sequential_value_correction<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangleguillotine::Output>(instance, kp_solve, svc_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "SequentialValueCorrection",
+            sequential_value_correction<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangleguillotine::Output>(instance, kp_solve, svc_parameters));
 }
 
 void optimize_dichotomic_search(
@@ -901,6 +923,7 @@ void optimize_dichotomic_search(
                 algorithm_formatter.update_solution(psds_output.solution_pool.best(), ss.str());
             };
         auto ds_output = dichotomic_search<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangleguillotine::Output>(instance, bpp_solve, ds_parameters);
+        algorithm_formatter.add_algorithm_output("DichotomicSearch", ds_output);
 
         // Check end.
         if (algorithm_formatter.end_boolean())
@@ -952,6 +975,7 @@ void optimize_single_bin_feasibility(
                 prefix_label("SB", sub_output.solution_pool.best_label()));
     };
     auto sub_output = optimize(sub_instance, sub_parameters);
+    algorithm_formatter.add_algorithm_output("SingleBinFeasibility", sub_output);
     if (sub_output.is_proven_infeasible) {
         algorithm_formatter.update_bin_packing_bound(
                 2,
@@ -1230,8 +1254,10 @@ void optimize_column_generation(
         algorithm_formatter.update_solution(ps_output.solution_pool.best(), "CG " + ps_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ps_output, "CG");
     };
-    column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangleguillotine::Output>(
-            instance, pricing_function, cg_parameters, lower_bound);
+    algorithm_formatter.add_algorithm_output(
+            "ColumnGeneration",
+            column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangleguillotine::Output>(
+                    instance, pricing_function, cg_parameters, lower_bound));
 }
 
 /**
@@ -1297,6 +1323,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
             // 'reduce_perfect_pairs') take every copy of the bin type while
             // items remain: 'reduction.instance()' is not meaningful.
             algorithm_formatter.update_is_proven_infeasible("reduction");
+            algorithm_formatter.add_algorithm_output("Reduction", output);
             algorithm_formatter.end();
             return output;
         }
@@ -1361,6 +1388,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         // 'update_solution'/'update_bounds' are themselves no-ops for
         // anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
+        algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
 
         // The blocks generated for the instance, if any, are generated when
         // the reduced instance needs them (see 'BlocksCache::
@@ -1410,9 +1438,11 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                 instance,
                 parameters,
                 algorithm_formatter,
-                [](const Instance& equivalent_instance, const OptimizeParameters& equivalent_parameters)
+                [&algorithm_formatter](const Instance& equivalent_instance, const OptimizeParameters& equivalent_parameters)
                 {
-                    return packingsolver::rectangleguillotine::optimize(equivalent_instance, equivalent_parameters);
+                    Output equivalent_output = packingsolver::rectangleguillotine::optimize(equivalent_instance, equivalent_parameters);
+                    algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
+                    return equivalent_output;
                 })) {
         algorithm_formatter.end();
         return output;
@@ -1761,10 +1791,10 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     // its own solution is proven optimal against the bounds already known,
     // which only depends on its own progress.
     // These local formatters share 'local_parameters': silenced (no
-    // messages, no JSON output, no new solution callback), and whose timer
-    // also stops on the shared formatter's end boolean (e.g. set by the
-    // memory monitor), since the algorithms only add the end boolean of the
-    // formatter they report to. A 'unique_ptr' is used since an
+    // messages, no new solution callback), and whose timer also stops on the
+    // shared formatter's end boolean (e.g. set by the memory monitor), since
+    // the algorithms only add the end boolean of the formatter they report to.
+    // Only the "Algorithms" section of their JSON output is kept. A 'unique_ptr' is used since an
     // 'AlgorithmFormatter' is neither copyable nor movable.
     bool deterministic = (parameters.optimization_mode == OptimizationMode::NotAnytimeDeterministic);
     OptimizeParameters local_parameters = parameters;
@@ -1773,7 +1803,6 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     local_parameters.messages_to_stdout = false;
     local_parameters.messages_path = "";
     local_parameters.messages_streams.clear();
-    local_parameters.write_json_output = false;
     local_parameters.new_solution_callback = [](const Output&) { };
     std::vector<std::unique_ptr<Output>> local_outputs;
     std::vector<std::unique_ptr<AlgorithmFormatter>> local_algorithm_formatters;
@@ -1987,6 +2016,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                     local_output->solution_pool.best(),
                     local_output->solution_pool.best_label());
             algorithm_formatter.update_bounds(*local_output);
+            algorithm_formatter.add_algorithm_outputs(*local_output);
         }
     }
 

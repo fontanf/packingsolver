@@ -220,6 +220,7 @@ void optimize_onedimensional_bound(
     onedimensional::Output onedim_output = (instance.number_of_item_types() < 100)?
         onedimensional::optimize(onedim_instance, onedim_parameters):
         onedimensional::trivial_bound(onedim_instance, onedim_trivial_bound_parameters);
+    algorithm_formatter.add_algorithm_output("OnedimensionalBound", onedim_output);
 
     // The one-dimensional instance is a relaxation: if it is infeasible, so
     // is the instance.
@@ -275,7 +276,9 @@ void optimize_dual_feasible_functions(
         {
             algorithm_formatter.update_bounds(dff_output, "DFF");
         };
-    dual_feasible_functions(instance, dff_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "DualFeasibleFunctions",
+            dual_feasible_functions(instance, dff_parameters));
 }
 
 void optimize_conservative_scales(
@@ -298,7 +301,9 @@ void optimize_conservative_scales(
         {
             algorithm_formatter.update_bounds(cs_output, "CS");
         };
-    conservative_scales(instance, cs_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "ConservativeScales",
+            conservative_scales(instance, cs_parameters));
 }
 
 void optimize_bar_relaxation(
@@ -321,7 +326,9 @@ void optimize_bar_relaxation(
         {
             algorithm_formatter.update_bounds(br_output, "BR");
         };
-    bar_relaxation(instance, br_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "BarRelaxation",
+            bar_relaxation(instance, br_parameters));
 }
 
 void optimize_tree_search(
@@ -345,7 +352,9 @@ void optimize_tree_search(
         algorithm_formatter.update_solution(ts_output.solution_pool.best(), "TS " + ts_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ts_output, "TS");
     };
-    tree_search(instance, ts_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "TreeSearch",
+            tree_search(instance, ts_parameters));
 }
 
 /**
@@ -478,7 +487,9 @@ void optimize_sequential_value_correction(
         ss << "SVC q " << queue_size << " it " << pssvc_output.number_of_iterations;
         algorithm_formatter.update_solution(pssvc_output.solution_pool.best(), ss.str());
     };
-    sequential_value_correction<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangle::Output>(instance, kp_solve, svc_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "SequentialValueCorrection",
+            sequential_value_correction<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangle::Output>(instance, kp_solve, svc_parameters));
 }
 
 void optimize_dichotomic_search(
@@ -529,6 +540,7 @@ void optimize_dichotomic_search(
                 algorithm_formatter.update_solution(psds_output.solution_pool.best(), ss.str());
             };
         auto ds_output = dichotomic_search<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangle::Output>(instance, bpp_solve, ds_parameters);
+        algorithm_formatter.add_algorithm_output("DichotomicSearch", ds_output);
 
         // Check end.
         if (algorithm_formatter.end_boolean())
@@ -619,8 +631,10 @@ void optimize_column_generation(
         algorithm_formatter.update_solution(ps_output.solution_pool.best(), "CG " + ps_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ps_output, "CG");
     };
-    column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangle::Output>(
-            instance, pricing_function, cg_parameters, lower_bound);
+    algorithm_formatter.add_algorithm_output(
+            "ColumnGeneration",
+            column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, rectangle::Output>(
+                    instance, pricing_function, cg_parameters, lower_bound));
 }
 
 void optimize_tree_search_maximal_spaces(
@@ -640,7 +654,9 @@ void optimize_tree_search_maximal_spaces(
         algorithm_formatter.update_solution(ts_output.solution_pool.best(), "TSMS " + ts_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ts_output, "TSMS");
     };
-    tree_search_maximal_spaces(instance, ts_ms_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "TreeSearchMaximalSpaces",
+            tree_search_maximal_spaces(instance, ts_ms_parameters));
 }
 
 void optimize_benders_decomposition(
@@ -672,7 +688,9 @@ void optimize_benders_decomposition(
         algorithm_formatter.update_solution(psbd_output.solution_pool.best(), ss.str());
         algorithm_formatter.update_bounds(psbd_output, "BD");
     };
-    benders_decomposition(instance, bd_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "BendersDecomposition",
+            benders_decomposition(instance, bd_parameters));
 }
 
 void optimize_benders_decomposition_contiguity(
@@ -698,7 +716,9 @@ void optimize_benders_decomposition_contiguity(
         algorithm_formatter.update_solution(psbdc_output.solution_pool.best(), ss.str());
         algorithm_formatter.update_bounds(psbdc_output);
     };
-    benders_decomposition_contiguity(instance, bdc_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "BendersDecompositionContiguity",
+            benders_decomposition_contiguity(instance, bdc_parameters));
 }
 
 void optimize_tree_search_packing_classes(
@@ -716,7 +736,9 @@ void optimize_tree_search_packing_classes(
         algorithm_formatter.update_solution(ps_output.solution_pool.best(), "TSPC");
         algorithm_formatter.update_bounds(ps_output, "TSPC");
     };
-    tree_search_packing_classes(instance, tspc_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "TreeSearchPackingClasses",
+            tree_search_packing_classes(instance, tspc_parameters));
 }
 
 /**
@@ -876,6 +898,7 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
             // doc): 'reduction.instance()' is not meaningful to solve at
             // all, so skip straight to reporting the answer.
             algorithm_formatter.update_is_proven_infeasible("reduction");
+            algorithm_formatter.add_algorithm_output("Reduction", output);
             algorithm_formatter.end();
             return output;
         }
@@ -932,6 +955,7 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
         // since 'update_solution'/'update_bounds' are themselves no-ops
         // for anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
+        algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
 
         algorithm_formatter.end();
         return output;
@@ -978,9 +1002,11 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
                 instance,
                 parameters,
                 algorithm_formatter,
-                [](const Instance& equivalent_instance, const OptimizeParameters& equivalent_parameters)
+                [&algorithm_formatter](const Instance& equivalent_instance, const OptimizeParameters& equivalent_parameters)
                 {
-                    return packingsolver::rectangle::optimize(equivalent_instance, equivalent_parameters);
+                    Output equivalent_output = packingsolver::rectangle::optimize(equivalent_instance, equivalent_parameters);
+                    algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
+                    return equivalent_output;
                 })) {
         algorithm_formatter.end();
         return output;
@@ -1311,12 +1337,13 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
     // its own solution is proven optimal against the bounds already known,
     // which only depends on its own progress.
     // These local formatters share 'local_parameters': silenced (no
-    // messages, no JSON output, and no new solution callback, except the one
+    // messages, and no new solution callback, except the one
     // forwarding to the shared formatter, see below), and whose timer
     // also stops on the shared formatter's end boolean (e.g. set by the
     // memory monitor), since the algorithms only add the end boolean of the
     // formatter they report to. A 'unique_ptr' is used since an
-    // 'AlgorithmFormatter' is neither copyable nor movable.
+    // 'AlgorithmFormatter' is neither copyable nor movable. Only the
+    // "Algorithms" section of their JSON output is kept.
     bool deterministic = (parameters.optimization_mode == OptimizationMode::NotAnytimeDeterministic);
     OptimizeParameters local_parameters = parameters;
     local_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
@@ -1324,7 +1351,6 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
     local_parameters.messages_to_stdout = false;
     local_parameters.messages_path = "";
     local_parameters.messages_streams.clear();
-    local_parameters.write_json_output = false;
     local_parameters.new_solution_callback = [](const rectangle::Output&) { };
     // The last bin post-process (see 'optimize_last_bin_post_process') is
     // applied to the best solution of each algorithm, so in that case too,
@@ -1528,6 +1554,7 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
                     local_output->solution_pool.best(),
                     local_output->solution_pool.best_label());
             algorithm_formatter.update_bounds(*local_output);
+            algorithm_formatter.add_algorithm_outputs(*local_output);
         }
     }
 

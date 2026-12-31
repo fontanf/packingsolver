@@ -1,4 +1,5 @@
 #include "packingsolver/boxstacks/instance_builder.hpp"
+#include "packingsolver/boxstacks/optimize.hpp"
 #include "packingsolver/boxstacks/solution.hpp"
 #include "packingsolver/boxstacks/solution_builder.hpp"
 
@@ -192,4 +193,59 @@ TEST(BoxStacks, WriteCsvRoundTripGoals)
     EXPECT_EQ(read_instance.objective(), packingsolver::Objective::Knapsack);
     EXPECT_EQ(read_instance.knapsack_goal(), 1.0445144262560912);
     EXPECT_EQ(read_instance.knapsack_cutoff(), 0.98765432101234567);
+}
+
+/**
+ * "Algorithms" section of the JSON output: with the reduction, it only
+ * contains the entry of the reduction, which contains the ones of the
+ * algorithms run on the reduced instance.
+ */
+TEST(BoxStacksJsonOutput, Algorithms)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::BinPacking);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(100, 100, 100);
+    instance_builder.set_bin_type_copies(bin_type_id, 10);
+    for (int length: {51, 47, 43, 38, 34, 29}) {
+        packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(length, 90 - length, 50);
+        instance_builder.set_item_type_stackability_id(item_type_id, item_type_id);
+        instance_builder.set_item_type_copies(item_type_id, 2);
+    }
+    const Instance instance = instance_builder.build();
+
+    for (packingsolver::OptimizationMode optimization_mode: {
+            packingsolver::OptimizationMode::NotAnytimeSequential,
+            packingsolver::OptimizationMode::NotAnytimeDeterministic,
+            packingsolver::OptimizationMode::NotAnytime}) {
+        for (bool reduce: {false, true}) {
+            OptimizeParameters parameters;
+            parameters.verbosity_level = 0;
+            parameters.optimization_mode = optimization_mode;
+            parameters.reduction_parameters.reduce = reduce;
+            parameters.write_json_output = true;
+            const Output output = optimize(instance, parameters);
+
+            ASSERT_TRUE(output.json.contains("Algorithms"));
+            nlohmann::json algorithms = output.json["Algorithms"];
+            EXPECT_EQ(algorithms.contains("Reduction"), reduce);
+            if (reduce) {
+                EXPECT_EQ(algorithms.size(), 1);
+                ASSERT_TRUE(algorithms["Reduction"].contains("Algorithms"));
+                algorithms = nlohmann::json(algorithms["Reduction"]["Algorithms"]);
+            }
+            EXPECT_GE(algorithms.size(), 2);
+            for (const auto& entry: algorithms.items()) {
+                EXPECT_TRUE(entry.value().contains("Time")) << entry.key();
+                EXPECT_TRUE(entry.value().contains("Solution")) << entry.key();
+                // No information on the subproblems.
+                EXPECT_FALSE(entry.value().contains("Algorithms")) << entry.key();
+            }
+        }
+    }
+
+    // Not recorded by default.
+    OptimizeParameters parameters;
+    parameters.verbosity_level = 0;
+    parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    EXPECT_TRUE(optimize(instance, parameters).json.is_null());
 }

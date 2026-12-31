@@ -81,6 +81,38 @@ public:
             const Output& output,
             const std::string& s = "");
 
+    /**
+     * Add the output of an algorithm to the "Algorithms" section of the JSON
+     * output, with the name of the algorithm as key. If the algorithm runs
+     * several times, the output of the last run is kept.
+     *
+     * 'AlgorithmOutput' may be the output of an algorithm of another problem
+     * type, solving a relaxation. If it has itself an "Algorithms" section
+     * (e.g. the output of 'optimize' on the reduced instance), it is included.
+     */
+    template <typename AlgorithmOutput>
+    void add_algorithm_output(
+            const std::string& name,
+            const AlgorithmOutput& algorithm_output)
+    {
+        if (!parameters_.write_json_output)
+            return;
+        nlohmann::json json = algorithm_output.to_json();
+        auto it = algorithm_output.json.find("Algorithms");
+        if (it != algorithm_output.json.end())
+            json["Algorithms"] = *it;
+        std::lock_guard<std::mutex> lock(mutex_);
+        output_.json["Algorithms"][name] = std::move(json);
+    }
+
+    /**
+     * Add the entries of the "Algorithms" section of the JSON output of
+     * 'output', if any, to the one of this output: for the algorithms which
+     * reported to another algorithm formatter.
+     */
+    void add_algorithm_outputs(
+            const Output& output);
+
     /** Method to call at the end of the algorithm. */
     void end();
 

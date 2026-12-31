@@ -151,6 +151,7 @@ void optimize_trivial_bound(
     trivial_bound_parameters.multiple_choice_knapsack_maximum_size
         = parameters.multiple_choice_knapsack_maximum_size;
     onedimensional::Output trivial_bound_output = trivial_bound(instance, trivial_bound_parameters);
+    algorithm_formatter.add_algorithm_output("TrivialBound", trivial_bound_output);
     algorithm_formatter.update_bounds(trivial_bound_output, "trivial");
 }
 
@@ -168,7 +169,9 @@ void optimize_dual_feasible_functions(
         {
             algorithm_formatter.update_bounds(dff_output, "DFF");
         };
-    dual_feasible_functions(instance, dff_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "DualFeasibleFunctions",
+            dual_feasible_functions(instance, dff_parameters));
 }
 
 void optimize_dynamic_programming(
@@ -188,7 +191,9 @@ void optimize_dynamic_programming(
         update_solution_with_grouped_bins(algorithm_formatter, dp_output.solution_pool.best(), "DP " + dp_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(dp_output, "DP");
     };
-    dynamic_programming(instance, dp_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "DynamicProgramming",
+            dynamic_programming(instance, dp_parameters));
 }
 
 void optimize_tree_search(
@@ -210,7 +215,9 @@ void optimize_tree_search(
         update_solution_with_grouped_bins(algorithm_formatter, ts_output.solution_pool.best(), "TS " + ts_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ts_output, "TS");
     };
-    tree_search(instance, ts_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "TreeSearch",
+            tree_search(instance, ts_parameters));
 }
 
 void optimize_sequential_value_correction(
@@ -289,7 +296,9 @@ void optimize_sequential_value_correction(
         ss << "SVC q " << queue_size << " it " << pssvc_output.number_of_iterations;
         algorithm_formatter.update_solution(pssvc_output.solution_pool.best(), ss.str());
     };
-    sequential_value_correction<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(instance, kp_solve, svc_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "SequentialValueCorrection",
+            sequential_value_correction<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(instance, kp_solve, svc_parameters));
 }
 
 void optimize_dichotomic_search(
@@ -345,6 +354,7 @@ void optimize_dichotomic_search(
                 update_solution_with_grouped_bins(algorithm_formatter, psds_output.solution_pool.best(), ss.str());
             };
         auto ds_output = dichotomic_search<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(instance, bpp_solve, ds_parameters);
+        algorithm_formatter.add_algorithm_output("DichotomicSearch", ds_output);
 
         // Check end.
         if (algorithm_formatter.end_boolean())
@@ -393,6 +403,7 @@ void optimize_knapsack_with_leftovers(
         algorithm_formatter.update_bounds(kpl_output, "KPL");
     };
     auto kpl_output = knapsack_with_leftovers(instance, kpl_parameters);
+    algorithm_formatter.add_algorithm_output("KnapsackWithLeftovers", kpl_output);
     algorithm_formatter.update_solution(kpl_output.solution_pool.best(), "KPL");
     algorithm_formatter.update_bounds(kpl_output, "KPL");
 }
@@ -407,6 +418,7 @@ void optimize_multiple_choice_knapsack(
     mck_parameters.timer = parameters.timer;
     mck_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     auto mck_output = multiple_choice_knapsack(instance, mck_parameters);
+    algorithm_formatter.add_algorithm_output("MultipleChoiceKnapsack", mck_output);
     algorithm_formatter.update_solution(mck_output.solution_pool.best(), "MCK");
     algorithm_formatter.update_bounds(mck_output, "MCK");
 }
@@ -470,8 +482,10 @@ void optimize_column_generation_patterns(
         algorithm_formatter.update_solution(ps_output.solution_pool.best(), "CGP " + ps_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ps_output, "CGP");
     };
-    column_generation_patterns<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(
-            instance, pricing_function, cgp_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "ColumnGenerationPatterns",
+            column_generation_patterns<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(
+                    instance, pricing_function, cgp_parameters));
 }
 
 void optimize_column_generation(
@@ -588,8 +602,10 @@ void optimize_column_generation(
         update_solution_with_grouped_bins(algorithm_formatter, ps_output.solution_pool.best(), "CG " + ps_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ps_output, "CG");
     };
-    column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(
-            instance, pricing_function, cg_parameters, lower_bound);
+    algorithm_formatter.add_algorithm_output(
+            "ColumnGeneration",
+            column_generation<Instance, InstanceBuilder, Solution, AlgorithmFormatter, onedimensional::Output>(
+                    instance, pricing_function, cg_parameters, lower_bound));
 }
 
 void optimize_milp_assignment(
@@ -614,7 +630,9 @@ void optimize_milp_assignment(
         update_solution_with_grouped_bins(algorithm_formatter, ps_output.solution_pool.best(), "MA " + ps_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ps_output, "MA");
     };
-    milp_assignment(instance, ma_parameters, lower_bound);
+    algorithm_formatter.add_algorithm_output(
+            "MilpAssignment",
+            milp_assignment(instance, ma_parameters, lower_bound));
 }
 
 void optimize_multiplicity_enumeration(
@@ -662,7 +680,9 @@ void optimize_multiplicity_enumeration(
         update_solution_with_grouped_bins(algorithm_formatter, ps_output.solution_pool.best(), "ME " + ps_output.solution_pool.best_label());
         algorithm_formatter.update_bounds(ps_output, "ME");
     };
-    multiplicity_enumeration(instance, me_parameters);
+    algorithm_formatter.add_algorithm_output(
+            "MultiplicityEnumeration",
+            multiplicity_enumeration(instance, me_parameters));
 }
 
 /**
@@ -788,6 +808,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                 instance_without_spacing,
                 parameters_without_spacing);
         report_output(output_without_spacing);
+        algorithm_formatter.add_algorithm_output("WithoutSpacing", output_without_spacing);
         algorithm_formatter.end();
         return output;
     }
@@ -878,6 +899,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
             // is not meaningful to solve at all, so skip straight to
             // reporting the answer.
             algorithm_formatter.update_is_proven_infeasible("reduction");
+            algorithm_formatter.add_algorithm_output("Reduction", output);
             algorithm_formatter.end();
             return output;
         }
@@ -929,6 +951,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         // 'update_bounds' are themselves no-ops for anything that doesn't
         // improve on what is already recorded.
         report_reduced_output(reduced_output);
+        algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
 
         algorithm_formatter.end();
         return output;
@@ -982,9 +1005,11 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                 instance,
                 parameters,
                 algorithm_formatter,
-                [](const Instance& equivalent_instance, const OptimizeParameters& equivalent_parameters)
+                [&algorithm_formatter](const Instance& equivalent_instance, const OptimizeParameters& equivalent_parameters)
                 {
-                    return packingsolver::onedimensional::optimize(equivalent_instance, equivalent_parameters);
+                    Output equivalent_output = packingsolver::onedimensional::optimize(equivalent_instance, equivalent_parameters);
+                    algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
+                    return equivalent_output;
                 })) {
         algorithm_formatter.end();
         return output;
@@ -1206,11 +1231,12 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     // its own solution is proven optimal against the bounds already known,
     // which only depends on its own progress.
     // These local formatters share 'local_parameters': silenced (no
-    // messages, no JSON output, no new solution callback), and whose timer
+    // messages, no new solution callback), and whose timer
     // also stops on the shared formatter's end boolean (e.g. set by the
     // memory monitor), since the algorithms only add the end boolean of the
     // formatter they report to. A 'unique_ptr' is used since an
-    // 'AlgorithmFormatter' is neither copyable nor movable.
+    // 'AlgorithmFormatter' is neither copyable nor movable. Only the
+    // "Algorithms" section of their JSON output is kept.
     bool deterministic = (parameters.optimization_mode == OptimizationMode::NotAnytimeDeterministic);
     OptimizeParameters local_parameters = parameters;
     local_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
@@ -1218,7 +1244,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     local_parameters.messages_to_stdout = false;
     local_parameters.messages_path = "";
     local_parameters.messages_streams.clear();
-    local_parameters.write_json_output = false;
     local_parameters.new_solution_callback = [](const Output&) { };
     std::vector<std::unique_ptr<Output>> local_outputs;
     std::vector<std::unique_ptr<AlgorithmFormatter>> local_algorithm_formatters;
@@ -1340,6 +1365,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                     local_output->solution_pool.best(),
                     local_output->solution_pool.best_label());
             algorithm_formatter.update_bounds(*local_output);
+            algorithm_formatter.add_algorithm_outputs(*local_output);
         }
     }
 

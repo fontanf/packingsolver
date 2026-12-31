@@ -364,6 +364,18 @@ void AlgorithmFormatter::update_bounds(
     }
 }
 
+void AlgorithmFormatter::add_algorithm_outputs(
+        const Output& output)
+{
+    if (!parameters_.write_json_output)
+        return;
+    auto it = output.json.find("Algorithms");
+    if (it == output.json.end())
+        return;
+    std::lock_guard<std::mutex> lock(mutex_);
+    output_.json["Algorithms"].update(*it);
+}
+
 void AlgorithmFormatter::end()
 {
     output_.time = parameters_.timer.elapsed_time();
