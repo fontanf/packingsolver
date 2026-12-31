@@ -857,6 +857,26 @@ BranchingScheme::Node BranchingScheme::child_tmp(
     return node;
 }
 
+void BranchingScheme::Children::link(const Instance& instance)
+{
+    number_of_stacks = instance.number_of_stacks();
+    next.reserve(number_of_stacks + nodes.capacity());
+    next.assign(number_of_stacks, -1);
+    for (ItemPos pos = 0; pos < (ItemPos)nodes.size(); ++pos)
+        link_node(instance, pos);
+}
+
+void BranchingScheme::Children::link_node(
+        const Instance& instance,
+        ItemPos pos)
+{
+    ItemPos link = instance.item_type(nodes[pos]->item_type_id_1).stack_id;
+    while (next[link] != -1)
+        link = number_of_stacks + next[link];
+    next[link] = pos;
+    next.push_back(-1);
+}
+
 std::vector<std::shared_ptr<BranchingScheme::Node>> BranchingScheme::children(
         const std::shared_ptr<Node>& pparent) const
 {
@@ -880,7 +900,13 @@ std::vector<std::shared_ptr<BranchingScheme::Node>> BranchingScheme::children(
     //        << std::endl;
     //}
 
-    std::vector<std::shared_ptr<BranchingScheme::Node>> cs;
+    Children cs;
+    // Usually, at most one child for each rotation of the item of each stack.
+    cs.nodes.reserve(2 * instance().number_of_stacks());
+    if (instance().parameters().cut_type != CutType::Roadef2018
+            && instance().number_of_defects() == 0) {
+        cs.link(instance());
+    }
 
     // Compute df_max
     Depth df_max = 2;
@@ -908,7 +934,7 @@ std::vector<std::shared_ptr<BranchingScheme::Node>> BranchingScheme::children(
 
         // Simple dominance rule
         bool stop = false;
-        for (const auto& child: cs) {
+        for (const auto& child: cs.nodes) {
             if (df == 1
                     && child->x1_curr == parent.x1_curr
                     && child->y2_curr == parent.y2_curr) {
@@ -1077,7 +1103,7 @@ std::vector<std::shared_ptr<BranchingScheme::Node>> BranchingScheme::children(
         bool has_df_2 = false;
         bool has_df_1 = false;
         bool has_df_0 = false;
-        for (const auto& child: cs) {
+        for (const auto& child: cs.nodes) {
             if (child->number_of_bins == parent.number_of_bins)
                 has_df_0 = true;
             if (child->number_of_bins == parent.number_of_bins
@@ -1090,7 +1116,7 @@ std::vector<std::shared_ptr<BranchingScheme::Node>> BranchingScheme::children(
             }
         }
 
-        for (auto it = cs.begin(); it != cs.end();) {
+        for (auto it = cs.nodes.begin(); it != cs.nodes.end();) {
             bool b = true;
             bool dominated = false;
             const auto& child = *it;
@@ -1108,12 +1134,12 @@ std::vector<std::shared_ptr<BranchingScheme::Node>> BranchingScheme::children(
                 dominated = true;
             }
             if (dominated) {
-                if (std::next(it) != cs.end()) {
-                    *it = cs.back();
-                    cs.pop_back();
+                if (std::next(it) != cs.nodes.end()) {
+                    *it = cs.nodes.back();
+                    cs.nodes.pop_back();
                     b = false;
                 } else {
-                    cs.pop_back();
+                    cs.nodes.pop_back();
                     break;
                 }
             }
@@ -1128,7 +1154,7 @@ std::vector<std::shared_ptr<BranchingScheme::Node>> BranchingScheme::children(
     //        std::cout << "* " << insertion << std::endl;
     //    }
     //}
-    return cs;
+    return std::move(cs.nodes);
 }
 
 Area BranchingScheme::waste(
@@ -1254,7 +1280,7 @@ BranchingScheme::Front BranchingScheme::front(
 }
 
 void BranchingScheme::insertion_1_item(
-        std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+        Children& children,
         const std::shared_ptr<Node>& pparent,
         ItemTypeId item_type_id,
         bool rotate,
@@ -1333,7 +1359,7 @@ void BranchingScheme::insertion_1_item(
 }
 
 void BranchingScheme::insertion_2_items(
-        std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+        Children& children,
         const std::shared_ptr<Node>& pparent,
         ItemTypeId item_type_id_1,
         bool rotate1,
@@ -1387,7 +1413,7 @@ void BranchingScheme::insertion_2_items(
 }
 
 void BranchingScheme::insertion_defect(
-        std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+        Children& children,
         const std::shared_ptr<Node>& pparent,
         DefectId defect_id,
         int mode,
@@ -1430,7 +1456,7 @@ void BranchingScheme::insertion_defect(
 }
 
 void BranchingScheme::update(
-        std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+        Children& children,
         const std::shared_ptr<Node>& pparent,
         Insertion& insertion) const
 {
@@ -1909,40 +1935,59 @@ void BranchingScheme::update(
     //}
 
     // Check dominance
-    for (auto it = children.begin(); it != children.end();) {
-        bool b = true;
-        if (insertion.item_type_id_1 == -1 && insertion.item_type_id_2 == -1
-                && (*it)->item_type_id_1 == -1 && (*it)->item_type_id_2 == -1) {
-            if (insertion.df != -1
-                    && insertion.x1 == (*it)->x1_curr
-                    && insertion.y2 == (*it)->y2_curr
-                    && insertion.x3 == (*it)->x3_curr) {
+    Front insertion_front = front(parent, insertion);
+    if (children.number_of_stacks > 0) {
+        StackId stack_id = instance.item_type(insertion.item_type_id_1).stack_id;
+        ItemPos pos = children.next[stack_id];
+        while (pos != -1) {
+            Front child_front = front(*children.nodes[pos]);
+            if (dominates(child_front, insertion_front))
                 return;
+            if (dominates(insertion_front, child_front)) {
+                children.nodes[pos] = children.nodes.back();
+                children.nodes.pop_back();
+                children.link(instance);
+                pos = children.next[stack_id];
+            } else {
+                pos = children.next[children.number_of_stacks + pos];
             }
         }
-        if (((*it)->item_type_id_1 != -1 || (*it)->item_type_id_2 != -1)
-                && (insertion.item_type_id_1 == -1 || insertion.item_type_id_1 == (*it)->item_type_id_1 || insertion.item_type_id_1 == (*it)->item_type_id_2)
-                && (insertion.item_type_id_2 == -1 || insertion.item_type_id_2 == (*it)->item_type_id_1 || insertion.item_type_id_2 == (*it)->item_type_id_2)) {
-            if (dominates(front(**it), front(parent, insertion))) {
-                return;
-            }
-        }
-        if ((insertion.item_type_id_1 != -1 || insertion.item_type_id_2 != -1)
-                && ((*it)->item_type_id_1 == insertion.item_type_id_1 || (*it)->item_type_id_1 == insertion.item_type_id_2)
-                && ((*it)->item_type_id_2 == insertion.item_type_id_2 || (*it)->item_type_id_2 == insertion.item_type_id_1)) {
-            if (dominates(front(parent, insertion), front(**it))) {
-                if (std::next(it) != children.end()) {
-                    *it = children.back();
-                    children.pop_back();
-                    b = false;
-                } else {
-                    children.pop_back();
-                    break;
+    } else {
+        for (auto it = children.nodes.begin(); it != children.nodes.end();) {
+            bool b = true;
+            if (insertion.item_type_id_1 == -1 && insertion.item_type_id_2 == -1
+                    && (*it)->item_type_id_1 == -1 && (*it)->item_type_id_2 == -1) {
+                if (insertion.df != -1
+                        && insertion.x1 == (*it)->x1_curr
+                        && insertion.y2 == (*it)->y2_curr
+                        && insertion.x3 == (*it)->x3_curr) {
+                    return;
                 }
             }
+            if (((*it)->item_type_id_1 != -1 || (*it)->item_type_id_2 != -1)
+                    && (insertion.item_type_id_1 == -1 || insertion.item_type_id_1 == (*it)->item_type_id_1 || insertion.item_type_id_1 == (*it)->item_type_id_2)
+                    && (insertion.item_type_id_2 == -1 || insertion.item_type_id_2 == (*it)->item_type_id_1 || insertion.item_type_id_2 == (*it)->item_type_id_2)) {
+                if (dominates(front(**it), insertion_front)) {
+                    return;
+                }
+            }
+            if ((insertion.item_type_id_1 != -1 || insertion.item_type_id_2 != -1)
+                    && ((*it)->item_type_id_1 == insertion.item_type_id_1 || (*it)->item_type_id_1 == insertion.item_type_id_2)
+                    && ((*it)->item_type_id_2 == insertion.item_type_id_2 || (*it)->item_type_id_2 == insertion.item_type_id_1)) {
+                if (dominates(insertion_front, front(**it))) {
+                    if (std::next(it) != children.nodes.end()) {
+                        *it = children.nodes.back();
+                        children.nodes.pop_back();
+                        b = false;
+                    } else {
+                        children.nodes.pop_back();
+                        break;
+                    }
+                }
+            }
+            if (b)
+                ++it;
         }
-        if (b)
-            ++it;
     }
 
     if (insertion.item_type_id_1 == -1 && insertion.item_type_id_2 == -1) {
@@ -1952,7 +1997,7 @@ void BranchingScheme::update(
 
             // Check dominance
             bool dominated = false;
-            for (auto it = children.begin(); it != children.end();) {
+            for (auto it = children.nodes.begin(); it != children.nodes.end();) {
                 bool b = true;
                 if (cc->item_type_id_1 == -1 && cc->item_type_id_2 == -1)
                     throw std::logic_error(FUNC_SIGNATURE);
@@ -1968,12 +2013,12 @@ void BranchingScheme::update(
                         && ((*it)->item_type_id_1 == cc->item_type_id_1 || (*it)->item_type_id_1 == cc->item_type_id_2)
                         && ((*it)->item_type_id_2 == cc->item_type_id_2 || (*it)->item_type_id_2 == cc->item_type_id_1)) {
                     if (dominates(front(*cc), front(**it))) {
-                        if (std::next(it) != children.end()) {
-                            *it = children.back();
-                            children.pop_back();
+                        if (std::next(it) != children.nodes.end()) {
+                            *it = children.nodes.back();
+                            children.nodes.pop_back();
                             b = false;
                         } else {
-                            children.pop_back();
+                            children.nodes.pop_back();
                             break;
                         }
                     }
@@ -1985,7 +2030,7 @@ void BranchingScheme::update(
             }
 
             if (!dominated)
-                children.push_back(cc);
+                children.nodes.push_back(cc);
         }
         return;
     }
@@ -2022,7 +2067,9 @@ void BranchingScheme::update(
         }
     }
 
-    children.push_back(child(pparent, insertion));
+    children.nodes.push_back(child(pparent, insertion));
+    if (children.number_of_stacks > 0)
+        children.link_node(instance, children.nodes.size() - 1);
 }
 
 std::vector<BranchingScheme::Insertion> BranchingScheme::insertions(

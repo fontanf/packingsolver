@@ -731,9 +731,41 @@ private:
      * Insertions
      */
 
+    /**
+     * Children of a node, while they are generated.
+     *
+     * If each of them contains a single item, at the bottom of its third-level
+     * sub-plate, they are linked by stack: this item is the next one of its
+     * stack, and only the children with the same item can dominate each other.
+     */
+    struct Children
+    {
+        std::vector<std::shared_ptr<Node>> nodes;
+
+        /** Number of stacks if the nodes are linked by stack, 0 otherwise. */
+        StackId number_of_stacks = 0;
+
+        /**
+         * Links between the nodes of the same stack, by increasing position:
+         * - 'next[stack_id]' is the position of the first one
+         * - 'next[number_of_stacks + pos]' is the position of the one after the
+         *   one at position 'pos'
+         * -1 if none.
+         */
+        std::vector<ItemPos> next;
+
+        /** Link the nodes by stack. */
+        void link(const Instance& instance);
+
+        /** Link the node at position 'pos', the nodes before it being linked. */
+        void link_node(
+                const Instance& instance,
+                ItemPos pos);
+    };
+
     /** Insertion of one item. */
     void insertion_1_item(
-            std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+            Children& children,
             const std::shared_ptr<Node>& pparent,
             ItemTypeId item_type_id,
             bool rotate,
@@ -741,7 +773,7 @@ private:
 
     /** Insertion of two items. */
     void insertion_2_items(
-            std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+            Children& children,
             const std::shared_ptr<Node>& pparent,
             ItemTypeId item_type_id_1,
             bool rotate1,
@@ -751,7 +783,7 @@ private:
 
     /** Insertion of a defect. */
     void insertion_defect(
-            std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+            Children& children,
             const std::shared_ptr<Node>& pparent,
             DefectId defect_id,
             int mode,
@@ -759,7 +791,7 @@ private:
 
     /** Update insertion (x1, z1, y2, z2) and add insertion to insertions. */
     void update(
-            std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+            Children& children,
             const std::shared_ptr<Node>& pparent,
             Insertion& insertion) const;
 
