@@ -102,7 +102,7 @@ set(MULTIPLECHOICEKNAPSACKSOLVER_BUILD_TEST OFF)
 FetchContent_Declare(
     multiplechoiceknapsacksolver
     GIT_REPOSITORY https://github.com/fontanf/multiplechoiceknapsacksolver.git
-    GIT_TAG bc157c1da0b8ad84a2692979b96fb2916c7a1f4d
+    GIT_TAG 9eea53ff688642bcb7eea81415f59cd88a6c59c7
     #SOURCE_DIR "${PROJECT_SOURCE_DIR}/../multiplechoiceknapsacksolver/"
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(multiplechoiceknapsacksolver)

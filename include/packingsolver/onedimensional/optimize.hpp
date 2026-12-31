@@ -371,8 +371,8 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
      * involve a single item type: number of items of the multiple-choice
      * knapsack problem times the length of the bin divided by the greatest
      * common divisor of the lengths of the items (see
-     * 'multiple_choice_knapsack_size'). It estimates the running time of the
-     * dynamic programming.
+     * 'multiple_choice_knapsack_size'). It bounds the running time of the
+     * primal-dual dynamic programming, which is usually much smaller.
      *
      * Above it, the problem is solved by the other algorithms.
      */
