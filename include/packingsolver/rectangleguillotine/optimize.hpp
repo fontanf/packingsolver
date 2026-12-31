@@ -586,6 +586,12 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     Counter not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes = 128;
 
     /**
+     * Separate subset-row cuts in the 'column_generation_strips' algorithm
+     * (see 'ColumnGenerationStripsParameters::use_cutting_planes').
+     */
+    bool column_generation_strips_use_cutting_planes = false;
+
+    /**
      * Maximum number of iterations of the sequential value correction
      * algorithm. It also stops when correcting the profits can't improve the
      * solution anymore, see

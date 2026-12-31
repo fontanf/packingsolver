@@ -25,9 +25,10 @@ inline std::ostream& operator<<(std::ostream& os, const RectangleGuillotineColum
 
 class RectangleGuillotineColumnGenerationStripsTest: public testing::TestWithParam<RectangleGuillotineColumnGenerationStripsTestParams> { };
 
-TEST_P(RectangleGuillotineColumnGenerationStripsTest, RectangleGuillotineColumnGenerationStrips)
+void test_column_generation_strips(
+        const RectangleGuillotineColumnGenerationStripsTestParams& test_params,
+        bool use_cutting_planes)
 {
-    RectangleGuillotineColumnGenerationStripsTestParams test_params = GetParam();
     InstanceBuilder instance_builder;
     instance_builder.read_item_types(test_params.items_path.string());
     instance_builder.read_bin_types(test_params.bins_path.string());
@@ -38,6 +39,7 @@ TEST_P(RectangleGuillotineColumnGenerationStripsTest, RectangleGuillotineColumnG
     OptimizeParameters optimize_parameters;
     optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     optimize_parameters.use_column_generation_strips = true;
+    optimize_parameters.column_generation_strips_use_cutting_planes = use_cutting_planes;
     Output output = optimize(instance, optimize_parameters);
 
     SolutionBuilder solution_builder(instance);
@@ -52,10 +54,9 @@ TEST_P(RectangleGuillotineColumnGenerationStripsTest, RectangleGuillotineColumnG
     EXPECT_EQ(!(solution < output.solution_pool.best()), true);
 }
 
-INSTANTIATE_TEST_SUITE_P(
-        RectangleGuillotineColumnGenerationStrips,
-        RectangleGuillotineColumnGenerationStripsTest,
-        testing::ValuesIn(std::vector<RectangleGuillotineColumnGenerationStripsTestParams>{
+std::vector<RectangleGuillotineColumnGenerationStripsTestParams> column_generation_strips_test_params()
+{
+    return std::vector<RectangleGuillotineColumnGenerationStripsTestParams>{
             {
                 fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_2nvo" / "items.csv",
                 fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_2nvo" / "bins.csv",
@@ -439,4 +440,20 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path(""),
                 fs::path("data") / "rectangleguillotine" / "tests" / "open_dimension_y_column_generation_strips_minimum_waste_length" / "parameters.csv",
                 fs::path("data") / "rectangleguillotine" / "tests" / "open_dimension_y_column_generation_strips_minimum_waste_length" / "solution.csv",
-            }}));
+            }};
+}
+
+TEST_P(RectangleGuillotineColumnGenerationStripsTest, RectangleGuillotineColumnGenerationStrips)
+{
+    test_column_generation_strips(GetParam(), false);
+}
+
+TEST_P(RectangleGuillotineColumnGenerationStripsTest, RectangleGuillotineColumnGenerationStripsCuttingPlanes)
+{
+    test_column_generation_strips(GetParam(), true);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+        RectangleGuillotineColumnGenerationStrips,
+        RectangleGuillotineColumnGenerationStripsTest,
+        testing::ValuesIn(column_generation_strips_test_params()));

@@ -10,6 +10,8 @@
 #include "packingsolver/onedimensional/instance_builder.hpp"
 #include "packingsolver/onedimensional/optimize.hpp"
 
+#include "algorithms/subset_row_cuts.hpp"
+
 #include "columngenerationsolver/algorithms/limited_discrepancy_search.hpp"
 
 
@@ -21,6 +23,7 @@ namespace
 
 using Value = columngenerationsolver::Value;
 using Column = columngenerationsolver::Column;
+using Cut = columngenerationsolver::Cut;
 using PricingOutput = columngenerationsolver::PricingSolver::PricingOutput;
 
 class ColumnGenerationPricingSolver: public columngenerationsolver::PricingSolver
@@ -47,6 +50,21 @@ public:
             const std::vector<std::pair<std::shared_ptr<const columngenerationsolver::Cut>, columngenerationsolver::Value>>&,
             columngenerationsolver::PricingSolver::PricingType,
             columngenerationsolver::Value) override;
+
+    /**
+     * Separate subset-row cuts on the item type rows, see
+     * 'separate_subset_row_cuts'.
+     */
+    virtual std::vector<std::shared_ptr<const Cut>> separate_cuts(
+            const columngenerationsolver::Solution& solution) override;
+
+    /** Coefficient of a subset-row cut on a column. */
+    virtual Value coefficient(
+            const Cut& cut,
+            const Column& column) const override
+    {
+        return subset_row_cut_coefficient<Solution>(cut, column);
+    }
 
     void set_all_columns_2e_patterns_generated() { all_columns_2e_patterns_generated_ = true; }
 
@@ -1973,7 +1991,7 @@ PricingOutput ColumnGenerationPricingSolver::solve_pricing(
         const std::vector<std::shared_ptr<const columngenerationsolver::BranchingDecision>>&,
         const std::unordered_set<std::shared_ptr<const columngenerationsolver::Column>>&,
         const std::vector<columngenerationsolver::Value>& duals,
-        const std::vector<std::pair<std::shared_ptr<const columngenerationsolver::Cut>, columngenerationsolver::Value>>&,
+        const std::vector<std::pair<std::shared_ptr<const columngenerationsolver::Cut>, columngenerationsolver::Value>>& cut_duals,
         columngenerationsolver::PricingSolver::PricingType,
         columngenerationsolver::Value)
 {
@@ -2076,6 +2094,13 @@ PricingOutput ColumnGenerationPricingSolver::solve_pricing(
     }
 
     // Otherwise, solve the pricing sub-problems.
+    //
+    // They ignore the subset-row cuts (see 'separate_cuts'): the strips they
+    // generate may not be improving once the duals of the cuts are
+    // included, but 'reduced_cost_bound' remains valid, since these duals
+    // can only make a strip less improving. Taking the cuts into account in
+    // the one-dimensional knapsack sub-problems, as penalized resources,
+    // would prevent the use of their dynamic programming algorithm.
 
     // Base cases.
 
@@ -2125,9 +2150,7 @@ PricingOutput ColumnGenerationPricingSolver::solve_pricing(
     // accept a generated column.
     bool has_good_column = false;
     for (const auto& column: output.columns) {
-        Value rc = (solve_feasibility? 0: column->objective_coefficient);
-        for (const columngenerationsolver::LinearTerm& element: column->elements)
-            rc -= duals[element.row] * element.coefficient;
+        Value rc = compute_reduced_cost(solve_feasibility, *column, duals, cut_duals);
         if (instance_.objective() == Objective::Knapsack) {
             if (strictly_greater(rc, 0)) {
                 has_good_column = true;
@@ -2187,6 +2210,23 @@ PricingOutput ColumnGenerationPricingSolver::solve_pricing(
     return output;
 }
 
+std::vector<std::shared_ptr<const Cut>> ColumnGenerationPricingSolver::separate_cuts(
+        const columngenerationsolver::Solution& solution)
+{
+    // Row layout of 'get_model': item type rows first, then, for the
+    // knapsack objective, the width row.
+    std::vector<ItemPos> item_type_number_of_copies(instance_.number_of_item_types());
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance_.number_of_item_types();
+            ++item_type_id) {
+        item_type_number_of_copies[item_type_id] = instance_.item_type(item_type_id).copies;
+    }
+    return separate_subset_row_cuts(
+            solution,
+            0,
+            item_type_number_of_copies);
+}
+
 void column_generation_strips_vertical(
         const Instance& instance,
         const ColumnGenerationStripsParameters& parameters,
@@ -2200,6 +2240,7 @@ void column_generation_strips_vertical(
     cgslds_parameters.timer = parameters.timer;
     cgslds_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     cgslds_parameters.internal_diving = columngenerationsolver::Activation::Never;
+    cgslds_parameters.cutting_planes = parameters.use_cutting_planes;
     cgslds_parameters.column_generation_parameters.solver_name = parameters.linear_programming_solver_name;
     if (parameters.optimization_mode != OptimizationMode::Anytime
             && parameters.optimization_mode != OptimizationMode::Exact) {
@@ -2340,6 +2381,7 @@ void column_generation_strips_horizontal(
     flipped_parameters.automatic_stop_factor = parameters.automatic_stop_factor;
     flipped_parameters.automatic_stop_minimum_number_of_nodes = parameters.automatic_stop_minimum_number_of_nodes;
     flipped_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
+    flipped_parameters.use_cutting_planes = parameters.use_cutting_planes;
     flipped_parameters.timer = parameters.timer;
     flipped_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     flipped_parameters.new_solution_callback = [

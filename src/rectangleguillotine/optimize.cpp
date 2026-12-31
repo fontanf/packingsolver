@@ -500,6 +500,9 @@ void optimize_column_generation_strips(
         = parameters.not_anytime_column_generation_strips_automatic_stop_factor;
     cg_parameters.automatic_stop_minimum_number_of_nodes
         = parameters.not_anytime_column_generation_strips_automatic_stop_minimum_number_of_nodes;
+    cg_parameters.use_cutting_planes = (parameters.column_generation_strips_use_cutting_planes)?
+        columngenerationsolver::Activation::Always:
+        columngenerationsolver::Activation::Never;
     cg_parameters.new_solution_callback = [&instance, &algorithm_formatter](
             const rectangleguillotine::Output& ps_output)
     {
