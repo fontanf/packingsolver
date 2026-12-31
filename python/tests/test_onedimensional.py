@@ -1,5 +1,6 @@
 import gc
 import io
+import json
 import math
 import os
 import re
@@ -587,6 +588,26 @@ def test_to_json():
     assert json["BinPackingBound"] == 3
     assert json["Solution"] == output.solution.to_json()
     assert json["Solution"]["NumberOfBins"] == 3
+
+
+def test_json_output(tmp_path):
+    """Full JSON output, as written by the CLI with '--output'."""
+    parameters = quiet_parameters(write_json_output=True)
+    output = pso.optimize(bin_packing_instance(5), parameters)
+    assert output.json["Output"] == output.to_json()
+    assert output.json["Parameters"]["TimeLimit"] == math.inf
+    assert output.json["IntermediaryOutputs"]
+    assert output.json["IntermediaryOutputs"][-1]["Solution"] == output.solution.to_json()
+    path = tmp_path / "output.json"
+    output.write_json_output(path)
+    with open(path) as f:
+        assert json.load(f)["Output"]["SolutionLabel"] == output.solution_label
+
+    # Not recorded by default.
+    output = pso.optimize(bin_packing_instance(5), quiet_parameters())
+    assert output.json is None
+    with pytest.raises(ValueError, match="write_json_output"):
+        output.write_json_output(path)
 
 
 def test_parameters():
