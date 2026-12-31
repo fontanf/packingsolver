@@ -2798,11 +2798,13 @@ void column_generation_strips_horizontal(
  *
  * The bound of an orientation is only valid for this orientation. Therefore,
  * the bound of the instance is the weakest one of the two. While an orientation
- * hasn't reported any bound, its knapsack bound is infinite: then, nothing is
- * updated.
+ * hasn't reported any bound, its output contains the default one, which is the
+ * weakest possible: then, nothing is updated.
  *
- * With the open dimension objectives, nothing is updated: only the orientation
- * whose strips are stacked along the open dimension has a valid bound.
+ * With the open dimension objectives, only the orientation whose strips are
+ * stacked along the open dimension has a valid bound. The strips of the other one
+ * span the whole bin along the open dimension: the value of its solutions is at
+ * least the usable dimension of the bin.
  */
 void update_bounds_any_orientation(
         const Instance& instance,
@@ -2810,8 +2812,26 @@ void update_bounds_any_orientation(
         const rectangleguillotine::Output& output_horizontal,
         AlgorithmFormatter& algorithm_formatter)
 {
-    if (instance.objective() != Objective::Knapsack)
+    const BinType& bin_type = instance.bin_type(0);
+    // The open dimension bound of an orientation includes a cut after its last
+    // strip, which the value of a solution doesn't.
+    Length cut_thickness = instance.parameters().cut_thickness;
+    if (instance.objective() == Objective::OpenDimensionX) {
+        algorithm_formatter.update_open_dimension_x_bound(
+                (std::min)(
+                    output_vertical.open_dimension_x_bound - cut_thickness,
+                    bin_type.rect.w - bin_type.right_trim),
+                output_vertical.open_dimension_x_bound_label);
         return;
+    }
+    if (instance.objective() == Objective::OpenDimensionY) {
+        algorithm_formatter.update_open_dimension_y_bound(
+                (std::min)(
+                    output_horizontal.open_dimension_y_bound - cut_thickness,
+                    bin_type.rect.h - bin_type.top_trim),
+                output_horizontal.open_dimension_y_bound_label);
+        return;
+    }
     // An infeasible orientation doesn't contain any solution: the bound of the
     // other orientation is the bound of the instance.
     if (output_vertical.is_proven_infeasible) {
