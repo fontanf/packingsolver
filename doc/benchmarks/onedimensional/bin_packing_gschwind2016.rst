@@ -7,7 +7,7 @@ This page reports the results of the :ref:`one-dimensional <onedimensional>` sol
 
 Summary:
 
-* With a time limit of 300 seconds, PackingSolver **finds and proves the optimal solution of the 240 instances**, in 5.3 seconds on average and at most 86 seconds.
+* With a time limit of 300 seconds, PackingSolver **finds and proves the optimal solution of the 240 instances**, in 4.7 seconds on average and at most 50 seconds.
 * Its mean times are of the same order as those of the branch-and-cut-and-price algorithm of Belov and Scheithauer (2006), which also solves all the instances, and lower than those of the other exact algorithms of the literature.
 
 Problem
@@ -38,15 +38,15 @@ Each instance is solved with the following command (see :code:`scripts/run_bench
 
 * **Optimization mode:** :ref:`anytime <optimization_modes>` (the default). The algorithms are run concurrently, in threads, until an optimal solution is proven or the time limit is reached.
 * **Time limit:** 300 seconds per instance.
-* **Version:** commit :code:`4a32bcf73` of PackingSolver (December 2026), with commit :code:`77d2359` of ColumnGenerationSolver.
+* **Version:** commit :code:`3a2976946` of PackingSolver (January 2027), with commit :code:`de7276f` of ColumnGenerationSolver and commit :code:`9eea53f` of MultipleChoiceKnapsackSolver.
 * **Machine:** Intel Core Ultra 5 135U, one instance at a time.
 
-On all the instances, the best solution is found by the :ref:`column generation <internals_generic_algorithms_column_generation>`, and the optimality is proven by the bound of its linear relaxation (142 instances) or by the trivial bound, the total length of the items divided by the capacity of the bins, rounded up (98 instances).
+The best solution is found by the :ref:`column generation <internals_generic_algorithms_column_generation>` on 218 instances, and by the :ref:`sequential value correction <internals_generic_algorithms_sequential_value_correction>` on 22 instances (1 of the set AA, 11 of the set AB and 10 of the set BB). The optimality is proven by the bound of the linear relaxation of the column generation (142 instances) or by the trivial bound, the total length of the items divided by the capacity of the bins, rounded up (98 instances).
 
 Results
 -------
 
-The results are given for the run :code:`2026-12-27_18-48-35`. The times are the times at which the optimality is proven.
+The results are given for the run :code:`master_3a2976946`. The times are the times at which the optimality is proven.
 
 Per family
 ~~~~~~~~~~
@@ -83,7 +83,7 @@ The table below gives, for each family of 20 instances, the number of item types
      - 1060.5
      - 20
      - 0.8
-     - 1.1
+     - 1.0
    * - AA 500
      - 20
      - 500
@@ -101,7 +101,7 @@ The table below gives, for each family of 20 instances, the number of item types
      - 454.6
      - 20
      - 0.3
-     - 0.4
+     - 1.2
    * - AB 250
      - 20
      - 250
@@ -109,7 +109,7 @@ The table below gives, for each family of 20 instances, the number of item types
      - 2651
      - 905.1
      - 20
-     - 2.0
+     - 1.8
      - 2.6
    * - AB 500
      - 20
@@ -118,8 +118,8 @@ The table below gives, for each family of 20 instances, the number of item types
      - 5259
      - 1795.2
      - 20
-     - 18.7
-     - 24.7
+     - 15.9
+     - 24.0
    * - BA 125
      - 20
      - 125
@@ -127,7 +127,7 @@ The table below gives, for each family of 20 instances, the number of item types
      - 1340
      - 552.2
      - 20
-     - 0.1
+     - 0.2
      - 0.2
    * - BA 250
      - 20
@@ -136,8 +136,8 @@ The table below gives, for each family of 20 instances, the number of item types
      - 2640
      - 1067.4
      - 20
-     - 5.1
-     - 85.7
+     - 3.3
+     - 49.8
    * - BA 500
      - 20
      - 500
@@ -163,8 +163,8 @@ The table below gives, for each family of 20 instances, the number of item types
      - 2631
      - 895.5
      - 20
-     - 2.1
-     - 3.3
+     - 1.8
+     - 3.2
    * - BB 500
      - 20
      - 500
@@ -172,10 +172,10 @@ The table below gives, for each family of 20 instances, the number of item types
      - 5233
      - 1791.3
      - 20
-     - 18.8
-     - 23.8
+     - 16.2
+     - 24.0
 
-The times grow with the number of item types. Except for one instance, the instances with the larger items (sets AA and BA) are solved faster than those with items of very different lengths (sets AB and BB). The instance :code:`csBA250_11` is the only one which takes more than 25 seconds (86 seconds).
+The times grow with the number of item types. Except for one instance, the instances with the larger items (sets AA and BA) are solved faster than those with items of very different lengths (sets AB and BB). The instance :code:`csBA250_11` is the only one which takes more than 25 seconds (50 seconds).
 
 Comparison with the literature
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -198,13 +198,13 @@ Belov and reflect+ solve all the instances to optimality; da Silva and Schouery 
    +=======+===========+===========+==============+===========================+=========+===============+==============+
    | GI AA | 60        | 2.8       | 11.7         | 14.5                      | 60      | 2.9           | 9.6          |
    +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
-   | GI AB | 60        | 10.9      | 29.6         | 7.9                       | 60      | 7.0           | 24.7         |
+   | GI AB | 60        | 10.9      | 29.6         | 7.9                       | 60      | 6.0           | 24.0         |
    +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
-   | GI BA | 60        | 2.8       | 16.4         | 102.0 (59 optimal)        | 60      | 4.2           | 85.7         |
+   | GI BA | 60        | 2.8       | 16.4         | 102.0 (59 optimal)        | 60      | 3.6           | 49.8         |
    +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
-   | GI BB | 60        | 10.5      | 47.5         | 25.7                      | 60      | 7.1           | 23.8         |
+   | GI BB | 60        | 10.5      | 47.5         | 25.7                      | 60      | 6.1           | 24.0         |
    +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
-   | Total | 240       | 6.8       | 26.3         | 37.5 (239 optimal)        | 240     | 5.3           | 85.7         |
+   | Total | 240       | 6.8       | 26.3         | 37.5 (239 optimal)        | 240     | 4.7           | 49.8         |
    +-------+-----------+-----------+--------------+---------------------------+---------+---------------+--------------+
 
 PackingSolver solves all the instances, with mean times close to those of Belov, and lower than those of reflect+ and of da Silva and Schouery (2025). The machines are different, so the times only give orders of magnitude.
