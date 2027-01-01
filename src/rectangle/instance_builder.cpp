@@ -293,6 +293,32 @@ void InstanceBuilder::set_bin_type_resource_tolerance(
     bin_type.resources[resource_id].tolerance = tolerance;
 }
 
+void InstanceBuilder::remove_bin_type_resource(
+        BinTypeId bin_type_id,
+        ResourceId resource_id)
+{
+    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'bin_type_id'; "
+                "bin_type_id: " + std::to_string(bin_type_id) + "; "
+                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
+    }
+
+    BinType& bin_type = instance_.bin_types_[bin_type_id];
+    if (resource_id < 0 || resource_id >= (ResourceId)bin_type.resources.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'resource_id'; "
+                "resource_id: " + std::to_string(resource_id) + "; "
+                "bin_type.resources.size(): " + std::to_string(bin_type.resources.size()) + ".");
+    }
+
+    // The consumptions of the item types are stored in the resource, and
+    // 'build' computes 'ItemType::resources' from them.
+    bin_type.resources.erase(bin_type.resources.begin() + resource_id);
+}
+
 void InstanceBuilder::add_resource_consumption(
         BinTypeId bin_type_id,
         ResourceId resource_id,

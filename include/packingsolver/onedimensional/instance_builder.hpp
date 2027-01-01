@@ -163,6 +163,17 @@ public:
             double tolerance);
 
     /**
+     * Remove a resource of a bin type, with the consumptions of the item
+     * types.
+     *
+     * The ids of the following resources of the bin type are decreased by
+     * one.
+     */
+    void remove_bin_type_resource(
+            BinTypeId bin_type_id,
+            ResourceId resource_id);
+
+    /**
      * Set an item type's whole per-copy consumption schedule of a bin
      * type's resource at once; see 'Resource::item_consumptions' for the
      * exact semantics of a copy past the last one in the schedule (it

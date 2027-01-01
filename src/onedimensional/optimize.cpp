@@ -828,12 +828,31 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         return output;
     }
 
+    // Over-production allowed ('copies_min' < 'copies', see
+    // 'has_optional_item_copies'): the other algorithms (reduction, bounds,
+    // heuristics) assume that every copy is packed, so only the column
+    // generation, whose demand rows have both bounds, the multiplicity
+    // enumeration and the sequential value correction are run.
+    bool optional_item_copies = has_optional_item_copies(instance);
+
+    // Single bin with hard resources involving a single item type (e.g. the
+    // subproblems of the column generation with the no-good cuts of its
+    // limited discrepancy search): the reduction replaces them by bounds on
+    // the numbers of copies (see
+    // 'Reduction::reduce_single_item_type_resources'), so it is run first,
+    // and the algorithms below are run on the reduced instance, where they
+    // may apply without the resources.
+    bool reduce_first = parameters.reduction_parameters.reduce
+        && parameters.reduction_parameters.reduce_single_item_type_resources
+        && !optional_item_copies
+        && Reduction::single_item_type_resources_reduction_applies(instance);
+
     // Knapsack problem with a single bin whose resources each involve a single
     // item type (e.g. the subproblems of the column generation with pattern
     // costs with cuts on the demand rows): the multiple-choice knapsack
     // algorithm solves it and proves its optimality alone, if its dynamic
     // programming isn't too large.
-    {
+    if (!reduce_first) {
         Counter mck_size = multiple_choice_knapsack_size(instance);
         if (mck_size >= 0
                 && mck_size <= parameters.multiple_choice_knapsack_maximum_size) {
@@ -854,7 +873,8 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     // dynamic programming algorithm usually solves it and proves its
     // optimality alone, the reduction and the bounds would only add their
     // cost. They only run if it doesn't.
-    if (instance.number_of_bins() == 1
+    if (!reduce_first
+            && instance.number_of_bins() == 1
             && instance.objective() == Objective::Knapsack
             && !has_extra_constraints(instance)
             && has_only_positive_profits(instance)) {
@@ -867,13 +887,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
             return output;
         }
     }
-
-    // Over-production allowed ('copies_min' < 'copies', see
-    // 'has_optional_item_copies'): the other algorithms (reduction, bounds,
-    // heuristics) assume that every copy is packed, so only the column
-    // generation, whose demand rows have both bounds, the multiplicity
-    // enumeration and the sequential value correction are run.
-    bool optional_item_copies = has_optional_item_copies(instance);
 
     // Instance reduction (see 'Reduction'): applied once, upfront, wrapping
     // the whole dispatch logic below uniformly for every algorithm -

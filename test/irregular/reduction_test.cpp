@@ -1,4 +1,5 @@
 #include "packingsolver/irregular/instance_builder.hpp"
+#include "packingsolver/irregular/optimize.hpp"
 #include "packingsolver/irregular/reduction.hpp"
 #include "packingsolver/irregular/solution_builder.hpp"
 
@@ -230,6 +231,78 @@ TEST(IrregularReduction, MergeIdenticalItemsRespectsResources)
     ASSERT_EQ(reduced_instance.number_of_item_types(), 2);
     EXPECT_EQ(reduced_instance.item_type(0).copies, 2);
     EXPECT_EQ(reduced_instance.item_type(1).copies, 1);
+}
+
+TEST(IrregularReduction, KnapsackSingleItemTypeHardResources)
+{
+    // Bin 100x100, 1 copy, 'Knapsack' objective. The hard resources
+    // involving a single item type are replaced by bounds on the numbers of
+    // copies: item type 0 is trimmed to 2 copies and item type 1 is removed
+    // (its first copy already exceeds the capacity 0.5). The resource
+    // involving item types 0 and 2 is kept.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::Knapsack);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(rectangle_shape(100, 100));
+    instance_builder.set_bin_type_copies(bin_type_id, 1);
+    ResourceId resource_id_0 = instance_builder.add_bin_type_resource(bin_type_id, 2.0);
+    ResourceId resource_id_1 = instance_builder.add_bin_type_resource(bin_type_id, 0.5);
+    ResourceId resource_id_2 = instance_builder.add_bin_type_resource(bin_type_id, 3.0);
+    ItemTypeId item_type_id_0 = instance_builder.add_item_type(rectangle_item_shape(10, 20));
+    instance_builder.set_item_type_profit(item_type_id_0, 10);
+    instance_builder.set_item_type_copies(item_type_id_0, 5);
+    ItemTypeId item_type_id_1 = instance_builder.add_item_type(rectangle_item_shape(20, 30));
+    instance_builder.set_item_type_profit(item_type_id_1, 30);
+    instance_builder.set_item_type_copies(item_type_id_1, 3);
+    ItemTypeId item_type_id_2 = instance_builder.add_item_type(rectangle_item_shape(30, 40));
+    instance_builder.set_item_type_profit(item_type_id_2, 25);
+    instance_builder.set_item_type_copies(item_type_id_2, 2);
+    instance_builder.add_resource_consumption(bin_type_id, resource_id_0, item_type_id_0, {1.0});
+    instance_builder.add_resource_consumption(bin_type_id, resource_id_1, item_type_id_1, {1.0});
+    instance_builder.add_resource_consumption(bin_type_id, resource_id_2, item_type_id_0, {1.0});
+    instance_builder.add_resource_consumption(bin_type_id, resource_id_2, item_type_id_2, {1.0});
+    Instance instance = instance_builder.build();
+
+    Reduction reduction(instance);
+    EXPECT_FALSE(reduction.proven_infeasible());
+    const Instance& reduced_instance = reduction.instance();
+    ASSERT_EQ(reduced_instance.number_of_item_types(), 2);
+    EXPECT_EQ(reduced_instance.item_type(0).copies, 2);
+    EXPECT_EQ(reduced_instance.item_type(1).copies, 2);
+    ASSERT_EQ(reduced_instance.bin_type(0).number_of_resources(), 1);
+    const Resource& resource = reduced_instance.bin_type(0).resource(0);
+    EXPECT_EQ(resource.capacity, 3.0);
+    ASSERT_EQ(resource.item_consumptions.size(), 2);
+    EXPECT_EQ(resource.item_consumptions[0].first, 0);
+    EXPECT_EQ(resource.item_consumptions[1].first, 1);
+}
+
+TEST(IrregularReduction, BinPackingSingleItemTypeHardResourceInfeasible)
+{
+    // Bin 100x100, 1 copy, 'BinPacking' objective. The hard resource only
+    // allows 2 of the 3 copies of item type 0 in the single bin, so the
+    // instance is infeasible, and the 3 copies are an infeasible subset.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::BinPacking);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(rectangle_shape(100, 100));
+    instance_builder.set_bin_type_copies(bin_type_id, 1);
+    ResourceId resource_id = instance_builder.add_bin_type_resource(bin_type_id, 2.0);
+    ItemTypeId item_type_id_0 = instance_builder.add_item_type(rectangle_item_shape(10, 20));
+    instance_builder.set_item_type_copies(item_type_id_0, 3);
+    ItemTypeId item_type_id_1 = instance_builder.add_item_type(rectangle_item_shape(20, 30));
+    instance_builder.set_item_type_copies(item_type_id_1, 1);
+    instance_builder.add_resource_consumption(bin_type_id, resource_id, item_type_id_0, {1.0});
+    Instance instance = instance_builder.build();
+
+    Reduction reduction(instance);
+    EXPECT_TRUE(reduction.proven_infeasible());
+    std::vector<std::pair<ItemTypeId, ItemPos>> expected_infeasible_subset = {{0, 3}};
+    EXPECT_EQ(reduction.infeasible_subset(), expected_infeasible_subset);
+
+    OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
+    irregular::Output output = optimize(instance, optimize_parameters);
+    EXPECT_TRUE(output.is_proven_infeasible);
+    EXPECT_EQ(output.infeasible_subset, expected_infeasible_subset);
 }
 
 TEST(IrregularReduction, UnreduceSolutionRoundTrip)
