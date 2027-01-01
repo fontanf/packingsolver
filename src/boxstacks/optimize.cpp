@@ -520,6 +520,8 @@ void optimize_other_bins_post_process(
     // The solutions of the post-process are reported through the algorithm
     // formatter.
     post_process_parameters.new_solution_callback = [](const packingsolver::boxstacks::Output&) { };
+    // Monitored by 'optimize', which stops it through the end boolean.
+    post_process_parameters.memory_limit_megabytes = 0;
     post_process_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     Solution solution = reoptimize_non_last_bins_leftovers(
             solution_best,
@@ -535,6 +537,11 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
 {
     Output output(instance);
     AlgorithmFormatter algorithm_formatter(instance, parameters, output);
+    MemoryMonitor memory_monitor(
+            parameters.memory_limit_megabytes,
+            parameters.timer,
+            output.maximum_memory_megabytes,
+            algorithm_formatter.end_boolean());
     algorithm_formatter.start();
     algorithm_formatter.print_header();
 
@@ -553,6 +560,7 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
     if (parameters.reduction_parameters.reduce) {
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
+        reduction_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         Reduction reduction(instance, reduction_parameters);
 
         if (reduction.proven_infeasible()) {
@@ -585,6 +593,9 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
         OptimizeParameters reduced_parameters = parameters;
         reduced_parameters.verbosity_level = 0;
         reduced_parameters.reduction_parameters.reduce = false;
+        // Monitored by this call, which stops it through the end boolean.
+        reduced_parameters.memory_limit_megabytes = 0;
+        reduced_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         // Forward every solution/bound the recursive solve finds to the
         // original 'algorithm_formatter' as soon as it is found, rather
         // than only once at the very end.
@@ -597,7 +608,6 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
         // anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
         algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
-        algorithm_formatter.update_maximum_memory(reduced_output.maximum_memory_megabytes);
 
         // Copy the statistics of the algorithms, which all ran on the
         // reduced instance.
@@ -656,51 +666,44 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
                 {
                     Output equivalent_output = packingsolver::boxstacks::optimize(equivalent_instance, equivalent_parameters);
                     algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
-                    algorithm_formatter.update_maximum_memory(equivalent_output.maximum_memory_megabytes);
                     return equivalent_output;
                 })) {
         algorithm_formatter.end();
         return output;
     }
 
-    // A single task, run in this thread: 'run' monitors the memory usage.
-    std::vector<std::function<void()>> tasks;
-    tasks.push_back([&instance, &parameters, &algorithm_formatter, &output]()
-    {
-        if (instance.number_of_bins() == 1) {
+    if (instance.number_of_bins() == 1) {
 
-            optimize_sequential_onedimensional_rectangle(
-                    instance,
-                    parameters,
-                    algorithm_formatter,
-                    output);
-
-        } else {
-
-            optimize_sequential_value_correction(
-                    instance,
-                    parameters,
-                    algorithm_formatter,
-                    output);
-
-        }
-
-        // Last bin post-process, on the best solution. The best solution is
-        // copied since the post-process may replace it.
-        optimize_last_bin_post_process(
+        optimize_sequential_onedimensional_rectangle(
                 instance,
                 parameters,
-                Solution(output.solution_pool.best()),
-                algorithm_formatter);
+                algorithm_formatter,
+                output);
 
-        // Other bins post-process, on the best solution.
-        optimize_other_bins_post_process(
+    } else {
+
+        optimize_sequential_value_correction(
                 instance,
                 parameters,
-                Solution(output.solution_pool.best()),
-                algorithm_formatter);
-    });
-    run(tasks, algorithm_formatter, parameters);
+                algorithm_formatter,
+                output);
+
+    }
+
+    // Last bin post-process, on the best solution. The best solution is
+    // copied since the post-process may replace it.
+    optimize_last_bin_post_process(
+            instance,
+            parameters,
+            Solution(output.solution_pool.best()),
+            algorithm_formatter);
+
+    // Other bins post-process, on the best solution.
+    optimize_other_bins_post_process(
+            instance,
+            parameters,
+            Solution(output.solution_pool.best()),
+            algorithm_formatter);
 
     algorithm_formatter.end();
     return output;

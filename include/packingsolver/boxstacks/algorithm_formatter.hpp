@@ -125,12 +125,6 @@ public:
     void add_algorithm_outputs(
             const Output& output);
 
-    /**
-     * Update the maximum memory used (see 'Output::maximum_memory_megabytes').
-     */
-    void update_maximum_memory(
-            Megabytes memory_megabytes);
-
     /** Method to call at the end of the algorithm. */
     void end();
 

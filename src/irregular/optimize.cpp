@@ -426,6 +426,7 @@ void optimize_last_bin_post_process(
         OptimizeParameters last_bin_parameters;
         last_bin_parameters.seed = parameters.seed;
         last_bin_parameters.timer = parameters.timer;
+        last_bin_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         last_bin_parameters.optimization_mode = parameters.optimization_mode;
         last_bin_parameters.not_anytime_maximum_approximation_ratio = parameters.not_anytime_maximum_approximation_ratio;
         last_bin_parameters.not_anytime_tree_search_queue_size = parameters.not_anytime_tree_search_queue_size;
@@ -455,6 +456,8 @@ void optimize_other_bins_post_process(
     // The solutions of the post-process are reported through the algorithm
     // formatter.
     post_process_parameters.new_solution_callback = [](const packingsolver::irregular::Output&) { };
+    // Monitored by 'optimize', which stops it through the end boolean.
+    post_process_parameters.memory_limit_megabytes = 0;
     post_process_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     Solution solution = reoptimize_non_last_bins_leftovers(
             solution_best,
@@ -1225,6 +1228,11 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
 {
     Output output(instance);
     AlgorithmFormatter algorithm_formatter(instance, parameters, output);
+    MemoryMonitor memory_monitor(
+            parameters.memory_limit_megabytes,
+            parameters.timer,
+            output.maximum_memory_megabytes,
+            algorithm_formatter.end_boolean());
     algorithm_formatter.start();
     algorithm_formatter.print_header();
 
@@ -1247,6 +1255,7 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
     if (parameters.reduction_parameters.reduce) {
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
+        reduction_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         Reduction reduction(instance, reduction_parameters);
 
         if (reduction.proven_infeasible()) {
@@ -1284,6 +1293,9 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
         OptimizeParameters reduced_parameters = parameters;
         reduced_parameters.verbosity_level = 0;
         reduced_parameters.reduction_parameters.reduce = false;
+        // Monitored by this call, which stops it through the end boolean.
+        reduced_parameters.memory_limit_megabytes = 0;
+        reduced_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         // Forward every solution/bound the recursive solve finds to the
         // original 'algorithm_formatter' as soon as it is found, rather
         // than only once at the very end - this is what lets an anytime
@@ -1300,7 +1312,6 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
         // anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
         algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
-        algorithm_formatter.update_maximum_memory(reduced_output.maximum_memory_megabytes);
 
         algorithm_formatter.end();
         return output;
@@ -1349,7 +1360,6 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
                 {
                     Output equivalent_output = packingsolver::irregular::optimize(equivalent_instance, equivalent_parameters);
                     algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
-                    algorithm_formatter.update_maximum_memory(equivalent_output.maximum_memory_megabytes);
                     return equivalent_output;
                 })) {
         algorithm_formatter.end();

@@ -376,15 +376,6 @@ void AlgorithmFormatter::add_algorithm_outputs(
     output_.json["Algorithms"].update(*it);
 }
 
-void AlgorithmFormatter::update_maximum_memory(
-        Megabytes memory_megabytes)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    output_.maximum_memory_megabytes = (std::max)(
-            output_.maximum_memory_megabytes,
-            memory_megabytes);
-}
-
 void AlgorithmFormatter::end()
 {
     output_.time = parameters_.timer.elapsed_time();

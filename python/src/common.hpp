@@ -230,8 +230,8 @@ nb::class_<OutputHandle<Instance, Output>> bind_output(
     cls.def_prop_ro("time", [](const Handle& handle) { return handle.output.time; });
     cls.def_prop_ro(
             "maximum_memory_megabytes",
-            [](const Handle& handle) { return handle.output.maximum_memory_megabytes; },
-            "Maximum memory used by the process during the optimization, in mebibytes: measured once per second while the main algorithms run, only if 'memory_limit_megabytes' is set (0 otherwise). The optimization has been stopped because of the memory limit iff this limit is set and this value is greater than or equal to it.");
+            [](const Handle& handle) { return handle.output.maximum_memory_megabytes.load(); },
+            "Maximum memory used by the process during the optimization, in mebibytes: measured once per second, only if 'memory_limit_megabytes' is set (0 otherwise). The optimization has been stopped because of the memory limit iff this limit is set and this value is greater than or equal to it.");
     cls.def("is_proven_optimal", [](const Handle& handle) { return handle.output.is_proven_optimal(); });
     cls.def(
             "to_json",
