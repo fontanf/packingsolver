@@ -244,6 +244,7 @@ def test_removed_setters():
             "add_defect",
             "add_bin_type_resource",
             "set_bin_type_resource_tolerance",
+            "remove_bin_type_resource",
             "add_resource_consumption",
             "set_group_weight_constraints",
             "set_item_types_infinite_copies",
@@ -310,6 +311,26 @@ def test_bin_packing():
         assert 0 <= item.x <= 5 and 0 <= item.y <= 5
     with pytest.raises(IndexError):
         solution.bin(solution.number_of_different_bins())
+
+
+def test_resources():
+    instance_builder = psr.InstanceBuilder()
+    instance_builder.set_objective(psr.Objective.BinPacking)
+    bin_type_id = instance_builder.add_bin_type(100, 100, copies=3)
+    resource_id = instance_builder.add_bin_type_resource(bin_type_id, 10.0)
+    item_type_id = instance_builder.add_item_type(10, 10, copies=3)
+    instance_builder.add_resource_consumption(
+            bin_type_id, resource_id, item_type_id, [5.0])
+    instance = instance_builder.build()
+    assert instance.bin_type(0).number_of_resources() == 1
+    solution = psr.optimize(instance, quiet_parameters()).solution
+    assert solution.feasible()
+    assert solution.resource_feasible()
+    assert solution.full()
+    assert solution.number_of_bins() == 2
+    for bin_pos in range(solution.number_of_different_bins()):
+        assert len(solution.bin(bin_pos).resource_consumption) == 1
+        assert solution.bin(bin_pos).resource_consumption[0] <= 10.0
 
 
 def test_knapsack():

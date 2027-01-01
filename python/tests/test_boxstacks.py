@@ -269,7 +269,11 @@ def test_removed_setters():
             "set_unloading_constraint",
             "set_weight_tolerance",
             "set_item_types_oriented",
-            "set_bin_types_infinite_copies"]:
+            "set_bin_types_infinite_copies",
+            "add_bin_type_resource",
+            "set_bin_type_resource_tolerance",
+            "remove_bin_type_resource",
+            "add_resource_consumption"]:
         assert hasattr(psbs.InstanceBuilder, name), name
 
 
@@ -286,6 +290,10 @@ KEYWORD_NAMES = {
 
 # C++ per-type methods intentionally not available as keywords.
 NOT_BOUND = {
+    "add_bin_type_resource":
+        "creates a resource with its own id; kept as a builder method",
+    "set_bin_type_resource_tolerance":
+        "needs a resource id; kept as a builder method",
     "set_item_type_box":
         "the dimensions are the positional arguments of add_item_type",
 }
@@ -345,6 +353,26 @@ def test_build_resets_builder():
     instance = instance_builder.build()
     assert instance.number_of_item_types() == 1
     assert instance_builder.build().number_of_item_types() == 0
+
+
+def test_resources():
+    instance_builder = psbs.InstanceBuilder()
+    instance_builder.set_objective(psbs.Objective.BinPacking)
+    bin_type_id = instance_builder.add_bin_type(100, 100, 100, copies=3)
+    resource_id = instance_builder.add_bin_type_resource(bin_type_id, 10.0)
+    item_type_id = instance_builder.add_item_type(10, 10, 10, copies=3)
+    instance_builder.add_resource_consumption(
+            bin_type_id, resource_id, item_type_id, [5.0])
+    instance = instance_builder.build()
+    assert instance.bin_type(0).number_of_resources() == 1
+    solution = psbs.optimize(instance, quiet_parameters()).solution
+    assert solution.feasible()
+    assert solution.resource_feasible()
+    assert solution.full()
+    assert solution.number_of_bins() == 2
+    for bin_pos in range(solution.number_of_different_bins()):
+        assert len(solution.bin(bin_pos).resource_consumption) == 1
+        assert solution.bin(bin_pos).resource_consumption[0] <= 10.0
 
 
 def test_bin_packing():

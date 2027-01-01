@@ -177,6 +177,9 @@ void bind_onedimensional(nb::module_& m)
                 nb::arg("bin_type_id"), nb::arg("capacity"), nb::arg("penalize") = false, nb::arg("penalty") = 0.0)
         .def("set_bin_type_resource_tolerance", &InstanceBuilder::set_bin_type_resource_tolerance,
                 nb::arg("bin_type_id"), nb::arg("resource_id"), nb::arg("tolerance"))
+        .def("remove_bin_type_resource", &InstanceBuilder::remove_bin_type_resource,
+                nb::arg("bin_type_id"), nb::arg("resource_id"),
+                "Remove a resource of a bin type. The ids of its following resources are decreased by one.")
         .def("add_resource_consumption", &InstanceBuilder::add_resource_consumption,
                 nb::arg("bin_type_id"), nb::arg("resource_id"), nb::arg("item_type_id"), nb::arg("schedule"))
         .def("set_bin_types_infinite_copies", &InstanceBuilder::set_bin_types_infinite_copies)
@@ -335,6 +338,7 @@ void bind_onedimensional(nb::module_& m)
     nb::class_<ReductionParameters>(m, "ReductionParameters")
         .def(nb::init<>())
         .def_rw("reduce", &ReductionParameters::reduce)
+        .def_rw("reduce_single_item_type_resources", &ReductionParameters::reduce_single_item_type_resources)
         .def_rw("remove_negative_profit_items", &ReductionParameters::remove_negative_profit_items)
         .def_rw("merge_identical_items", &ReductionParameters::merge_identical_items)
         .def_rw("reduce_full_bin_items", &ReductionParameters::reduce_full_bin_items)

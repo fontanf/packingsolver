@@ -66,7 +66,8 @@ void bind_rectangle(nb::module_& m)
         .def_ro("copies_min", &BinType::copies_min)
         .def_ro("maximum_weight", &BinType::maximum_weight)
         .def_ro("eligibility_ids", &BinType::eligibility_ids)
-        .def_ro("defects", &BinType::defects);
+        .def_ro("defects", &BinType::defects)
+        .def("number_of_resources", &BinType::number_of_resources);
 
     nb::class_<Instance>(m, "Instance")
         .def("objective", &Instance::objective)
@@ -169,6 +170,9 @@ void bind_rectangle(nb::module_& m)
                 nb::arg("bin_type_id"), nb::arg("capacity"), nb::arg("penalize") = false, nb::arg("penalty") = 0.0)
         .def("set_bin_type_resource_tolerance", &InstanceBuilder::set_bin_type_resource_tolerance,
                 nb::arg("bin_type_id"), nb::arg("resource_id"), nb::arg("tolerance"))
+        .def("remove_bin_type_resource", &InstanceBuilder::remove_bin_type_resource,
+                nb::arg("bin_type_id"), nb::arg("resource_id"),
+                "Remove a resource of a bin type. The ids of its following resources are decreased by one.")
         .def("add_resource_consumption", &InstanceBuilder::add_resource_consumption,
                 nb::arg("bin_type_id"), nb::arg("resource_id"), nb::arg("item_type_id"), nb::arg("schedule"))
         .def("set_bin_types_infinite_x", &InstanceBuilder::set_bin_types_infinite_x)
@@ -250,7 +254,8 @@ void bind_rectangle(nb::module_& m)
     nb::class_<SolutionBin>(m, "SolutionBin")
         .def_ro("bin_type_id", &SolutionBin::bin_type_id)
         .def_ro("copies", &SolutionBin::copies)
-        .def_ro("items", &SolutionBin::items);
+        .def_ro("items", &SolutionBin::items)
+        .def_ro("resource_consumption", &SolutionBin::resource_consumption);
 
     nb::class_<Solution>(m, "Solution")
         .def_static("read", &solution_read_path<SolutionBuilder, Instance>,
@@ -262,6 +267,7 @@ void bind_rectangle(nb::module_& m)
                 nb::keep_alive<0, 1>(),
                 "Read a solution of 'instance' from a certificate text stream (e.g. 'io.StringIO').")
         .def("feasible", &Solution::feasible)
+        .def("resource_feasible", &Solution::resource_feasible)
         .def("full", &Solution::full)
         .def("number_of_bins", &Solution::number_of_bins)
         .def("number_of_different_bins", &Solution::number_of_different_bins)
@@ -310,6 +316,7 @@ void bind_rectangle(nb::module_& m)
     nb::class_<ReductionParameters>(m, "ReductionParameters")
         .def(nb::init<>())
         .def_rw("reduce", &ReductionParameters::reduce)
+        .def_rw("reduce_single_item_type_resources", &ReductionParameters::reduce_single_item_type_resources)
         .def_rw("remove_redundant_rotations", &ReductionParameters::remove_redundant_rotations)
         .def_rw("enlarge_wide_tall_items", &ReductionParameters::enlarge_wide_tall_items)
         .def_rw("enlarge_both_items", &ReductionParameters::enlarge_both_items)
