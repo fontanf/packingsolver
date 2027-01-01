@@ -1474,3 +1474,51 @@ TEST(RectangleGuillotineBranchingScheme, InsertionUpdate)
     EXPECT_EQ(branching_scheme.insertions(branching_scheme.children(node_1)), is);
 }
 
+
+TEST(RectangleGuillotineBranchingScheme, InsertionDominatedSiblings)
+{
+    /**
+     * Items 1, 2 and 3 are first inserted in the current second-level
+     * sub-plate (df == 2), which is as high as the bin, and then in a new
+     * first-level sub-plate (df == 0). The second insertion of an item
+     * dominates its first one, which is replaced by the last child, of another
+     * item type. This child must still be compared to the second insertion of
+     * its item.
+     *
+     * |---|--------------------------------------------| 100
+     * |   |                                            |
+     * |   |                                            |
+     * | 0 |                                            |
+     * |   |------|                                     | 30
+     * |   |  1   |                                     |
+     * |---|------|-------------------------------------|
+     *    10     30                                   1000
+     */
+
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::BinPackingWithLeftovers);
+    instance_builder.set_number_of_stages(3);
+    instance_builder.set_cut_type(CutType::NonExact);
+    instance_builder.set_first_stage_orientation(CutOrientation::Vertical);
+    instance_builder.add_item_type(10, 100, true);
+    instance_builder.add_item_type(20, 30, true);
+    instance_builder.add_item_type(25, 40, true);
+    instance_builder.add_item_type(35, 50, true);
+    instance_builder.add_bin_type(1000, 100);
+    Instance instance = instance_builder.build();
+
+    BranchingScheme branching_scheme(instance);
+    auto root = branching_scheme.root();
+
+    BranchingScheme::Insertion i0 = {0, -1, -1, 10, 100, 10, 1000, 100, 1, 1};
+    std::vector<BranchingScheme::Insertion> is0 = branching_scheme.insertions(branching_scheme.children(root));
+    EXPECT_NE(std::find(is0.begin(), is0.end(), i0), is0.end());
+    auto node_1 = branching_scheme.child(root, i0);
+
+    std::vector<BranchingScheme::Insertion> is {
+        {2, -1, 0, 35, 40, 35, 1000, 100, 1, 1},
+        {1, -1, 0, 30, 30, 30, 1000, 100, 1, 1},
+        {3, -1, 0, 45, 50, 45, 1000, 100, 1, 1},
+    };
+    EXPECT_EQ(branching_scheme.insertions(branching_scheme.children(node_1)), is);
+}
