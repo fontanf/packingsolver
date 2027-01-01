@@ -163,6 +163,7 @@ void optimize_dual_feasible_functions(
     DualFeasibleFunctionsParameters dff_parameters;
     dff_parameters.verbosity_level = 0;
     dff_parameters.timer = parameters.timer;
+    dff_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     dff_parameters.new_solution_callback
         = [&algorithm_formatter](
                 const onedimensional::Output& dff_output)
@@ -428,13 +429,15 @@ void optimize_multiple_choice_knapsack(
  * 'column_generation_patterns').
  */
 ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> column_generation_patterns_pricing_function(
-        const OptimizeParameters& parameters)
+        const OptimizeParameters& parameters,
+        AlgorithmFormatter& algorithm_formatter)
 {
-    return [&parameters](const Instance& kp_instance, PricingType)
+    return [&parameters, &algorithm_formatter](const Instance& kp_instance, PricingType)
         {
             OptimizeParameters kp_parameters;
             kp_parameters.verbosity_level = 0;
             kp_parameters.timer = parameters.timer;
+            kp_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
             kp_parameters.optimization_mode
                 = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
                 OptimizationMode::NotAnytimeSequential:
@@ -463,7 +466,7 @@ void optimize_column_generation_patterns(
         AlgorithmFormatter& algorithm_formatter)
 {
     ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> pricing_function
-        = column_generation_patterns_pricing_function(parameters);
+        = column_generation_patterns_pricing_function(parameters, algorithm_formatter);
 
     ColumnGenerationPatternsParameters<Instance, Solution, onedimensional::Output> cgp_parameters;
     cgp_parameters.verbosity_level = 0;
@@ -502,11 +505,12 @@ void optimize_column_generation(
     }
 
     ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensional::Output> pricing_function
-        = [&instance, &parameters](const Instance& kp_instance, PricingType)
+        = [&instance, &parameters, &algorithm_formatter](const Instance& kp_instance, PricingType)
         {
             OptimizeParameters kp_parameters;
             kp_parameters.verbosity_level = 0;
             kp_parameters.timer = parameters.timer;
+            kp_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
             kp_parameters.optimization_mode
                 = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
                 OptimizationMode::NotAnytimeSequential:
@@ -782,6 +786,11 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
 {
     Output output(instance);
     AlgorithmFormatter algorithm_formatter(instance, parameters, output);
+    MemoryMonitor memory_monitor(
+            parameters.memory_limit_megabytes,
+            parameters.timer,
+            output.maximum_memory_megabytes,
+            algorithm_formatter.end_boolean());
     algorithm_formatter.start();
     algorithm_formatter.print_header();
 
@@ -803,13 +812,15 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
             };
         OptimizeParameters parameters_without_spacing = parameters;
         parameters_without_spacing.verbosity_level = 0;
+        // Monitored by this call, which stops it through the end boolean.
+        parameters_without_spacing.memory_limit_megabytes = 0;
+        parameters_without_spacing.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         parameters_without_spacing.new_solution_callback = report_output;
         Output output_without_spacing = optimize(
                 instance_without_spacing,
                 parameters_without_spacing);
         report_output(output_without_spacing);
         algorithm_formatter.add_algorithm_output("WithoutSpacing", output_without_spacing);
-        algorithm_formatter.update_maximum_memory(output_without_spacing.maximum_memory_megabytes);
         algorithm_formatter.end();
         return output;
     }
@@ -901,6 +912,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     if (parameters.reduction_parameters.reduce && !optional_item_copies) {
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
+        reduction_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         Reduction reduction(instance, reduction_parameters);
 
         if (reduction.proven_infeasible()) {
@@ -951,6 +963,9 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         OptimizeParameters reduced_parameters = parameters;
         reduced_parameters.verbosity_level = 0;
         reduced_parameters.reduction_parameters.reduce = false;
+        // Monitored by this call, which stops it through the end boolean.
+        reduced_parameters.memory_limit_megabytes = 0;
+        reduced_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         // Forward every solution/bound the recursive solve finds to the
         // original 'algorithm_formatter' as soon as it is found, rather
         // than only once at the very end - lets an anytime run on the
@@ -966,7 +981,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         // improve on what is already recorded.
         report_reduced_output(reduced_output);
         algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
-        algorithm_formatter.update_maximum_memory(reduced_output.maximum_memory_megabytes);
 
         algorithm_formatter.end();
         return output;
@@ -1024,7 +1038,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
                 {
                     Output equivalent_output = packingsolver::onedimensional::optimize(equivalent_instance, equivalent_parameters);
                     algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
-                    algorithm_formatter.update_maximum_memory(equivalent_output.maximum_memory_megabytes);
                     return equivalent_output;
                 })) {
         algorithm_formatter.end();

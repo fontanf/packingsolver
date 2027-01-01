@@ -274,5 +274,5 @@ TEST(BoxStacksMemoryLimit, Reached)
     const Output output = optimize(instance, parameters);
     EXPECT_GE(output.maximum_memory_megabytes, parameters.memory_limit_megabytes);
     EXPECT_LT(output.time, 20);
-    EXPECT_EQ(output.to_json()["MaximumMemory"], output.maximum_memory_megabytes);
+    EXPECT_EQ(output.to_json()["MaximumMemory"], output.maximum_memory_megabytes.load());
 }

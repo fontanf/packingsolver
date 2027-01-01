@@ -10,6 +10,7 @@
 #include "optimizationtools/utils/output.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <set>
 #include <sstream>
@@ -697,6 +698,26 @@ inline std::string reduction_label(const std::string& label)
 }
 
 /**
+ * Atomic value which can be copied, so that the structures which contain it can
+ * be copied too.
+ */
+template <typename T>
+struct CopyableAtomic: std::atomic<T>
+{
+    CopyableAtomic(T value = T()): std::atomic<T>(value) { }
+
+    CopyableAtomic(const CopyableAtomic& other): std::atomic<T>(other.load()) { }
+
+    CopyableAtomic& operator=(const CopyableAtomic& other)
+    {
+        this->store(other.load());
+        return *this;
+    }
+
+    using std::atomic<T>::operator=;
+};
+
+/**
  * Output stucture for packing optimization algorithms.
  */
 template <typename Instance, typename Solution>
@@ -716,12 +737,15 @@ struct Output: optimizationtools::Output
      * Maximum memory used by the process during the optimization, in
      * mebibytes.
      *
-     * It is only measured if a memory limit is set, once per second, while the
-     * main algorithms run (not during the reduction and the first bounds): it
-     * is 0 without a memory limit, or if they end before the first measure. The optimization has been stopped because of the memory limit
+     * It is only measured if a memory limit is set, once per second: it is 0
+     * without a memory limit, or if the optimization ends before the first
+     * measure. The optimization has been stopped because of the memory limit
      * iff a memory limit is set and this value is greater than or equal to it.
+     *
+     * It is atomic since it is updated by the thread which monitors the memory
+     * usage.
      */
-    Megabytes maximum_memory_megabytes = 0;
+    CopyableAtomic<Megabytes> maximum_memory_megabytes = 0;
 
 
     virtual nlohmann::json to_json() const
@@ -732,7 +756,7 @@ struct Output: optimizationtools::Output
             {"Time", time}
         };
         if (maximum_memory_megabytes > 0)
-            json["MaximumMemory"] = maximum_memory_megabytes;
+            json["MaximumMemory"] = maximum_memory_megabytes.load();
         return json;
     }
 

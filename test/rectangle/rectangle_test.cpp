@@ -543,3 +543,34 @@ TEST(RectangleJsonOutput, Algorithms)
     parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
     EXPECT_TRUE(optimize(instance, parameters).json.is_null());
 }
+
+/**
+ * The memory usage is also monitored before running the main algorithms: here,
+ * computing the one-dimensional bound takes more than the time limit.
+ */
+TEST(RectangleMemoryLimit, FirstBounds)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::Knapsack);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(1500, 1507);
+    instance_builder.set_bin_type_copies(bin_type_id, 4);
+    for (int i = 0; i < 60; ++i) {
+        int x = 150 + (i * 137) % 401;
+        int y = 150 + (i * 211) % 401;
+        packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(x, y);
+        instance_builder.set_item_type_profit(item_type_id, x * y + (i * 307) % 1000);
+        instance_builder.set_item_type_copies(item_type_id, 3);
+    }
+    const Instance instance = instance_builder.build();
+
+    for (bool reduce: {false, true}) {
+        OptimizeParameters parameters;
+        parameters.verbosity_level = 0;
+        parameters.timer.set_time_limit(5);
+        parameters.reduction_parameters.reduce = reduce;
+        parameters.memory_limit_megabytes = 1;
+        const Output output = optimize(instance, parameters);
+        EXPECT_GE(output.maximum_memory_megabytes, parameters.memory_limit_megabytes);
+        EXPECT_LT(output.time, 4);
+    }
+}

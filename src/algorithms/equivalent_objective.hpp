@@ -160,6 +160,10 @@ bool optimize_equivalent_objective(
 
     OptimizeParameters equivalent_parameters = parameters;
     equivalent_parameters.verbosity_level = 0;
+    // Monitored by the calling 'optimize', which stops it through the end
+    // boolean.
+    equivalent_parameters.memory_limit_megabytes = 0;
+    equivalent_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     equivalent_parameters.new_solution_callback = report_equivalent_output;
     const Output equivalent_output = optimize(equivalent_instance, equivalent_parameters);
     // Some sub-solves never call 'new_solution_callback'.

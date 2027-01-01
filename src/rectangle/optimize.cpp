@@ -272,6 +272,7 @@ void optimize_dual_feasible_functions(
     DualFeasibleFunctionsParameters dff_parameters;
     dff_parameters.verbosity_level = 0;
     dff_parameters.timer = parameters.timer;
+    dff_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     dff_parameters.new_solution_callback
         = [&algorithm_formatter](
                 const rectangle::Output& dff_output)
@@ -573,7 +574,7 @@ void optimize_column_generation(
     std::shared_ptr<std::atomic<Counter>> dual_pricing_instance_number
         = std::make_shared<std::atomic<Counter>>(0);
     ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, rectangle::Output> pricing_function
-        = [&parameters, dual_pricing_instance_number](const Instance& kp_instance, PricingType pricing_type)
+        = [&parameters, &algorithm_formatter, dual_pricing_instance_number](const Instance& kp_instance, PricingType pricing_type)
         {
             if (pricing_type == PricingType::Dual
                     && !parameters.dual_pricing_instances_prefix.empty()) {
@@ -587,6 +588,7 @@ void optimize_column_generation(
             kp_parameters.post_process = false;
             kp_parameters.verbosity_level = 0;
             kp_parameters.timer = parameters.timer;
+            kp_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
             kp_parameters.optimization_mode
                 = (parameters.optimization_mode == OptimizationMode::NotAnytimeSequential)?
                 OptimizationMode::NotAnytimeSequential:
@@ -798,6 +800,7 @@ void optimize_last_bin_post_process(
         // Only the tree search is run: the guides {2, 3} are specific to it.
         OptimizeParameters last_bin_parameters;
         last_bin_parameters.timer = parameters.timer;
+        last_bin_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         last_bin_parameters.optimization_mode = parameters.optimization_mode;
         last_bin_parameters.not_anytime_tree_search_queue_size = parameters.not_anytime_tree_search_queue_size;
         last_bin_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
@@ -825,6 +828,8 @@ void optimize_other_bins_post_process(
     // The solutions of the post-process are reported through the algorithm
     // formatter.
     post_process_parameters.new_solution_callback = [](const packingsolver::rectangle::Output&) { };
+    // Monitored by 'optimize', which stops it through the end boolean.
+    post_process_parameters.memory_limit_megabytes = 0;
     post_process_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     Solution solution = reoptimize_non_last_bins_leftovers(
             solution_best,
@@ -864,6 +869,11 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
 {
     rectangle::Output output(instance);
     AlgorithmFormatter algorithm_formatter(instance, parameters, output);
+    MemoryMonitor memory_monitor(
+            parameters.memory_limit_megabytes,
+            parameters.timer,
+            output.maximum_memory_megabytes,
+            algorithm_formatter.end_boolean());
     algorithm_formatter.start();
     algorithm_formatter.print_header();
 
@@ -889,6 +899,7 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
     if (parameters.reduction_parameters.reduce) {
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
+        reduction_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         reduction_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
         reduction_parameters.optimization_mode = parameters.optimization_mode;
         Reduction reduction(instance, reduction_parameters);
@@ -940,6 +951,9 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
         OptimizeParameters reduced_parameters = parameters;
         reduced_parameters.verbosity_level = 0;
         reduced_parameters.reduction_parameters.reduce = false;
+        // Monitored by this call, which stops it through the end boolean.
+        reduced_parameters.memory_limit_megabytes = 0;
+        reduced_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         // Forward every solution/bound the recursive solve finds to the
         // original 'algorithm_formatter' as soon as it is found, rather
         // than only once at the very end: this is what lets an anytime
@@ -958,7 +972,6 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
         // for anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
         algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
-        algorithm_formatter.update_maximum_memory(reduced_output.maximum_memory_megabytes);
 
         algorithm_formatter.end();
         return output;
@@ -1009,7 +1022,6 @@ packingsolver::rectangle::Output packingsolver::rectangle::optimize(
                 {
                     Output equivalent_output = packingsolver::rectangle::optimize(equivalent_instance, equivalent_parameters);
                     algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
-                    algorithm_formatter.update_maximum_memory(equivalent_output.maximum_memory_megabytes);
                     return equivalent_output;
                 })) {
         algorithm_formatter.end();

@@ -186,20 +186,15 @@ inline std::size_t current_memory_megabytes()
 }
 
 /**
- * Monitor of the memory usage, in a background thread: it signals the
- * algorithms to stop when the memory limit is reached.
+ * Monitor of the memory usage, in a background thread.
  *
- * Every second, it reports the current memory usage with
- * 'algorithm_formatter.update_maximum_memory()', and sets
- * 'algorithm_formatter.end_boolean()' to true if it is greater than or equal
- * to 'parameters.memory_limit_megabytes'.
+ * Every second, it updates 'maximum_memory_megabytes' with the current memory
+ * usage, and sets 'end' to true if it is greater than or equal to the memory
+ * limit.
  *
- * It ends when it is destroyed, or when 'algorithm_formatter.end_boolean()' or
- * 'parameters.timer.needs_to_end()' becomes true. If the memory limit isn't
- * reached, it doesn't modify 'algorithm_formatter.end_boolean()', which also
- * stops what runs after the algorithms (e.g. the post-process).
+ * It ends when it is destroyed, or when 'end' or 'timer.needs_to_end()' becomes
+ * true. Without a memory limit, it doesn't do anything.
  */
-template<typename AlgorithmFormatter, typename Parameters>
 class MemoryMonitor
 {
 
@@ -207,12 +202,16 @@ public:
 
     /** Constructor: start the monitor, if there is a memory limit. */
     MemoryMonitor(
-            AlgorithmFormatter& algorithm_formatter,
-            const Parameters& parameters):
-        algorithm_formatter_(algorithm_formatter),
-        parameters_(parameters)
+            Megabytes memory_limit_megabytes,
+            const optimizationtools::Timer& timer,
+            std::atomic<Megabytes>& maximum_memory_megabytes,
+            std::atomic<bool>& end):
+        memory_limit_megabytes_(memory_limit_megabytes),
+        timer_(timer),
+        maximum_memory_megabytes_(maximum_memory_megabytes),
+        end_(end)
     {
-        if (parameters.memory_limit_megabytes > 0)
+        if (memory_limit_megabytes > 0)
             thread_ = std::thread([this]() { monitor(); });
     }
 
@@ -241,19 +240,23 @@ private:
                     lock,
                     std::chrono::seconds(1),
                     [this]() { return done_; })) {
-            if (algorithm_formatter_.end_boolean()
-                    || parameters_.timer.needs_to_end())
+            if (end_ || timer_.needs_to_end())
                 return;
             Megabytes memory_megabytes = (Megabytes)current_memory_megabytes();
-            algorithm_formatter_.update_maximum_memory(memory_megabytes);
-            if (memory_megabytes >= parameters_.memory_limit_megabytes)
-                algorithm_formatter_.end_boolean() = true;
+            if (memory_megabytes > maximum_memory_megabytes_)
+                maximum_memory_megabytes_ = memory_megabytes;
+            if (memory_megabytes >= memory_limit_megabytes_)
+                end_ = true;
         }
     }
 
-    AlgorithmFormatter& algorithm_formatter_;
+    const Megabytes memory_limit_megabytes_;
 
-    const Parameters& parameters_;
+    const optimizationtools::Timer& timer_;
+
+    std::atomic<Megabytes>& maximum_memory_megabytes_;
+
+    std::atomic<bool>& end_;
 
     /** Mutex protecting 'done_'. */
     std::mutex mutex_;
@@ -268,8 +271,9 @@ private:
 };
 
 /**
- * Overload of 'run' that derives parallelism from 'parameters.optimization_mode'
- * and monitors the memory usage while the tasks run (see 'MemoryMonitor').
+ * Overload of 'run' that derives parallelism from 'parameters.optimization_mode',
+ * and makes the tasks end early through 'algorithm_formatter.end_boolean()' if
+ * one of them can't be started or throws.
  */
 template<typename AlgorithmFormatter, typename Parameters>
 inline void run(
@@ -277,9 +281,6 @@ inline void run(
         AlgorithmFormatter& algorithm_formatter,
         const Parameters& parameters)
 {
-    MemoryMonitor<AlgorithmFormatter, Parameters> memory_monitor(
-            algorithm_formatter,
-            parameters);
     std::function<void()> stop = [&algorithm_formatter]() {
         algorithm_formatter.end_boolean() = true;
     };

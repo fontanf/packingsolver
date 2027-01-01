@@ -296,6 +296,7 @@ void optimize_dual_feasible_functions(
     rectangle::DualFeasibleFunctionsParameters dff_parameters;
     dff_parameters.verbosity_level = 0;
     dff_parameters.timer = parameters.timer;
+    dff_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     dff_parameters.new_solution_callback
         = [&algorithm_formatter](
                 const rectangle::Output& dff_output)
@@ -1294,6 +1295,11 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
 {
     Output output(instance);
     AlgorithmFormatter algorithm_formatter(instance, parameters, output);
+    MemoryMonitor memory_monitor(
+            parameters.memory_limit_megabytes,
+            parameters.timer,
+            output.maximum_memory_megabytes,
+            algorithm_formatter.end_boolean());
     algorithm_formatter.start();
     algorithm_formatter.print_header();
 
@@ -1316,6 +1322,7 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
     if (parameters.reduction_parameters.reduce) {
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
+        reduction_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         reduction_parameters.linear_programming_solver_name = parameters.linear_programming_solver_name;
         reduction_parameters.optimization_mode = parameters.optimization_mode;
         Reduction reduction(instance, reduction_parameters);
@@ -1375,6 +1382,9 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         OptimizeParameters reduced_parameters = parameters;
         reduced_parameters.verbosity_level = 0;
         reduced_parameters.reduction_parameters.reduce = false;
+        // Monitored by this call, which stops it through the end boolean.
+        reduced_parameters.memory_limit_megabytes = 0;
+        reduced_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
         // Forward every solution/bound the recursive solve finds to the
         // original 'algorithm_formatter' as soon as it is found, rather
         // than only once at the very end - lets an anytime run on the
@@ -1391,7 +1401,6 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
         // anything that doesn't improve on what is already recorded.
         report_reduced_output(reduced_output);
         algorithm_formatter.add_algorithm_output("Reduction", reduced_output);
-        algorithm_formatter.update_maximum_memory(reduced_output.maximum_memory_megabytes);
 
         // The blocks generated for the instance, if any, are generated when
         // the reduced instance needs them (see 'BlocksCache::
@@ -1447,7 +1456,6 @@ packingsolver::rectangleguillotine::Output packingsolver::rectangleguillotine::o
                 {
                     Output equivalent_output = packingsolver::rectangleguillotine::optimize(equivalent_instance, equivalent_parameters);
                     algorithm_formatter.add_algorithm_output("EquivalentObjective", equivalent_output);
-                    algorithm_formatter.update_maximum_memory(equivalent_output.maximum_memory_megabytes);
                     return equivalent_output;
                 })) {
         algorithm_formatter.end();
