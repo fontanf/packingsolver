@@ -8,6 +8,7 @@
 #include "treesearchsolver/common.hpp"
 
 #include <array>
+#include <deque>
 
 namespace packingsolver
 {
@@ -606,6 +607,23 @@ private:
     mutable NodeId node_id_ = 0;
 
     /*
+     * Children generation
+     */
+
+    /**
+     * For each stack, the positions, in increasing order, of the children
+     * being generated which contain the item of this stack.
+     *
+     * 'children' is called recursively after a defect insertion (see
+     * 'update'), so there is one such structure for each level of recursion.
+     * They are kept between the calls to avoid reallocating them.
+     */
+    mutable std::deque<std::vector<std::vector<ItemPos>>> children_positions_by_stack_;
+
+    /** Current level of recursion of 'children'. */
+    mutable Counter children_depth_ = 0;
+
+    /*
      * Private methods
      */
 
@@ -731,9 +749,54 @@ private:
      * Insertions
      */
 
+    /**
+     * Children of a node, while they are generated.
+     *
+     * Only the children containing the same item can dominate each other.
+     * So, to check the dominance of a new child containing a single item,
+     * only the children containing this item are considered. They are found
+     * through 'positions_by_stack', indexed by the stack of the item.
+     */
+    struct Children
+    {
+        /** Children. */
+        std::vector<std::shared_ptr<Node>> nodes;
+
+        /**
+         * For each stack, the positions, in increasing order, of the nodes
+         * containing the item of this stack.
+         */
+        std::vector<std::vector<ItemPos>>& positions_by_stack;
+    };
+
+    /** Add a child at the end of the children. */
+    void add_child(
+            Children& children,
+            const std::shared_ptr<Node>& child) const;
+
+    /**
+     * Remove the child at position 'pos'; the last child takes its position.
+     */
+    void remove_child(
+            Children& children,
+            ItemPos pos) const;
+
+    /**
+     * Compare a new child, containing items 'item_type_id_1' and
+     * 'item_type_id_2' (-1 if none) and of front 'child_front', to the
+     * children.
+     *
+     * Remove the children it dominates, and return true if it is dominated.
+     */
+    bool check_dominance(
+            Children& children,
+            ItemTypeId item_type_id_1,
+            ItemTypeId item_type_id_2,
+            const Front& child_front) const;
+
     /** Insertion of one item. */
     void insertion_1_item(
-            std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+            Children& children,
             const std::shared_ptr<Node>& pparent,
             ItemTypeId item_type_id,
             bool rotate,
@@ -741,7 +804,7 @@ private:
 
     /** Insertion of two items. */
     void insertion_2_items(
-            std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+            Children& children,
             const std::shared_ptr<Node>& pparent,
             ItemTypeId item_type_id_1,
             bool rotate1,
@@ -751,7 +814,7 @@ private:
 
     /** Insertion of a defect. */
     void insertion_defect(
-            std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+            Children& children,
             const std::shared_ptr<Node>& pparent,
             DefectId defect_id,
             int mode,
@@ -759,7 +822,7 @@ private:
 
     /** Update insertion (x1, z1, y2, z2) and add insertion to insertions. */
     void update(
-            std::vector<std::shared_ptr<BranchingScheme::Node>>& children,
+            Children& children,
             const std::shared_ptr<Node>& pparent,
             Insertion& insertion) const;
 
