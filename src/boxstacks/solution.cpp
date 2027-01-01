@@ -42,6 +42,15 @@ void Solution::update_indicators(
     bin.weight = std::vector<Weight>(instance().number_of_groups(), 0.0);
     bin.weight_weighted_sum = std::vector<Weight>(instance().number_of_groups(), 0.0);
     bin.profit = 0.0;
+    bin.resource_consumption.assign(bin_type.number_of_resources(), 0.0);
+
+    // Number of copies of each item type already placed in this bin, so
+    // far, at the point each item below is processed - needed to look up
+    // the correct entry of a per-copy resource consumption schedule. Only
+    // allocated if the bin type has resources.
+    std::vector<ItemPos> item_type_copies_in_bin;
+    if (bin_type.number_of_resources() > 0)
+        item_type_copies_in_bin.assign(instance().number_of_item_types(), 0);
 
     for (SolutionStack& stack: bin.stacks) {
         stack.weight = std::vector<Weight>(instance().number_of_groups(), 0.0);
@@ -93,6 +102,32 @@ void Solution::update_indicators(
                 * (stack.x_end - stack.x_start);
             item_weight_ += bin.copies * item_type.weight;
             item_profit_ += bin.copies * item_type.profit;
+
+            // Update bin.resource_consumption.
+            if (bin_type.number_of_resources() > 0) {
+                for (const ItemResourceConsumption& consumption: item_type.resources[bin.bin_type_id]) {
+                    ResourceId resource_id = consumption.resource_id;
+                    const Resource& resource = bin_type.resource(resource_id);
+                    const std::vector<double>& schedule = resource.item_consumptions[consumption.consumption_pos].second;
+                    double previous_consumption = bin.resource_consumption[resource_id];
+                    bin.resource_consumption[resource_id]
+                        += schedule_consumption(
+                                schedule,
+                                item_type_copies_in_bin[item.item_type_id]);
+                    if (strictly_greater_resource(bin.resource_consumption[resource_id], resource.capacity, resource.tolerance)) {
+                        if (resource.penalize) {
+                            // Charge the penalty only once per bin (and per
+                            // copy of the bin), the first time the
+                            // consumption crosses the capacity.
+                            if (!strictly_greater_resource(previous_consumption, resource.capacity, resource.tolerance))
+                                item_profit_ -= bin.copies * resource.penalty;
+                        } else {
+                            resource_feasible_ = false;
+                        }
+                    }
+                }
+                ++item_type_copies_in_bin[item.item_type_id];
+            }
         }
     }
 
@@ -180,6 +215,7 @@ void Solution::update_indicators(
     // the feasibility callback's result is not required to be monotonic as
     // bins are added.
     feasible_ = total_weight_feasible_ && axle_weights_feasible_ && callback_feasible_
+        && resource_feasible_
         && item_copies_feasible_
         && (number_of_infeasible_item_copies_min_ == 0)
         && (number_of_infeasible_bin_copies_min_ == 0);

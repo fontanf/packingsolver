@@ -295,6 +295,20 @@ public:
 
         /** Width or height. */
         Length length = 0;
+
+        /**
+         * For each item type, number of copies of that item type already in
+         * the last (current) bin - needed to look up the correct entry of a
+         * per-copy resource consumption schedule (see 'Resource::
+         * item_consumptions'). Empty if the bin type has no resources.
+         */
+        std::vector<ItemPos> last_bin_item_number_of_copies;
+
+        /**
+         * Resource consumption of the last (current) bin, indexed by
+         * resource_id. Empty if the bin type has no resources.
+         */
+        std::vector<double> last_bin_resource_consumption;
     };
 
     struct Parameters
@@ -429,6 +443,33 @@ public:
             }
         }
 
+        // Same number of bins, so both nodes' last bin is of the same type
+        // and their 'last_bin_resource_consumption' vectors line up 1:1.
+        // 'node_1' can only dominate 'node_2' if it never consumes more of
+        // any resource in that bin (a 'penalize' resource already crossed on
+        // 'node_1' is not worse than one not yet crossed on 'node_2', so
+        // this treats hard and 'penalize' resources alike).
+        for (ResourceId resource_id = 0;
+                resource_id < (ResourceId)node_1->last_bin_resource_consumption.size();
+                ++resource_id) {
+            if (node_1->last_bin_resource_consumption[resource_id]
+                    > node_2->last_bin_resource_consumption[resource_id]) {
+                return false;
+            }
+        }
+        // The future insertions consume the same quantities in both nodes
+        // only if the item types whose consumption depends on their number
+        // of copies in the bin have the same number of copies in it.
+        if (node_1->number_of_bins > 0
+                && !node_1->last_bin_item_number_of_copies.empty()
+                && !same_copy_dependent_last_bin_copies(
+                    copy_dependent_resource_consumptions_,
+                    bin_type_ids_[node_1->number_of_bins - 1],
+                    node_1->last_bin_item_number_of_copies,
+                    node_2->last_bin_item_number_of_copies)) {
+            return false;
+        }
+
         if (node_1->last_bin_middle_axle_weight > node_2->last_bin_middle_axle_weight)
             return false;
         if (node_1->uncovered_items.size() != node_2->uncovered_items.size())
@@ -510,6 +551,16 @@ private:
 
     std::vector<std::vector<ItemTypeId>> predecessors_;
 
+    /**
+     * For each bin type and item type, 'true' iff the resource consumption
+     * of the item type depends on its number of copies in the bin (see
+     * 'copy_dependent_resource_consumptions').
+     */
+    std::vector<std::vector<bool>> copy_dependent_resource_consumptions_;
+
+    /** 'true' iff a bin type has a 'penalize' resource. */
+    bool penalized_resources_ = false;
+
     ItemPos number_of_selected_items_ = 0;
 
     std::vector<ItemPos> number_of_selected_copies_;
@@ -585,6 +636,19 @@ private:
             BinPos new_bin_pos,
             ItemPos uncovered_item_pos,
             DefectId defect_id) const;
+
+    /**
+     * Return 'true' iff inserting a copy of item type 'item_type_id' in the
+     * last bin of 'parent' ('new_bin == false') or in a new bin of type
+     * 'bin_type_id' ('new_bin == true') doesn't exceed the capacity of a
+     * hard resource. The 'penalize' resources never block an insertion.
+     */
+    bool resources_feasible(
+            const std::shared_ptr<Node>& parent,
+            const Instance& instance,
+            BinTypeId bin_type_id,
+            ItemTypeId item_type_id,
+            bool new_bin) const;
 
     /** Insertion of one item in a new stack. */
     void insertion_item_left(

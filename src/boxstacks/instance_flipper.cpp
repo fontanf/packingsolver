@@ -59,6 +59,22 @@ Instance InstanceFlipper::flip(const Instance& instance)
                     defect.rect.y,
                     defect.rect.x);
         }
+        // Copy resources (their consumptions are copied below, once item
+        // types have been added).
+        for (ResourceId resource_id = 0;
+                resource_id < bin_type.number_of_resources();
+                ++resource_id) {
+            const Resource& resource = bin_type.resource(resource_id);
+            ResourceId flipped_resource_id = flipped_instance_builder.add_bin_type_resource(
+                    flipped_bin_type_id,
+                    resource.capacity,
+                    resource.penalize,
+                    resource.penalty);
+            flipped_instance_builder.set_bin_type_resource_tolerance(
+                    flipped_bin_type_id,
+                    flipped_resource_id,
+                    resource.tolerance);
+        }
     }
     for (ItemTypeId item_type_id = 0;
             item_type_id < instance.number_of_item_types();
@@ -97,6 +113,26 @@ Instance InstanceFlipper::flip(const Instance& instance)
         flipped_instance_builder.set_item_type_maximum_weight_above(
                 flipped_item_type_id,
                 item_type.maximum_weight_above);
+    }
+    // Copy resource consumptions, now that both bin and item types have
+    // been added (bin type ids and item type ids line up 1:1 with
+    // 'instance's own, so no remapping is needed).
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance.number_of_bin_types();
+            ++bin_type_id) {
+        const BinType& bin_type = instance.bin_type(bin_type_id);
+        for (ResourceId resource_id = 0;
+                resource_id < bin_type.number_of_resources();
+                ++resource_id) {
+            const Resource& resource = bin_type.resource(resource_id);
+            for (const std::pair<ItemTypeId, std::vector<double>>& entry: resource.item_consumptions) {
+                flipped_instance_builder.add_resource_consumption(
+                        bin_type_id,
+                        resource_id,
+                        entry.first,
+                        entry.second);
+            }
+        }
     }
     return flipped_instance_builder.build();
 }

@@ -239,6 +239,18 @@ BranchingScheme::BranchingScheme(
     predecessors_(instance_orig.number_of_item_types())
 {
     item_copies_hash_keys_ = ItemCopiesHashKeys(instance_.number_of_item_types());
+    copy_dependent_resource_consumptions_ = copy_dependent_resource_consumptions(instance_);
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance_.number_of_bin_types();
+            ++bin_type_id) {
+        const BinType& bin_type = instance_.bin_type(bin_type_id);
+        for (ResourceId resource_id = 0;
+                resource_id < bin_type.number_of_resources();
+                ++resource_id) {
+            if (bin_type.resource(resource_id).penalize)
+                penalized_resources_ = true;
+        }
+    }
     Direction o = parameters_.direction;
     const Instance& instance = this->instance(o);
 
@@ -313,6 +325,10 @@ BranchingScheme::BranchingScheme(
                 if (!may_dominate(instance, item_type_stacks, item_type_id_2, item_type_id)) {
                     continue;
                 }
+                // Only an item type consuming the resources in the same way
+                // can be packed instead of another one.
+                if (!same_resource_consumptions(instance, item_type_id, item_type_id_2))
+                    continue;
                 if (item_type.weight > item_type_2.weight)
                     continue;
                 if (item_type.weight == item_type_2.weight
@@ -702,6 +718,39 @@ BranchingScheme::Node BranchingScheme::child_tmp(
     node.item_weight = parent.item_weight + item_type.weight;
     node.squared_item_volume = parent.squared_item_volume + item_volume * item_volume;
     node.profit = parent.profit + item_type.profit;
+
+    // Update last_bin_item_number_of_copies and last_bin_resource_consumption.
+    // 'node.profit' is further adjusted by any 'penalize' resource whose
+    // consumption crosses its capacity for the first time as a result of
+    // this insertion (see 'Resource::penalize'), mirroring
+    // 'Solution::update_indicators'. Skipped entirely when the bin type has
+    // no resources.
+    if (bin_type.number_of_resources() > 0) {
+        if (insertion.new_bin > 0) {  // New bin.
+            node.last_bin_item_number_of_copies.assign(instance.number_of_item_types(), 0);
+            node.last_bin_resource_consumption.assign(bin_type.number_of_resources(), 0.0);
+        } else {  // Same bin.
+            node.last_bin_item_number_of_copies = parent.last_bin_item_number_of_copies;
+            node.last_bin_resource_consumption = parent.last_bin_resource_consumption;
+        }
+        ItemPos item_copy = node.last_bin_item_number_of_copies[insertion.item_type_id];
+        for (const ItemResourceConsumption& item_resource_consumption: item_type.resources[bin_type_id]) {
+            ResourceId resource_id = item_resource_consumption.resource_id;
+            const Resource& resource = bin_type.resource(resource_id);
+            const std::vector<double>& schedule
+                = resource.item_consumptions[item_resource_consumption.consumption_pos].second;
+            double previous_consumption = node.last_bin_resource_consumption[resource_id];
+            node.last_bin_resource_consumption[resource_id]
+                += schedule_consumption(schedule, item_copy);
+            if (resource.penalize
+                    && strictly_greater_resource(node.last_bin_resource_consumption[resource_id], resource.capacity, resource.tolerance)
+                    && !strictly_greater_resource(previous_consumption, resource.capacity, resource.tolerance)) {
+                node.profit -= resource.penalty;
+            }
+        }
+        node.last_bin_item_number_of_copies[insertion.item_type_id]++;
+    }
+
     node.guide_item_volume = parent.guide_item_volume
         + item_volume * (item_type.group_id + 1);
     node.guide_profit = parent.guide_profit + (item_type.group_id + 1);
@@ -1068,6 +1117,36 @@ const std::vector<BranchingScheme::Insertion>& BranchingScheme::insertions(
     return insertions_;
 }
 
+bool BranchingScheme::resources_feasible(
+        const std::shared_ptr<Node>& parent,
+        const Instance& instance,
+        BinTypeId bin_type_id,
+        ItemTypeId item_type_id,
+        bool new_bin) const
+{
+    const BinType& bin_type = instance.bin_type(bin_type_id);
+    if (bin_type.number_of_resources() == 0)
+        return true;
+    const ItemType& item_type = instance.item_type(item_type_id);
+    ItemPos item_copy = (new_bin)?
+        0:
+        parent->last_bin_item_number_of_copies[item_type_id];
+    for (const ItemResourceConsumption& item_resource_consumption: item_type.resources[bin_type_id]) {
+        ResourceId resource_id = item_resource_consumption.resource_id;
+        const Resource& resource = bin_type.resource(resource_id);
+        if (resource.penalize)
+            continue;
+        const std::vector<double>& schedule
+            = resource.item_consumptions[item_resource_consumption.consumption_pos].second;
+        double consumption = schedule_consumption(schedule, item_copy);
+        if (!new_bin)
+            consumption += parent->last_bin_resource_consumption[resource_id];
+        if (strictly_greater_resource(consumption, resource.capacity, resource.tolerance))
+            return false;
+    }
+    return true;
+}
+
 void BranchingScheme::insertion_item_above(
         const std::shared_ptr<Node>& parent,
         ItemTypeId item_type_id,
@@ -1107,6 +1186,9 @@ void BranchingScheme::insertion_item_above(
                 instance.weight_tolerance())) {
         return;
     }
+    // Check the hard resources.
+    if (!resources_feasible(parent, instance, bin_type_id, item_type_id, false))
+        return;
     // Check maximum stack density.
     double stack_density = (double)(uncovered_item.weight + item_type.weight) / xj / yj;
     if (stack_density > bin_type.maximum_stack_density * PSTOL) {
@@ -1217,6 +1299,9 @@ void BranchingScheme::insertion_item(
         //std::cout << "maximum_weight" << std::endl;
         return;
     }
+    // Check the hard resources.
+    if (!resources_feasible(parent, instance, bin_type_id, item_type_id, (new_bin != 0)))
+        return;
     // Check maximum stack density.
     double stack_density = (double)(item_type.weight) / xj / yj;
     if (stack_density > bin_type.maximum_stack_density * PSTOL) {
@@ -1392,6 +1477,9 @@ void BranchingScheme::insertion_item_left(
         return;
     }
 
+    // Check the hard resources.
+    if (!resources_feasible(parent, instance, bin_type_id, item_type_id, false))
+        return;
     // Check maximum stack density.
     double stack_density = (double)(item_type.weight) / xj / yj;
     if (stack_density > bin_type.maximum_stack_density * PSTOL) {
@@ -1632,7 +1720,9 @@ bool BranchingScheme::bound(
             <= node_2->previous_bins_staircase_leftover_value
             + node_2->last_bin_staircase_leftover_value;
     } case Objective::Knapsack: {
-        if (leaf(node_2))
+        // With 'penalize' resources, a node packing fewer items may have a
+        // greater profit than a node packing all of them.
+        if (leaf(node_2) && !penalized_resources_)
             return true;
         return false;
     } case Objective::Feasibility: {

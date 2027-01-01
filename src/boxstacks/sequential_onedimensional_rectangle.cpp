@@ -854,7 +854,66 @@ void sequential_onedimensional_rectangle_sor(
                 rectangle_instance_builder.set_bin_type_semi_trailer_truck_parameters(
                         rectangle_bin_type_id,
                         bin_type.semi_trailer_truck_data);
+                for (ResourceId resource_id = 0;
+                        resource_id < bin_type.number_of_resources();
+                        ++resource_id) {
+                    const Resource& resource = bin_type.resource(resource_id);
+                    ResourceId rectangle_resource_id = rectangle_instance_builder.add_bin_type_resource(
+                            rectangle_bin_type_id,
+                            resource.capacity,
+                            resource.penalize,
+                            resource.penalty);
+                    rectangle_instance_builder.set_bin_type_resource_tolerance(
+                            rectangle_bin_type_id,
+                            rectangle_resource_id,
+                            resource.tolerance);
+                }
             }
+
+            // Resources: a stack consumes the sum of the consumptions of its
+            // items. With a per-copy consumption schedule, the copies of an
+            // item type in a stack are counted from the first one, which is
+            // exact only if no other stack of the bin contains this item
+            // type; the resources of the solution are checked anyway (see
+            // 'Solution::resource_feasible'), and the tree search is run
+            // afterwards (see 'resources').
+            std::vector<ItemPos> stack_item_number_of_copies;
+            auto add_stack_resource_consumptions = [&instance, &rectangle_instance_builder, &stack_item_number_of_copies](
+                    ItemTypeId rectangle_item_type_id,
+                    const std::vector<ItemTypeId>& item_type_ids)
+            {
+                for (BinTypeId bin_type_id = 0;
+                        bin_type_id < instance.number_of_bin_types();
+                        ++bin_type_id) {
+                    const BinType& bin_type = instance.bin_type(bin_type_id);
+                    if (bin_type.number_of_resources() == 0)
+                        continue;
+                    std::vector<double> consumptions(bin_type.number_of_resources(), 0.0);
+                    stack_item_number_of_copies.assign(instance.number_of_item_types(), 0);
+                    for (ItemTypeId item_type_id: item_type_ids) {
+                        const ItemType& item_type = instance.item_type(item_type_id);
+                        for (const ItemResourceConsumption& item_resource_consumption: item_type.resources[bin_type_id]) {
+                            const std::vector<double>& schedule = bin_type.resource(item_resource_consumption.resource_id)
+                                .item_consumptions[item_resource_consumption.consumption_pos].second;
+                            consumptions[item_resource_consumption.resource_id] += schedule_consumption(
+                                    schedule,
+                                    stack_item_number_of_copies[item_type_id]);
+                        }
+                        stack_item_number_of_copies[item_type_id]++;
+                    }
+                    for (ResourceId resource_id = 0;
+                            resource_id < bin_type.number_of_resources();
+                            ++resource_id) {
+                        if (consumptions[resource_id] == 0.0)
+                            continue;
+                        rectangle_instance_builder.add_resource_consumption(
+                                bin_type_id,
+                                resource_id,
+                                rectangle_item_type_id,
+                                {consumptions[resource_id]});
+                    }
+                }
+            };
 
             // Add item types.
             std::vector<std::tuple<StackabilityId, int, StackId>> rectangle2boxstacks;
@@ -896,6 +955,7 @@ void sequential_onedimensional_rectangle_sor(
                         rectangle_instance_builder.set_group_weight_constraints(
                                 stackability_group.group_id,
                                 instance.check_weight_constraints(stackability_group.group_id));
+                        add_stack_resource_consumptions(rectangle_item_type_id, stack.items);
                         rectangle2boxstacks.push_back({stackability_group_pos, rotation, stack_pos});
                     }
                 }
@@ -933,6 +993,10 @@ void sequential_onedimensional_rectangle_sor(
                     rectangle_instance_builder.set_group_weight_constraints(
                             item_type.group_id,
                             instance.check_weight_constraints(item_type.group_id));
+                    std::vector<ItemTypeId> stack_item_type_ids;
+                    for (const SolutionItem& solution_item: solution_stack.items)
+                        stack_item_type_ids.push_back(solution_item.item_type_id);
+                    add_stack_resource_consumptions(rectangle_item_type_id, stack_item_type_ids);
                     //std::cout << "rectangle_item_type_id " << rectangle_item_type_id
                     //    << " w " << weight
                     //    << std::endl;
@@ -1433,6 +1497,9 @@ SequentialOneDimensionalRectangleOutput sequential_onedimensional_rectangle_x(
             if (item_type.profit > 0)
                 profit += item_type.profit * item_type.copies;
         }
+        // A 'penalize' resource with a negative penalty increases the
+        // profit when triggered (see 'Resource').
+        profit += negative_penalty_sum(instance);
         x_algorithm_formatter.update_knapsack_bound(profit, "trivial");
         break;
     } case Objective::BinPacking: {
@@ -1456,6 +1523,22 @@ SequentialOneDimensionalRectangleOutput sequential_onedimensional_rectangle_x(
     } default: {
         break;
     }
+    }
+
+    // 'true' iff a bin type has resources: the stacks are built by the
+    // onedimensional subproblem regardless of the resources, so the
+    // rectangle subproblem may have to leave out stacks which a solution
+    // with other stacks could pack (and the resource consumptions of the
+    // stacks are not exact when the consumption of an item type depends on
+    // its number of copies in the bin, see
+    // 'add_stack_resource_consumptions'). The tree search, which handles
+    // the resources item by item, is then run after each pass.
+    bool resources = false;
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance.number_of_bin_types();
+            ++bin_type_id) {
+        if (instance.bin_type(bin_type_id).number_of_resources() > 0)
+            resources = true;
     }
 
     bool failed = false;
@@ -1496,7 +1579,7 @@ SequentialOneDimensionalRectangleOutput sequential_onedimensional_rectangle_x(
         bool run_tree_search = false;
         if (!x_algorithm_formatter.end_boolean()
                 && !x_parameters.timer.needs_to_end()) {
-            run_tree_search = pass_failed;
+            run_tree_search = pass_failed || resources;
             bool no_lighter_item = true;
             for (ItemTypeId item_type_id = 0;
                     item_type_id < instance.number_of_item_types();
@@ -1507,7 +1590,9 @@ SequentialOneDimensionalRectangleOutput sequential_onedimensional_rectangle_x(
                 if (x_output.solution_pool.best().item_weight() + item_type.weight <= instance.bin_weight())
                     no_lighter_item = false;
             }
-            if (no_lighter_item)
+            // With resources, packing fewer items may be better (penalized
+            // resources).
+            if (no_lighter_item && !resources)
                 run_tree_search = false;
         }
 

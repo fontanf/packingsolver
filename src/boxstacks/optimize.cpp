@@ -91,8 +91,12 @@ void optimize_onedimensional_bound(
 
     switch (box_instance.objective()) {
     case Objective::Knapsack:
+        // The 1D relaxation doesn't carry over the resources. A 'penalize'
+        // resource with a negative penalty *increases* the profit when
+        // triggered (see 'Resource'), so add back the worst case - every
+        // such resource triggering at once - to keep the bound valid.
         algorithm_formatter.update_knapsack_bound(
-                onedim_output.knapsack_bound,
+                onedim_output.knapsack_bound + negative_penalty_sum(box_instance),
                 prefix_label("1D", onedim_output.knapsack_bound_label));
         break;
     case Objective::BinPacking:
@@ -134,6 +138,30 @@ void optimize_box_bound(
         box_instance_builder.set_bin_type_copies(box_bin_type_id, bin_type.copies);
         box_instance_builder.set_bin_type_copies_min(box_bin_type_id, bin_type.copies_min);
         box_instance_builder.set_bin_type_maximum_weight(box_bin_type_id, bin_type.maximum_weight);
+        // The resources are kept: the bounds of the relaxation ignore them,
+        // except for the 'penalize' resources with a negative penalty, which
+        // increase the profit (see 'negative_penalty_sum').
+        for (ResourceId resource_id = 0;
+                resource_id < bin_type.number_of_resources();
+                ++resource_id) {
+            const Resource& resource = bin_type.resource(resource_id);
+            ResourceId box_resource_id = box_instance_builder.add_bin_type_resource(
+                    box_bin_type_id,
+                    resource.capacity,
+                    resource.penalize,
+                    resource.penalty);
+            box_instance_builder.set_bin_type_resource_tolerance(
+                    box_bin_type_id,
+                    box_resource_id,
+                    resource.tolerance);
+            for (const std::pair<ItemTypeId, std::vector<double>>& entry: resource.item_consumptions) {
+                box_instance_builder.add_resource_consumption(
+                        box_bin_type_id,
+                        box_resource_id,
+                        entry.first,
+                        entry.second);
+            }
+        }
     }
     // Propagate 'instance's own weight tolerance rather than letting it be
     // recomputed from this relaxation's bin types alone: axle weight limits
@@ -526,6 +554,17 @@ packingsolver::boxstacks::Output packingsolver::boxstacks::optimize(
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
         Reduction reduction(instance, reduction_parameters);
+
+        if (reduction.proven_infeasible()) {
+            // The reduction alone already proves the instance infeasible (a
+            // hard resource of the single bin allows fewer copies of an item
+            // type than its mandatory ones): 'reduction.instance()' is not
+            // meaningful to solve at all.
+            algorithm_formatter.update_is_proven_infeasible("reduction");
+            algorithm_formatter.add_algorithm_output("Reduction", output);
+            algorithm_formatter.end();
+            return output;
+        }
 
         // Forwards a solution/bound found for the reduced instance to the
         // original 'algorithm_formatter', in original-instance coordinates.
