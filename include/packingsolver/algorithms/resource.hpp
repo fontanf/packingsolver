@@ -547,4 +547,47 @@ inline Profit negative_penalty_sum(const Instance& instance)
     return sum;
 }
 
+/**
+ * Maximum number of copies of an item type in a bin, according to a hard
+ * resource whose only consumer is this item type, with consumption schedule
+ * 'schedule': the largest 'number_of_copies <= copies' such that packing
+ * 'number_of_copies' copies doesn't make the consumption exceed the capacity
+ * of the resource. The consumptions are summed copy by copy, with the
+ * tolerance of the resource, as in the solutions.
+ *
+ * In an instance with a single bin, the resource is then equivalent to this
+ * bound on the number of copies of the item type (see the reductions).
+ *
+ * Return -1 if the resource isn't equivalent to such a bound: if it is
+ * penalized, if its capacity is negative (then the bin can't be used at
+ * all), or if a consumption is negative (then the feasible numbers of copies
+ * aren't all the numbers up to a maximum).
+ */
+inline ItemPos resource_maximum_number_of_copies(
+        const Resource& resource,
+        const std::vector<double>& schedule,
+        ItemPos copies)
+{
+    if (resource.penalize)
+        return -1;
+    if (strictly_lesser_resource(resource.capacity, 0.0, resource.tolerance))
+        return -1;
+    for (double consumption: schedule)
+        if (consumption < 0.0)
+            return -1;
+    double consumption = 0.0;
+    for (ItemPos copy = 0; copy < copies; ++copy) {
+        // Past the end of the schedule, the consumption of a copy is the
+        // last entry; if it is 0, all the remaining copies fit.
+        if (copy >= (ItemPos)schedule.size()
+                && (schedule.empty() || schedule.back() == 0.0)) {
+            return copies;
+        }
+        consumption += schedule_consumption(schedule, copy);
+        if (strictly_greater_resource(consumption, resource.capacity, resource.tolerance))
+            return copy;
+    }
+    return copies;
+}
+
 }

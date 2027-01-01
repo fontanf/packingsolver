@@ -1,0 +1,23 @@
+{
+    "objective": "knapsack",
+    "bin_types": [
+        {
+            "length": 100,
+            "copies": 1,
+            "resources": [
+                {
+                    "capacity": 3,
+                    "consumptions": [
+                        { "item_type_id": 0, "consumption": 1 },
+                        { "item_type_id": 2, "consumption": 1 }
+                    ]
+                }
+            ]
+        }
+    ],
+    "item_types": [
+        { "length": 10, "profit": 10, "copies": 2 },
+        { "length": 5, "profit": 1, "copies": 4 },
+        { "length": 30, "profit": 25, "copies": 2 }
+    ]
+}

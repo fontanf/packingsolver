@@ -36,6 +36,17 @@ void expect_instances_equal(const Instance& actual, const Instance& expected)
         EXPECT_EQ(actual_bin_type.rect.y, expected_bin_type.rect.y);
         EXPECT_EQ(actual_bin_type.copies, expected_bin_type.copies);
         EXPECT_EQ(actual_bin_type.copies_min, expected_bin_type.copies_min);
+        ASSERT_EQ(actual_bin_type.number_of_resources(), expected_bin_type.number_of_resources());
+        for (ResourceId resource_id = 0;
+                resource_id < expected_bin_type.number_of_resources();
+                ++resource_id) {
+            const Resource& actual_resource = actual_bin_type.resource(resource_id);
+            const Resource& expected_resource = expected_bin_type.resource(resource_id);
+            EXPECT_EQ(actual_resource.capacity, expected_resource.capacity);
+            EXPECT_EQ(actual_resource.penalize, expected_resource.penalize);
+            EXPECT_EQ(actual_resource.penalty, expected_resource.penalty);
+            EXPECT_EQ(actual_resource.item_consumptions, expected_resource.item_consumptions);
+        }
     }
 
     ASSERT_EQ(actual.number_of_item_types(), expected.number_of_item_types());
@@ -1236,6 +1247,28 @@ INSTANTIATE_TEST_SUITE_P(
                 // the item dimensions.
                 fs::path("data") / "rectangle" / "tests" / "feasibility_tall_enlargement_unused_companion_bin",
                 []() { ReductionParameters p; p.lift_item_dimensions = false; return p; }(),
+            }, {
+                // Bin 100x100, 1 copy, 'Knapsack' objective. The hard
+                // resources involving a single item type are replaced by
+                // bounds on the numbers of copies: item type 0 is trimmed
+                // to 2 copies and item type 1 is removed (its first copy
+                // already exceeds the capacity 0.5). The resource involving
+                // item types 0 and 2 is kept.
+                fs::path("data") / "rectangle" / "tests" / "knapsack_single_item_type_hard_resources",
+                ReductionParameters(),
+                false,
+                false,
+                true,
+                true,
+            }, {
+                // Bin 100x100, 1 copy, 'BinPacking' objective. The hard
+                // resource only allows 2 of the 3 copies of item type 0 in
+                // the single bin, so the instance is infeasible.
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_single_item_type_hard_resource_infeasible",
+                ReductionParameters(),
+                true,
+                false,
+                true,
             },
         }));
 

@@ -30,6 +30,17 @@ void expect_instances_equal(const Instance& actual, const Instance& expected)
         EXPECT_EQ(actual_bin_type.length, expected_bin_type.length);
         EXPECT_EQ(actual_bin_type.copies, expected_bin_type.copies);
         EXPECT_EQ(actual_bin_type.copies_min, expected_bin_type.copies_min);
+        ASSERT_EQ(actual_bin_type.number_of_resources(), expected_bin_type.number_of_resources());
+        for (ResourceId resource_id = 0;
+                resource_id < expected_bin_type.number_of_resources();
+                ++resource_id) {
+            const Resource& actual_resource = actual_bin_type.resource(resource_id);
+            const Resource& expected_resource = expected_bin_type.resource(resource_id);
+            EXPECT_EQ(actual_resource.capacity, expected_resource.capacity);
+            EXPECT_EQ(actual_resource.penalize, expected_resource.penalize);
+            EXPECT_EQ(actual_resource.penalty, expected_resource.penalty);
+            EXPECT_EQ(actual_resource.item_consumptions, expected_resource.item_consumptions);
+        }
     }
 
     ASSERT_EQ(actual.number_of_item_types(), expected.number_of_item_types());
@@ -534,5 +545,35 @@ INSTANTIATE_TEST_SUITE_P(
                 // type 1 is kept.
                 fs::path("data") / "onedimensional" / "tests" / "knapsack_remove_dominated_items_not_removed_with_several_bins",
                 ReductionParameters(),
+            }, {
+                // Bin length 100, 1 copy, 'Knapsack' objective. The hard
+                // resources involving a single item type are replaced by
+                // bounds on the numbers of copies: item type 0 is trimmed
+                // to 2 copies, item type 1 is removed (its first copy
+                // already exceeds the capacity 0.5), and item type 2 keeps
+                // its 4 copies (its consumption stops growing at 3). The
+                // resource involving item types 0 and 3 is kept. The
+                // optimal solution packs 2 copies of item type 3, 1 of item
+                // type 0 and 4 of item type 2 (profit 64).
+                fs::path("data") / "onedimensional" / "tests" / "knapsack_single_item_type_hard_resources",
+                ReductionParameters(),
+                true,
+            }, {
+                // Bin length 100, 1 copy, 'BinPacking' objective. The hard
+                // resource allows the 2 copies of item type 0: it is
+                // removed.
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_single_item_type_hard_resource",
+                ReductionParameters(),
+                true,
+            }, {
+                // Same, with 3 copies of item type 0: the resource only
+                // allows 2 of them in the single bin, so the instance is
+                // infeasible.
+                fs::path("data") / "onedimensional" / "tests" / "bin_packing_single_item_type_hard_resource_infeasible",
+                ReductionParameters(),
+                true,
+                false,
+                -1,
+                true,
             },
         }));

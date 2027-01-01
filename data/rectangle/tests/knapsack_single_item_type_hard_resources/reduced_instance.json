@@ -1,0 +1,41 @@
+{
+    "objective": "knapsack",
+    "bin_types": [
+        {
+            "x": 100,
+            "y": 100,
+            "copies": 1,
+            "resources": [
+                {
+                    "capacity": 3,
+                    "consumptions": [
+                        {
+                            "item_type_id": 0,
+                            "consumption": 1
+                        },
+                        {
+                            "item_type_id": 1,
+                            "consumption": 1
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "item_types": [
+        {
+            "x": 10,
+            "y": 20,
+            "oriented": true,
+            "profit": 10,
+            "copies": 2
+        },
+        {
+            "x": 30,
+            "y": 40,
+            "oriented": true,
+            "profit": 25,
+            "copies": 2
+        }
+    ]
+}

@@ -29,6 +29,17 @@ void expect_instances_equal(const Instance& actual, const Instance& expected)
         EXPECT_EQ(actual_bin_type.rect.h, expected_bin_type.rect.h);
         EXPECT_EQ(actual_bin_type.copies, expected_bin_type.copies);
         EXPECT_EQ(actual_bin_type.copies_min, expected_bin_type.copies_min);
+        ASSERT_EQ(actual_bin_type.number_of_resources(), expected_bin_type.number_of_resources());
+        for (ResourceId resource_id = 0;
+                resource_id < expected_bin_type.number_of_resources();
+                ++resource_id) {
+            const Resource& actual_resource = actual_bin_type.resource(resource_id);
+            const Resource& expected_resource = expected_bin_type.resource(resource_id);
+            EXPECT_EQ(actual_resource.capacity, expected_resource.capacity);
+            EXPECT_EQ(actual_resource.penalize, expected_resource.penalize);
+            EXPECT_EQ(actual_resource.penalty, expected_resource.penalty);
+            EXPECT_EQ(actual_resource.item_consumptions, expected_resource.item_consumptions);
+        }
     }
 
     ASSERT_EQ(actual.number_of_item_types(), expected.number_of_item_types());
@@ -115,6 +126,8 @@ struct RectangleGuillotineReductionTestParams
      * to the same original item ids.
      */
     BinPos expected_number_of_different_bins = -1;
+    /** 'Reduction::proven_infeasible()' alone proves the instance infeasible. */
+    bool expected_proven_infeasible = false;
 };
 
 inline std::ostream& operator<<(
@@ -142,6 +155,15 @@ TEST_P(RectangleGuillotineReductionTest, RectangleGuillotineReduction)
     Instance instance = instance_builder.build();
 
     Reduction reduction(instance, test_params.reduction_parameters);
+    EXPECT_EQ(reduction.proven_infeasible(), test_params.expected_proven_infeasible);
+    if (test_params.expected_proven_infeasible) {
+        OptimizeParameters optimize_parameters;
+        optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
+        optimize_parameters.reduction_parameters = test_params.reduction_parameters;
+        rectangleguillotine::Output output = optimize(instance, optimize_parameters);
+        EXPECT_TRUE(output.is_proven_infeasible);
+        return;
+    }
 
     InstanceBuilder expected_instance_builder;
     if (test_params.use_json) {
@@ -535,5 +557,26 @@ INSTANTIATE_TEST_SUITE_P(
                 // 3x10: 6 + 1 + 3 fills the bin.
                 fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_perfect_pairs_cut_thickness",
                 ReductionParameters(),
+            }, {
+                // Bin 100x100, 1 copy, 'Knapsack' objective. The hard
+                // resources involving a single item type are replaced by
+                // bounds on the numbers of copies: item type 0 is trimmed
+                // to 2 copies and item type 1 is removed (its first copy
+                // already exceeds the capacity 0.5). The resource involving
+                // item types 0 and 2 is kept.
+                fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_single_item_type_hard_resources",
+                ReductionParameters(),
+                true,
+                true,
+            }, {
+                // Bin 100x100, 1 copy, 'BinPacking' objective. The hard
+                // resource only allows 2 of the 3 copies of item type 0 in
+                // the single bin, so the instance is infeasible.
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_single_item_type_hard_resource_infeasible",
+                ReductionParameters(),
+                true,
+                true,
+                -1,
+                true,
             },
         }));

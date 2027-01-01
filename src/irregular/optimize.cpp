@@ -1249,6 +1249,20 @@ packingsolver::irregular::Output packingsolver::irregular::optimize(
         reduction_parameters.timer = parameters.timer;
         Reduction reduction(instance, reduction_parameters);
 
+        if (reduction.proven_infeasible()) {
+            // The reduction alone already proves the instance infeasible (a
+            // hard resource of the single bin allows fewer copies of an item
+            // type than its mandatory ones): 'reduction.instance()' is not
+            // meaningful to solve at all, so skip straight to reporting the
+            // answer.
+            algorithm_formatter.update_is_proven_infeasible(
+                    reduction.infeasible_subset(),
+                    "reduction");
+            algorithm_formatter.add_algorithm_output("Reduction", output);
+            algorithm_formatter.end();
+            return output;
+        }
+
         auto report_reduced_output = [&reduction, &algorithm_formatter](
                 const irregular::Output& reduced_output)
             {

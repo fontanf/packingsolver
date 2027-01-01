@@ -1,0 +1,13 @@
+{
+    "objective": "bin-packing",
+    "bin_types": [
+        {
+            "length": 100,
+            "copies": 1
+        }
+    ],
+    "item_types": [
+        { "length": 10, "copies": 2 },
+        { "length": 20, "copies": 1 }
+    ]
+}

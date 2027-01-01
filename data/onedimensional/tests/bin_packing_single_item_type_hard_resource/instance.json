@@ -1,0 +1,21 @@
+{
+    "objective": "bin-packing",
+    "bin_types": [
+        {
+            "length": 100,
+            "copies": 1,
+            "resources": [
+                {
+                    "capacity": 2,
+                    "consumptions": [
+                        { "item_type_id": 0, "consumption": 1 }
+                    ]
+                }
+            ]
+        }
+    ],
+    "item_types": [
+        { "length": 10, "copies": 2 },
+        { "length": 20, "copies": 1 }
+    ]
+}

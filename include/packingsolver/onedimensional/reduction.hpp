@@ -30,6 +30,15 @@ struct ReductionParameters: optimizationtools::Parameters
     bool reduce = true;
 
     /**
+     * Enable/disable replacing the hard resources involving a single item
+     * type by a bound on its number of copies (gates
+     * 'Reduction::reduce_single_item_type_resources'). Still subject to
+     * 'Reduction::single_item_type_resources_reduction_applies' regardless
+     * of this flag.
+     */
+    bool reduce_single_item_type_resources = true;
+
+    /**
      * Enable/disable trimming negative-profit item types down to their own
      * 'copies_min' (gates 'Reduction::remove_negative_profit_items'). Still
      * subject to 'Reduction::remove_negative_profit_items_applies'
@@ -109,6 +118,19 @@ struct ReductionParameters: optimizationtools::Parameters
  * family that carry over essentially unchanged once "footprint" becomes
  * plain length (no rotation, no companions - a 1D item has nothing else to
  * absorb) -
+ *
+ * - Replacing the hard resources involving a single item type by a bound on
+ *   its number of copies (see 'reduce_single_item_type_resources'): with a
+ *   single bin, such a resource only bounds the number of copies of its item
+ *   type (see 'resource_maximum_number_of_copies'). For 'Knapsack', the
+ *   copies of the item type are trimmed to the bound; for the other
+ *   objectives, whose copies are all packed, the instance is infeasible if
+ *   the bound is lesser than the number of copies. The resource is then
+ *   removed. Run first, since the resources prevent the other operations,
+ *   and before the algorithms for knapsack problems with resources (see
+ *   'optimize()'): for example, the no-good cuts of the column generation
+ *   involving a single item type become plain bounds on the copies. Never
+ *   touches an item type involved in a precedence, as the other operations.
  *
  * - Trimming negative-profit item types (see
  *   'remove_negative_profit_items'): only for 'Knapsack' - for every other
@@ -344,7 +366,9 @@ public:
      * infeasible: dedicated-bin reservations exhausted the single bin
      * type's own (finite) 'copies' while real items were still left over
      * to pack (only possible for 'BinPacking', whose bin copies are
-     * otherwise unbounded in practice - see 'reduction_to_instance'). When
+     * otherwise unbounded in practice - see 'reduction_to_instance'), or a
+     * hard resource of the single bin allows fewer copies of an item type
+     * than its mandatory ones (see 'reduce_single_item_type_resources'). When
      * 'true', 'instance()' is not meaningful to solve at all.
      */
     bool proven_infeasible() const { return proven_infeasible_; }
@@ -352,6 +376,15 @@ public:
     /** Unreduce a solution of the reduced instance. */
     Solution unreduce_solution(
             const Solution& solution) const;
+
+    /**
+     * 'true' iff 'reduce_single_item_type_resources' changes 'instance': it
+     * has a single bin with a hard resource involving a single item type
+     * which is equivalent to a bound on its number of copies (see
+     * 'resource_maximum_number_of_copies'). Does not check
+     * 'parameters.reduce'.
+     */
+    static bool single_item_type_resources_reduction_applies(const Instance& instance);
 
 private:
 
@@ -457,6 +490,16 @@ private:
     ItemPos effective_copies_min(
             const std::vector<ReductionItemType>& reduction_item_types,
             ItemTypeId item_type_id) const;
+
+    /**
+     * Replaces each hard resource of the single bin involving a single item
+     * type by a bound on its number of copies (see this class's own doc
+     * comment): trims the copies of the item type for 'Knapsack', sets
+     * 'proven_infeasible_' if the bound is lesser than its mandatory copies,
+     * and marks the resource in 'removed_resource_ids_'.
+     */
+    void reduce_single_item_type_resources(
+            std::vector<ReductionItemType>& reduction_item_types);
 
     /**
      * Trims every negative-profit item type's copies down to its own
@@ -725,6 +768,12 @@ private:
 
     /** See 'proven_infeasible()'. */
     bool proven_infeasible_ = false;
+
+    /**
+     * Resources of the bin type 0 removed by
+     * 'reduce_single_item_type_resources', in increasing order.
+     */
+    std::vector<ResourceId> removed_resource_ids_;
 
     /**
      * One contiguous run of a reduced item type's copies that all came

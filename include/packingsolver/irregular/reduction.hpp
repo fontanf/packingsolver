@@ -30,6 +30,15 @@ struct ReductionParameters: optimizationtools::Parameters
     bool reduce = true;
 
     /**
+     * Enable/disable replacing the hard resources involving a single item
+     * type by a bound on its number of copies (gates
+     * 'Reduction::reduce_single_item_type_resources'). Still subject to
+     * 'Reduction::single_item_type_resources_reduction_applies' regardless
+     * of this flag.
+     */
+    bool reduce_single_item_type_resources = true;
+
+    /**
      * Enable/disable trimming negative-profit item types down to their own
      * 'copies_min' (gates 'Reduction::remove_negative_profit_items'). Still
      * subject to 'Reduction::remove_negative_profit_items_applies'
@@ -134,8 +143,33 @@ public:
      * interchangeable, so they are drawn from its original item types in
      * any order. The result is sorted by item type.
      */
+    /**
+     * 'true' iff the reduction alone already proves the original instance
+     * infeasible: a hard resource of the single bin allows fewer copies of
+     * an item type than its mandatory ones (see
+     * 'reduce_single_item_type_resources'). When 'true', 'instance()' is not
+     * meaningful to solve at all.
+     */
+    bool proven_infeasible() const { return proven_infeasible_; }
+
+    /**
+     * If 'proven_infeasible()', the items which don't fit: one more copy of
+     * an item type than its resource allows ((item type, number of copies)
+     * pairs of the original instance, sorted by item type).
+     */
+    const std::vector<std::pair<ItemTypeId, ItemPos>>& infeasible_subset() const { return infeasible_subset_; }
+
     std::vector<std::pair<ItemTypeId, ItemPos>> unreduce_infeasible_subset(
             const std::vector<std::pair<ItemTypeId, ItemPos>>& infeasible_subset) const;
+
+    /**
+     * 'true' iff 'reduce_single_item_type_resources' changes 'instance': it
+     * has a single bin with a hard resource involving a single item type
+     * which is equivalent to a bound on its number of copies (see
+     * 'resource_maximum_number_of_copies'). Does not check
+     * 'parameters.reduce'.
+     */
+    static bool single_item_type_resources_reduction_applies(const Instance& instance);
 
 private:
 
@@ -185,6 +219,20 @@ private:
          */
         ItemPos copies = 0;
     };
+
+    /**
+     * Replaces each hard resource of the single bin involving a single item
+     * type by a bound on its number of copies: with a single bin, such a
+     * resource only bounds the number of copies of its item type (see
+     * 'resource_maximum_number_of_copies'). For 'Knapsack', the copies of
+     * the item type are trimmed to the bound; for the other objectives,
+     * whose copies are all packed, the instance is infeasible if the bound
+     * is lesser than the number of mandatory copies. The resource is then
+     * marked in 'removed_resource_ids_'. Run first, since the resources
+     * prevent some of the other operations.
+     */
+    void reduce_single_item_type_resources(
+            std::vector<ReductionItemType>& reduction_item_types);
 
     /**
      * Effective minimum number of copies of item type 'item_type_id' still
@@ -309,6 +357,17 @@ private:
     static ItemTypeId consume_one_origin(
             std::vector<OriginRun>& runs);
 
+    /**
+     * Resources of the bin type 0 removed by
+     * 'reduce_single_item_type_resources', in increasing order.
+     */
+    std::vector<ResourceId> removed_resource_ids_;
+
+    /** See 'proven_infeasible()'. */
+    bool proven_infeasible_ = false;
+
+    /** See 'infeasible_subset()'. */
+    std::vector<std::pair<ItemTypeId, ItemPos>> infeasible_subset_;
 };
 
 }
