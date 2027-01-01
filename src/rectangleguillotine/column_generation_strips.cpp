@@ -2720,8 +2720,12 @@ void column_generation_strips_vertical(
         } else if (instance.objective() == Objective::OpenDimensionX) {
             const BinType& bin_type = instance.bin_type(0);
             double multiplier_length = largest_power_of_two_lesser_or_equal(bin_type.rect.w);
+            // The width of each strip in the model includes a cut after it
+            // (see 'solution_to_column'), but the width of a solution doesn't
+            // include a cut after its last strip.
             algorithm_formatter.update_open_dimension_x_bound(
-                    (Length)(cgslds_output.bound * multiplier_length),
+                    (Length)(cgslds_output.bound * multiplier_length)
+                    - instance.parameters().cut_thickness,
                     ss.str());
         }
     };
@@ -2813,13 +2817,10 @@ void update_bounds_any_orientation(
         AlgorithmFormatter& algorithm_formatter)
 {
     const BinType& bin_type = instance.bin_type(0);
-    // The open dimension bound of an orientation includes a cut after its last
-    // strip, which the value of a solution doesn't.
-    Length cut_thickness = instance.parameters().cut_thickness;
     if (instance.objective() == Objective::OpenDimensionX) {
         algorithm_formatter.update_open_dimension_x_bound(
                 (std::min)(
-                    output_vertical.open_dimension_x_bound - cut_thickness,
+                    output_vertical.open_dimension_x_bound,
                     bin_type.rect.w - bin_type.right_trim),
                 output_vertical.open_dimension_x_bound_label);
         return;
@@ -2827,7 +2828,7 @@ void update_bounds_any_orientation(
     if (instance.objective() == Objective::OpenDimensionY) {
         algorithm_formatter.update_open_dimension_y_bound(
                 (std::min)(
-                    output_horizontal.open_dimension_y_bound - cut_thickness,
+                    output_horizontal.open_dimension_y_bound,
                     bin_type.rect.h - bin_type.top_trim),
                 output_horizontal.open_dimension_y_bound_label);
         return;

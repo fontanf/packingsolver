@@ -497,6 +497,40 @@ Instance two_strips_instance(
 
 }
 
+TEST(RectangleGuillotineColumnGenerationStrips, OpenDimensionBoundCutThicknessFixedOrientation)
+{
+    // Two items of width 50 fill the bin along its fixed dimension. With a cut
+    // thickness of 10, the best value is 50 + 10 + 50 = 110, without a cut
+    // after the last strip.
+    for (bool transpose: {false, true}) {
+        SCOPED_TRACE(transpose);
+        InstanceBuilder instance_builder;
+        instance_builder.set_objective((!transpose)? packingsolver::Objective::OpenDimensionX: packingsolver::Objective::OpenDimensionY);
+        instance_builder.set_number_of_stages(2);
+        instance_builder.set_cut_type(CutType::NonExact);
+        instance_builder.set_first_stage_orientation((!transpose)? CutOrientation::Vertical: CutOrientation::Horizontal);
+        instance_builder.set_cut_thickness(10);
+        packingsolver::ItemTypeId item_type_id = (!transpose)?
+            instance_builder.add_item_type(50, 100, true):
+            instance_builder.add_item_type(100, 50, true);
+        instance_builder.set_item_type_copies(item_type_id, 2);
+        if (!transpose) {
+            instance_builder.add_bin_type(1000, 100);
+        } else {
+            instance_builder.add_bin_type(100, 1000);
+        }
+        Instance instance = instance_builder.build();
+
+        ColumnGenerationStripsParameters parameters;
+        parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+        Output output = column_generation_strips(instance, parameters);
+
+        const Solution& solution = output.solution_pool.best();
+        EXPECT_EQ((!transpose)? solution.width(): solution.height(), 110);
+        EXPECT_EQ((!transpose)? output.open_dimension_x_bound: output.open_dimension_y_bound, 110);
+    }
+}
+
 /** Optimization mode, and whether the instance is transposed. */
 class RectangleGuillotineColumnGenerationStripsAnyOrientationTest:
     public testing::TestWithParam<std::tuple<packingsolver::OptimizationMode, bool>> { };
