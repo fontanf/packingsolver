@@ -340,6 +340,9 @@ nb::class_<OptimizeParameters> bind_parameters_base(nb::module_& m)
     cls.def_rw("maximum_size_of_the_solution_pool", &OptimizeParameters::maximum_size_of_the_solution_pool);
     cls.def_rw("json_search_tree_path", &OptimizeParameters::json_search_tree_path);
     cls.def_rw("mps_prefix", &OptimizeParameters::mps_prefix);
+    cls.def_rw("milp_logs_prefix", &OptimizeParameters::milp_logs_prefix);
+    cls.def_rw("dual_pricing_instances_prefix", &OptimizeParameters::dual_pricing_instances_prefix);
+    cls.def_rw("column_generation_messages_path", &OptimizeParameters::column_generation_messages_path);
     cls.def_prop_rw(
             "new_solution_callback",
             [](const OptimizeParameters& p) -> nb::object {
