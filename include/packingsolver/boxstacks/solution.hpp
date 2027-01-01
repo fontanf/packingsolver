@@ -85,6 +85,9 @@ struct SolutionBin
     /** Profit. */
     Profit profit = 0.0;
 
+    /** Resource consumption, indexed by resource_id. */
+    std::vector<double> resource_consumption;
+
     /** Leftover value of the bin (see 'leftover_value'). */
     double leftover_value = 0;
 
@@ -181,6 +184,9 @@ public:
 
     /** Return 'true' iff no item type has been packed more than 'copies' times. */
     inline bool item_copies_feasible() const { return item_copies_feasible_; }
+
+    /** Feasibility with respect to non-'penalize' resource capacities. */
+    inline bool resource_feasible() const { return resource_feasible_; }
 
     /** Overall feasibility. */
     inline bool feasible() const { return feasible_; }
@@ -444,6 +450,12 @@ private:
     bool total_weight_feasible_ = true;
 
     bool axle_weights_feasible_ = true;
+
+    /**
+     * Feasibility with respect to non-'penalize' resource capacities,
+     * accumulated incrementally as bins are added, like the weights.
+     */
+    bool resource_feasible_ = true;
 
     /** Bins. */
     std::vector<SolutionBin> bins_;

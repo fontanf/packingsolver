@@ -1,6 +1,7 @@
 #include "packingsolver/boxstacks/instance_builder.hpp"
 
 #include "optimizationtools/utils/utils.hpp"
+#include "optimizationtools/containers/indexed_set.hpp"
 
 #include <fstream>
 #include <sstream>
@@ -104,6 +105,117 @@ void InstanceBuilder::set_bin_type_maximum_weight(
     instance_.bin_types_[bin_type_id].maximum_weight = maximum_weight;
 }
 
+ResourceId InstanceBuilder::add_bin_type_resource(
+        BinTypeId bin_type_id,
+        double capacity,
+        bool penalize,
+        double penalty)
+{
+    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'bin_type_id'; "
+                "bin_type_id: " + std::to_string(bin_type_id) + "; "
+                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
+    }
+
+    BinType& bin_type = instance_.bin_types_[bin_type_id];
+    ResourceId resource_id = bin_type.resources.size();
+    Resource resource;
+    resource.capacity = capacity;
+    resource.penalize = penalize;
+    resource.penalty = penalty;
+    bin_type.resources.push_back(resource);
+    return resource_id;
+}
+
+void InstanceBuilder::set_bin_type_resource_tolerance(
+        BinTypeId bin_type_id,
+        ResourceId resource_id,
+        double tolerance)
+{
+    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'bin_type_id'; "
+                "bin_type_id: " + std::to_string(bin_type_id) + "; "
+                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
+    }
+
+    BinType& bin_type = instance_.bin_types_[bin_type_id];
+    if (resource_id < 0 || resource_id >= (ResourceId)bin_type.resources.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'resource_id'; "
+                "resource_id: " + std::to_string(resource_id) + "; "
+                "bin_type.resources.size(): " + std::to_string(bin_type.resources.size()) + ".");
+    }
+
+    if (tolerance < 0) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'tolerance'; "
+                "tolerance: " + std::to_string(tolerance) + ".");
+    }
+
+    bin_type.resources[resource_id].tolerance = tolerance;
+}
+
+void InstanceBuilder::remove_bin_type_resource(
+        BinTypeId bin_type_id,
+        ResourceId resource_id)
+{
+    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'bin_type_id'; "
+                "bin_type_id: " + std::to_string(bin_type_id) + "; "
+                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
+    }
+
+    BinType& bin_type = instance_.bin_types_[bin_type_id];
+    if (resource_id < 0 || resource_id >= (ResourceId)bin_type.resources.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'resource_id'; "
+                "resource_id: " + std::to_string(resource_id) + "; "
+                "bin_type.resources.size(): " + std::to_string(bin_type.resources.size()) + ".");
+    }
+
+    // The consumptions of the item types are stored in the resource, and
+    // 'build' computes 'ItemType::resources' from them.
+    bin_type.resources.erase(bin_type.resources.begin() + resource_id);
+}
+
+void InstanceBuilder::add_resource_consumption(
+        BinTypeId bin_type_id,
+        ResourceId resource_id,
+        ItemTypeId item_type_id,
+        const std::vector<double>& schedule)
+{
+    if (bin_type_id < 0 || bin_type_id >= (BinTypeId)instance_.bin_types_.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'bin_type_id'; "
+                "bin_type_id: " + std::to_string(bin_type_id) + "; "
+                "instance_.bin_types_.size(): " + std::to_string(instance_.bin_types_.size()) + ".");
+    }
+
+    BinType& bin_type = instance_.bin_types_[bin_type_id];
+    if (resource_id < 0 || resource_id >= (ResourceId)bin_type.resources.size()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "invalid 'resource_id'; "
+                "resource_id: " + std::to_string(resource_id) + "; "
+                "bin_type.resources.size(): " + std::to_string(bin_type.resources.size()) + ".");
+    }
+
+    // May be called at most once per (item type, resource) pair (checked,
+    // and thrown on otherwise, in 'build' below) - no search needed, just
+    // append.
+    bin_type.resources[resource_id].item_consumptions.push_back({item_type_id, schedule});
+}
+
 void InstanceBuilder::set_bin_type_maximum_stack_density(
         BinTypeId bin_type_id,
         double maximum_stack_density)
@@ -202,6 +314,22 @@ BinTypeId InstanceBuilder::add_bin_type_from_original_instance(
                 defect.pos.y,
                 defect.rect.x,
                 defect.rect.y);
+    }
+    // Copy resources (their consumptions are copied in 'add_item_type',
+    // which assumes the corresponding bin types have already been added).
+    for (ResourceId resource_id = 0;
+            resource_id < bin_type.number_of_resources();
+            ++resource_id) {
+        const Resource& resource = bin_type.resource(resource_id);
+        ResourceId new_resource_id = add_bin_type_resource(
+                bin_type_id,
+                resource.capacity,
+                resource.penalize,
+                resource.penalty);
+        set_bin_type_resource_tolerance(
+                bin_type_id,
+                new_resource_id,
+                resource.tolerance);
     }
     return bin_type_id;
 }
@@ -580,6 +708,27 @@ ItemTypeId InstanceBuilder::add_item_type_from_original_instance(
     this->set_item_type_maximum_weight_above(
             item_type_id,
             item_type.maximum_weight_above);
+    // Copy the consumption of this item type for the resources of
+    // already-added bin types. Assumes the relevant bin types have already
+    // been added via 'add_bin_type_from_original_instance'.
+    for (BinTypeId original_bin_type_id = 0;
+            original_bin_type_id < (BinTypeId)orig_to_sub_bin_type_ids_.size();
+            ++original_bin_type_id) {
+        BinTypeId sub_bin_type_id = orig_to_sub_bin_type_ids_[original_bin_type_id];
+        if (sub_bin_type_id == -1)
+            continue;
+        const BinType& original_bin_type = original_instance.bin_type(original_bin_type_id);
+        for (const ItemResourceConsumption& consumption: item_type.resources[original_bin_type_id]) {
+            const std::vector<double>& schedule
+                = original_bin_type.resource(consumption.resource_id)
+                    .item_consumptions[consumption.consumption_pos].second;
+            add_resource_consumption(
+                    sub_bin_type_id,
+                    consumption.resource_id,
+                    item_type_id,
+                    schedule);
+        }
+    }
     return item_type_id;
 }
 
@@ -1172,6 +1321,42 @@ void InstanceBuilder::read(
                         json_defect["height"]);
             }
         }
+        // Read resources.
+        if (json_bin_type.contains("resources")) {
+            for (const auto& json_resource: json_bin_type["resources"]) {
+                double capacity = json_resource["capacity"];
+                bool penalize = json_resource.value("penalize", false);
+                double penalty = json_resource.value("penalty", 0.0);
+                ResourceId resource_id = add_bin_type_resource(bin_type_id, capacity, penalize, penalty);
+                if (json_resource.contains("tolerance"))
+                    set_bin_type_resource_tolerance(bin_type_id, resource_id, json_resource["tolerance"]);
+                if (json_resource.contains("consumptions")) {
+                    for (const auto& json_consumption: json_resource["consumptions"]) {
+                        ItemTypeId item_type_id = json_consumption["item_type_id"];
+                        if (json_consumption.contains("consumption_schedule")) {
+                            // Per-copy consumption schedule (a copy past
+                            // the end of the schedule repeats its last
+                            // entry); see 'Resource::item_consumptions'.
+                            std::vector<double> schedule = json_consumption["consumption_schedule"];
+                            add_resource_consumption(
+                                    bin_type_id,
+                                    resource_id,
+                                    item_type_id,
+                                    schedule);
+                        } else {
+                            // Uniform consumption, regardless of how many
+                            // copies are already packed.
+                            double consumption = json_consumption["consumption"];
+                            add_resource_consumption(
+                                    bin_type_id,
+                                    resource_id,
+                                    item_type_id,
+                                    {consumption});
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Read item types.
@@ -1265,6 +1450,13 @@ Instance InstanceBuilder::build()
                 "the objective 'VariableSizedBinPackingCuttingCost' is not "
                 "available for the problem type 'boxstacks'.");
     }
+
+    // Compute the tolerances of the resources which haven't been set (see
+    // 'Resource::tolerance').
+    for (BinType& bin_type: instance_.bin_types_)
+        for (Resource& resource: bin_type.resources)
+            if (resource.tolerance < 0)
+                resource.tolerance = compute_resource_tolerance(resource.capacity);
 
     // Unlimited copies of the item types.
     resolve_item_types_unlimited_copies();
@@ -1471,6 +1663,44 @@ Instance InstanceBuilder::build()
         }
         for (const FixedItem& fixed_item: bin_type.fixed_items)
             instance_.item_types_[fixed_item.item_type_id].copies_fixed += bin_type.copies;
+    }
+
+    // Compute item_type.resources (see its own doc comment).
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance_.number_of_item_types();
+            ++item_type_id) {
+        instance_.item_types_[item_type_id].resources.resize(instance_.number_of_bin_types());
+    }
+    optimizationtools::IndexedSet seen_item_type_ids(instance_.number_of_item_types());
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < instance_.number_of_bin_types();
+            ++bin_type_id) {
+        const BinType& bin_type = instance_.bin_types_[bin_type_id];
+        for (ResourceId resource_id = 0;
+                resource_id < bin_type.number_of_resources();
+                ++resource_id) {
+            const Resource& resource = bin_type.resource(resource_id);
+            seen_item_type_ids.clear();
+            for (std::size_t consumption_pos = 0;
+                    consumption_pos < resource.item_consumptions.size();
+                    ++consumption_pos) {
+                const std::pair<ItemTypeId, std::vector<double>>& entry
+                    = resource.item_consumptions[consumption_pos];
+                if (!seen_item_type_ids.add(entry.first)) {
+                    throw std::invalid_argument(
+                            FUNC_SIGNATURE + ": "
+                            "resource " + std::to_string(resource_id) + " of bin type " +
+                            std::to_string(bin_type_id) + " has more than one consumption "
+                            "entry for item type " + std::to_string(entry.first) + "; "
+                            "'add_resource_consumption' may only be called once per "
+                            "(item type, resource) pair.");
+                }
+                if (!entry.second.empty()) {
+                    instance_.item_types_[entry.first].resources[bin_type_id]
+                        .push_back({resource_id, consumption_pos});
+                }
+            }
+        }
     }
 
     // Compute the price of a unit of leftover value: the cost of the bin

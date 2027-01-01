@@ -110,6 +110,50 @@ public:
             BinTypeId bin_type_id,
             Weight maximum_weight);
 
+    /**
+     * Add a resource to a bin type. Returns the resource's id (local to this
+     * bin type). See 'Resource' for the meaning of 'penalize'/'penalty'.
+     */
+    ResourceId add_bin_type_resource(
+            BinTypeId bin_type_id,
+            double capacity,
+            bool penalize = false,
+            double penalty = 0.0);
+
+    /**
+     * Set the tolerance of a resource of a bin type (see
+     * 'Resource::tolerance'). If it isn't set, 'build' computes it from the
+     * capacity of the resource.
+     */
+    void set_bin_type_resource_tolerance(
+            BinTypeId bin_type_id,
+            ResourceId resource_id,
+            double tolerance);
+
+    /**
+     * Remove a resource of a bin type, with the consumptions of the item
+     * types.
+     *
+     * The ids of the following resources of the bin type are decreased by
+     * one.
+     */
+    void remove_bin_type_resource(
+            BinTypeId bin_type_id,
+            ResourceId resource_id);
+
+    /**
+     * Set an item type's whole per-copy consumption schedule of a bin
+     * type's resource at once - see 'Resource::item_consumptions' for the
+     * exact semantics of a per-copy schedule. May be called at most once
+     * per (item type, resource) pair - 'InstanceBuilder::build' throws
+     * otherwise.
+     */
+    void add_resource_consumption(
+            BinTypeId bin_type_id,
+            ResourceId resource_id,
+            ItemTypeId item_type_id,
+            const std::vector<double>& schedule);
+
     /** Set the maximum stack density of a bin type. */
     void set_bin_type_maximum_stack_density(
             BinTypeId bin_type_id,

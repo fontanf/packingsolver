@@ -113,3 +113,82 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "boxstacks" / "tests" / "open_dimension_y_rotated_items" / "parameters.csv",
                 fs::path("data") / "boxstacks" / "tests" / "open_dimension_y_rotated_items" / "solution.csv",
             }}));
+
+/**
+ * An 'optimize' scenario read from 'data/boxstacks/tests/<name>/instance.json'
+ * (JSON, for the resources), checked against the expected value of the
+ * objective.
+ */
+struct BoxStacksOptimizeJsonTestParams
+{
+    fs::path dir;
+    /** Expected profit ('Knapsack'). */
+    packingsolver::Profit expected_profit = 0;
+    /** Expected number of bins ('BinPacking'). */
+    packingsolver::BinPos expected_number_of_bins = 0;
+};
+
+inline std::ostream& operator<<(std::ostream& os, const BoxStacksOptimizeJsonTestParams& test_params)
+{
+    os << test_params.dir;
+    return os;
+}
+
+class BoxStacksOptimizeJsonTest: public testing::TestWithParam<BoxStacksOptimizeJsonTestParams> { };
+
+TEST_P(BoxStacksOptimizeJsonTest, BoxStacksOptimizeJson)
+{
+    BoxStacksOptimizeJsonTestParams test_params = GetParam();
+    InstanceBuilder instance_builder;
+    instance_builder.read((test_params.dir / "instance.json").string());
+    Instance instance = instance_builder.build();
+
+    OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+    Output output = optimize(instance, optimize_parameters);
+
+    const Solution& solution = output.solution_pool.best();
+    EXPECT_TRUE(solution.feasible());
+    if (instance.objective() == packingsolver::Objective::Knapsack) {
+        EXPECT_TRUE(packingsolver::equal_profit(solution.profit(), test_params.expected_profit));
+        // The bound must remain valid with penalized resources.
+        EXPECT_FALSE(packingsolver::strictly_greater_profit(solution.profit(), output.knapsack_bound));
+    } else {
+        EXPECT_EQ(solution.number_of_bins(), test_params.expected_number_of_bins);
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(
+        BoxStacks,
+        BoxStacksOptimizeJsonTest,
+        testing::ValuesIn(std::vector<BoxStacksOptimizeJsonTestParams>{
+            {
+                // A hard resource of capacity 3 consumed by both item types:
+                // the 3 most profitable items are packed.
+                fs::path("data") / "boxstacks" / "tests" / "knapsack_hard_resource",
+                30,
+            }, {
+                // A penalized resource of capacity 2 consumed by item type
+                // 0, with a penalty of 25: exceeding it is not worth it, so
+                // 2 copies of each item type are packed.
+                fs::path("data") / "boxstacks" / "tests" / "knapsack_penalized_resource",
+                26,
+            }, {
+                // A penalized resource with a negative penalty (a bonus of
+                // 20) triggered by the negative-profit item type 0: it is
+                // worth packing it.
+                fs::path("data") / "boxstacks" / "tests" / "knapsack_negative_penalty_resource",
+                21,
+            }, {
+                // A hard resource of capacity 2 per bin: the 4 items fit in
+                // a single bin geometrically, but 2 bins are needed.
+                fs::path("data") / "boxstacks" / "tests" / "bin_packing_hard_resource",
+                0,
+                2,
+            }, {
+                // Same, but only the first 2 copies of the item type in a
+                // bin consume the resource: a single bin is enough.
+                fs::path("data") / "boxstacks" / "tests" / "bin_packing_copy_dependent_hard_resource",
+                0,
+                1,
+            }}));

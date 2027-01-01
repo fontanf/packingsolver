@@ -1,0 +1,52 @@
+{
+    "objective": "knapsack",
+    "bin_types": [
+        {
+            "x": 100,
+            "y": 100,
+            "z": 10,
+            "copies": 1,
+            "resources": [
+                {
+                    "capacity": 2,
+                    "consumptions": [
+                        {
+                            "item_type_id": 0,
+                            "consumption": 1
+                        },
+                        {
+                            "item_type_id": 2,
+                            "consumption": 1
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "item_types": [
+        {
+            "x": 10,
+            "y": 10,
+            "z": 10,
+            "profit": 5,
+            "copies": 3,
+            "stackability_id": 0
+        },
+        {
+            "x": 10,
+            "y": 10,
+            "z": 10,
+            "profit": 5,
+            "copies": 3,
+            "stackability_id": 1
+        },
+        {
+            "x": 20,
+            "y": 20,
+            "z": 10,
+            "profit": 7,
+            "copies": 2,
+            "stackability_id": 2
+        }
+    ]
+}

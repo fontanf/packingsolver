@@ -340,6 +340,17 @@ struct ItemType
 
     /** Number of fixed copies of the item type (pre-placed in bin types). */
     ItemPos copies_fixed = 0;
+
+    /**
+     * For each bin type (indexed by bin_type_id - a resource's id is only
+     * ever local to one bin type, see 'BinType::resources'), the bin
+     * type's resources this item type has a non-zero consumption for,
+     * together with the position of this item type's own entry in each
+     * resource's own 'Resource::item_consumptions' (see
+     * 'ItemResourceConsumption') - so a caller can jump straight to its
+     * schedule with no search.
+     */
+    std::vector<std::vector<ItemResourceConsumption>> resources;
 };
 
 std::ostream& operator<<(
@@ -404,6 +415,9 @@ struct BinType
     /** Fixed items pre-placed in every bin of this type. */
     std::vector<FixedItem> fixed_items;
 
+    /** Resources of this bin type; a resource's id is its index in this vector. */
+    std::vector<Resource> resources;
+
     /*
      * Computed attributes
      */
@@ -415,6 +429,12 @@ struct BinType
     inline Volume volume() const { return box.volume(); }
 
     inline Volume space() const { return volume(); }
+
+    /** Get the number of resources of this bin type. */
+    inline ResourceId number_of_resources() const { return resources.size(); }
+
+    /** Get a resource of this bin type. */
+    inline const Resource& resource(ResourceId resource_id) const { return resources[resource_id]; }
 
 };
 

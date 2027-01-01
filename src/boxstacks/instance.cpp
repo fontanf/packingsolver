@@ -396,6 +396,21 @@ void Instance::write(
 void Instance::write_csv(
         const std::string& instance_path) const
 {
+    // Check that the instance can be represented in the CSV format before
+    // writing anything (so a rejected write doesn't leave partial files
+    // behind).
+    for (BinTypeId bin_type_id = 0;
+            bin_type_id < number_of_bin_types();
+            ++bin_type_id) {
+        const BinType& bin_type = this->bin_type(bin_type_id);
+        if (bin_type.number_of_resources() > 0) {
+            throw std::invalid_argument(
+                    FUNC_SIGNATURE + ": "
+                    "bin type " + std::to_string(bin_type_id) + " has "
+                    "resources, which the CSV format cannot represent; use "
+                    "'InstanceFormat::Json' instead.");
+        }
+    }
     write_item_types(instance_path + "_items.csv");
     write_bin_types(instance_path + "_bins.csv");
     if (number_of_defects() > 0)
@@ -473,6 +488,35 @@ void Instance::write_json(
                 json_bin_type["defects"].push_back(json_defect);
             }
         }
+        if (bin_type.number_of_resources() > 0) {
+            json_bin_type["resources"] = nlohmann::json::array();
+            for (ResourceId resource_id = 0;
+                    resource_id < bin_type.number_of_resources();
+                    ++resource_id) {
+                const Resource& resource = bin_type.resource(resource_id);
+                nlohmann::json json_resource;
+                json_resource["capacity"] = resource.capacity;
+                json_resource["tolerance"] = resource.tolerance;
+                json_resource["penalize"] = resource.penalize;
+                json_resource["penalty"] = resource.penalty;
+                json_resource["consumptions"] = nlohmann::json::array();
+                for (const std::pair<ItemTypeId, std::vector<double>>& entry: resource.item_consumptions) {
+                    const std::vector<double>& schedule = entry.second;
+                    if (schedule.empty())
+                        continue;
+                    nlohmann::json json_consumption;
+                    json_consumption["item_type_id"] = entry.first;
+                    if (schedule.size() == 1) {
+                        json_consumption["consumption"] = schedule[0];
+                    } else {
+                        json_consumption["consumption_schedule"] = schedule;
+                    }
+                    json_resource["consumptions"].push_back(json_consumption);
+                }
+                json_bin_type["resources"].push_back(json_resource);
+            }
+        }
+
         j["bin_types"].push_back(json_bin_type);
     }
 

@@ -1,0 +1,36 @@
+{
+    "objective": "bin-packing",
+    "bin_types": [
+        {
+            "x": 100,
+            "y": 100,
+            "z": 10,
+            "copies": 5,
+            "resources": [
+                {
+                    "capacity": 2,
+                    "consumptions": [
+                        {
+                            "item_type_id": 0,
+                            "consumption_schedule": [
+                                1,
+                                1,
+                                0
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "item_types": [
+        {
+            "x": 50,
+            "y": 50,
+            "z": 10,
+            "profit": 1,
+            "copies": 4,
+            "stackability_id": 0
+        }
+    ]
+}

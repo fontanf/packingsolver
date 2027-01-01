@@ -30,6 +30,17 @@ void expect_instances_equal(const Instance& actual, const Instance& expected)
         EXPECT_EQ(actual_bin_type.box.z, expected_bin_type.box.z);
         EXPECT_EQ(actual_bin_type.copies, expected_bin_type.copies);
         EXPECT_EQ(actual_bin_type.copies_min, expected_bin_type.copies_min);
+        ASSERT_EQ(actual_bin_type.number_of_resources(), expected_bin_type.number_of_resources());
+        for (ResourceId resource_id = 0;
+                resource_id < expected_bin_type.number_of_resources();
+                ++resource_id) {
+            const Resource& actual_resource = actual_bin_type.resource(resource_id);
+            const Resource& expected_resource = expected_bin_type.resource(resource_id);
+            EXPECT_EQ(actual_resource.capacity, expected_resource.capacity);
+            EXPECT_EQ(actual_resource.penalize, expected_resource.penalize);
+            EXPECT_EQ(actual_resource.penalty, expected_resource.penalty);
+            EXPECT_EQ(actual_resource.item_consumptions, expected_resource.item_consumptions);
+        }
     }
 
     ASSERT_EQ(actual.number_of_item_types(), expected.number_of_item_types());
@@ -59,11 +70,9 @@ void expect_instances_equal(const Instance& actual, const Instance& expected)
 /**
  * One 'Reduction' scenario, read from 'data/boxstacks/tests/<name>/' -
  * mirrors 'RectangleReductionTestParams' (see 'test/rectangle/reduction_test.cpp'),
- * minus 'expected_proven_infeasible'/'expected_output_infeasible': unlike
- * 'rectangle::Reduction', 'boxstacks::Reduction' can never prove infeasibility
- * or hide items in a dedicated bin on its own (see its own class-level doc
- * comment), so 'instance()' is always meaningful and there is nothing of that
- * kind to assert on here.
+ * minus 'expected_output_infeasible': unlike 'rectangle::Reduction',
+ * 'boxstacks::Reduction' never hides items in a dedicated bin (see its own
+ * class-level doc comment).
  */
 struct BoxStacksReductionTestParams
 {
@@ -84,6 +93,18 @@ struct BoxStacksReductionTestParams
      * to the same original item ids.
      */
     BinPos expected_number_of_different_bins = -1;
+    /**
+     * Use 'instance.json'/'reduced_instance.json' instead of 'items.csv'/
+     * 'bins.csv'/'parameters.csv'/'reduced_items.csv'/'reduced_bins.csv' -
+     * needed for any feature the CSV format cannot represent (resources).
+     */
+    bool use_json = false;
+    /**
+     * 'Reduction::proven_infeasible()' is expected to be 'true'; then
+     * 'optimize()' must report the instance infeasible, and nothing else is
+     * checked.
+     */
+    bool expected_proven_infeasible = false;
 };
 
 inline std::ostream& operator<<(
@@ -101,17 +122,34 @@ TEST_P(BoxStacksReductionTest, BoxStacksReduction)
     BoxStacksReductionTestParams test_params = GetParam();
 
     InstanceBuilder instance_builder;
-    instance_builder.read_item_types((test_params.dir / "items.csv").string());
-    instance_builder.read_bin_types((test_params.dir / "bins.csv").string());
-    instance_builder.read_parameters((test_params.dir / "parameters.csv").string());
+    if (test_params.use_json) {
+        instance_builder.read((test_params.dir / "instance.json").string());
+    } else {
+        instance_builder.read_item_types((test_params.dir / "items.csv").string());
+        instance_builder.read_bin_types((test_params.dir / "bins.csv").string());
+        instance_builder.read_parameters((test_params.dir / "parameters.csv").string());
+    }
     Instance instance = instance_builder.build();
 
     Reduction reduction(instance, test_params.reduction_parameters);
+    EXPECT_EQ(reduction.proven_infeasible(), test_params.expected_proven_infeasible);
+    if (test_params.expected_proven_infeasible) {
+        OptimizeParameters optimize_parameters;
+        optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
+        optimize_parameters.reduction_parameters = test_params.reduction_parameters;
+        boxstacks::Output output = optimize(instance, optimize_parameters);
+        EXPECT_TRUE(output.is_proven_infeasible);
+        return;
+    }
 
     InstanceBuilder expected_instance_builder;
-    expected_instance_builder.read_item_types((test_params.dir / "reduced_items.csv").string());
-    expected_instance_builder.read_bin_types((test_params.dir / "reduced_bins.csv").string());
-    expected_instance_builder.read_parameters((test_params.dir / "parameters.csv").string());
+    if (test_params.use_json) {
+        expected_instance_builder.read((test_params.dir / "reduced_instance.json").string());
+    } else {
+        expected_instance_builder.read_item_types((test_params.dir / "reduced_items.csv").string());
+        expected_instance_builder.read_bin_types((test_params.dir / "reduced_bins.csv").string());
+        expected_instance_builder.read_parameters((test_params.dir / "parameters.csv").string());
+    }
     Instance expected_instance = expected_instance_builder.build();
     expect_instances_equal(reduction.instance(), expected_instance);
 
@@ -316,5 +354,34 @@ INSTANTIATE_TEST_SUITE_P(
                 // instance, and 'unreduce_solution' maps the bin type back.
                 fs::path("data") / "boxstacks" / "tests" / "variable_sized_bin_packing_remove_dominated_bin_types",
                 ReductionParameters(),
+            }, {
+                // Bin 100x100x10, 1 copy, 'Knapsack' objective. Two hard
+                // resources involve a single item type each: item type 0 is
+                // limited to 2 copies and item type 1 is removed (its first
+                // copy already exceeds the capacity 0.5). The resource
+                // involving item types 0 and 2 is kept.
+                fs::path("data") / "boxstacks" / "tests" / "knapsack_single_item_type_hard_resources",
+                ReductionParameters(),
+                true,
+                -1,
+                true,
+            }, {
+                // Bin 100x100x10, 1 copy, 'BinPacking' objective. The hard
+                // resource only allows 2 of the 3 copies of item type 0 in
+                // the single bin, so the instance is infeasible.
+                fs::path("data") / "boxstacks" / "tests" / "bin_packing_single_item_type_hard_resource_infeasible",
+                ReductionParameters(),
+                true,
+                -1,
+                true,
+                true,
+            }, {
+                // Item types 0 and 1 are identical, but only item type 0
+                // consumes the resource: they must not be merged.
+                fs::path("data") / "boxstacks" / "tests" / "knapsack_merge_identical_items_respects_resources",
+                ReductionParameters(),
+                true,
+                -1,
+                true,
             },
         }));
