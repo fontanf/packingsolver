@@ -743,6 +743,52 @@ INSTANTIATE_TEST_SUITE_P(
             "X15",
             }));
 
+TEST(RectangleGuillotineTreeSearch, GuidesFavoringLargeItemsMore)
+{
+    // The items fill 94% of 2 bins. With this size of the queue, the guides 0
+    // and 1 need a third bin; the guides 11 and 12, which favor the large
+    // items more, don't.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::BinPacking);
+    instance_builder.set_number_of_stages(3);
+    instance_builder.set_cut_type(CutType::Exact);
+    instance_builder.set_first_stage_orientation(CutOrientation::Vertical);
+    packingsolver::BinTypeId bin_type_id = instance_builder.add_bin_type(100, 60);
+    instance_builder.set_bin_type_copies(bin_type_id, 13);
+    auto add_item_type = [&instance_builder](
+            Length width,
+            Length height,
+            packingsolver::ItemPos copies)
+    {
+        packingsolver::ItemTypeId item_type_id = instance_builder.add_item_type(width, height);
+        instance_builder.set_item_type_copies(item_type_id, copies);
+    };
+    add_item_type(40, 15, 1);
+    add_item_type(15, 10, 2);
+    add_item_type(55, 25, 1);
+    add_item_type(75, 35, 1);
+    add_item_type(70, 25, 2);
+    add_item_type(30, 15, 2);
+    add_item_type(20, 15, 2);
+    add_item_type(45, 15, 2);
+    const Instance instance = instance_builder.build();
+
+    auto number_of_bins = [&instance](const std::vector<packingsolver::GuideId>& guides)
+    {
+        OptimizeParameters optimize_parameters;
+        optimize_parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+        optimize_parameters.use_tree_search = true;
+        optimize_parameters.not_anytime_tree_search_queue_size = 8;
+        optimize_parameters.tree_search_guides = guides;
+        const auto output = optimize(instance, optimize_parameters);
+        EXPECT_TRUE(output.solution_pool.best().full());
+        return output.solution_pool.best().number_of_bins();
+    };
+    EXPECT_EQ(number_of_bins({0, 1}), 3);
+    EXPECT_EQ(number_of_bins({11}), 2);
+    EXPECT_EQ(number_of_bins({12}), 2);
+}
+
 #include "rectangleguillotine/tree_search.hpp"
 
 TEST(RectangleGuillotineBranchingScheme, DominanceCopyDependentResourceConsumption)

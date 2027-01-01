@@ -8,6 +8,7 @@
 #include "treesearchsolver/common.hpp"
 
 #include <array>
+#include <cmath>
 
 namespace packingsolver
 {
@@ -920,6 +921,38 @@ bool BranchingScheme::operator()(
         double cost_rate_2 = (double)node_2->cutting_cost / node_2->item_area;
         double guide_1 = cost_rate_1 / node_1->item_area * node_1->number_of_items;
         double guide_2 = cost_rate_2 / node_2->item_area * node_2->number_of_items;
+        if (guide_1 != guide_2)
+            return guide_1 < guide_2;
+        break;
+    } case 11: {
+        double waste_rate_1 = (double)(node_1->current_area - node_1->item_area)
+            / node_1->current_area;
+        double waste_rate_2 = (double)(node_2->current_area - node_2->item_area)
+            / node_2->current_area;
+        if (waste_rate_1 < 0.02)
+            waste_rate_1 = 0.01 + waste_rate_1 / 2;
+        if (waste_rate_2 < 0.02)
+            waste_rate_2 = 0.01 + waste_rate_2 / 2;
+        double item_density_1 = (double)node_1->number_of_items / node_1->item_area;
+        double item_density_2 = (double)node_2->number_of_items / node_2->item_area;
+        double guide_1 = waste_rate_1 * item_density_1 * std::sqrt(item_density_1);
+        double guide_2 = waste_rate_2 * item_density_2 * std::sqrt(item_density_2);
+        if (guide_1 != guide_2)
+            return guide_1 < guide_2;
+        break;
+    } case 12: {
+        double waste_rate_1 = (double)(node_1->current_area - node_1->item_area)
+            / node_1->current_area;
+        double waste_rate_2 = (double)(node_2->current_area - node_2->item_area)
+            / node_2->current_area;
+        if (waste_rate_1 < 0.02)
+            waste_rate_1 = 0.01 + waste_rate_1 / 2;
+        if (waste_rate_2 < 0.02)
+            waste_rate_2 = 0.01 + waste_rate_2 / 2;
+        double item_density_1 = (double)node_1->number_of_items / node_1->item_area;
+        double item_density_2 = (double)node_2->number_of_items / node_2->item_area;
+        double guide_1 = waste_rate_1 * item_density_1 * item_density_1;
+        double guide_2 = waste_rate_2 * item_density_2 * item_density_2;
         if (guide_1 != guide_2)
             return guide_1 < guide_2;
         break;
