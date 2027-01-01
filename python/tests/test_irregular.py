@@ -285,6 +285,7 @@ def test_removed_setters():
             "set_item_defect_minimum_spacing",
             "add_bin_type_resource",
             "set_bin_type_resource_tolerance",
+            "remove_bin_type_resource",
             "add_resource_consumption",
             "set_bin_types_infinite_copies",
             "set_bin_types_unweighted",

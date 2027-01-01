@@ -208,6 +208,7 @@ def test_instance_builder_kept_methods():
     for name in [
             "add_bin_type_resource",
             "set_bin_type_resource_tolerance",
+            "remove_bin_type_resource",
             "add_resource_consumption",
             "add_item_type_precedence",
             "set_bin_types_infinite_copies",
@@ -487,6 +488,24 @@ def test_resource_tolerance(tolerance, number_of_items):
     output = pso.optimize(instance, quiet_parameters())
     assert output.solution.number_of_items() == number_of_items
     assert output.is_proven_optimal()
+
+
+def test_remove_resource():
+    # Without the first resource, both items fit in a single bin.
+    instance_builder = pso.InstanceBuilder()
+    instance_builder.set_objective(pso.Objective.BinPacking)
+    bin_type_id = instance_builder.add_bin_type(100, copies=2)
+    item_type_id = instance_builder.add_item_type(10, copies=2)
+    for capacity in [5.0, 10.0]:
+        resource_id = instance_builder.add_bin_type_resource(bin_type_id, capacity)
+        instance_builder.add_resource_consumption(
+                bin_type_id, resource_id, item_type_id, [5.0])
+    instance_builder.remove_bin_type_resource(bin_type_id, 0)
+    instance = instance_builder.build()
+    assert instance.bin_type(0).number_of_resources() == 1
+    solution = pso.optimize(instance, quiet_parameters()).solution
+    assert solution.number_of_bins() == 1
+    assert list(solution.bin(0).resource_consumption) == [10.0]
 
 
 def test_resource_tolerance_invalid():

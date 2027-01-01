@@ -115,7 +115,8 @@ void bind_boxstacks(nb::module_& m)
         .def_ro("maximum_weight", &BinType::maximum_weight)
         .def_ro("maximum_stack_density", &BinType::maximum_stack_density)
         .def("area", &BinType::area)
-        .def("volume", &BinType::volume);
+        .def("volume", &BinType::volume)
+        .def("number_of_resources", &BinType::number_of_resources);
 
     nb::class_<Instance>(m, "Instance")
         .def("objective", &Instance::objective)
@@ -280,6 +281,15 @@ void bind_boxstacks(nb::module_& m)
                 "- copies_min: the minimum number of copies of the bin type.")
         .def("add_defect", &InstanceBuilder::add_defect,
                 nb::arg("bin_type_id"), nb::arg("x"), nb::arg("y"), nb::arg("w"), nb::arg("h"))
+        .def("add_bin_type_resource", &InstanceBuilder::add_bin_type_resource,
+                nb::arg("bin_type_id"), nb::arg("capacity"), nb::arg("penalize") = false, nb::arg("penalty") = 0.0)
+        .def("set_bin_type_resource_tolerance", &InstanceBuilder::set_bin_type_resource_tolerance,
+                nb::arg("bin_type_id"), nb::arg("resource_id"), nb::arg("tolerance"))
+        .def("remove_bin_type_resource", &InstanceBuilder::remove_bin_type_resource,
+                nb::arg("bin_type_id"), nb::arg("resource_id"),
+                "Remove a resource of a bin type. The ids of its following resources are decreased by one.")
+        .def("add_resource_consumption", &InstanceBuilder::add_resource_consumption,
+                nb::arg("bin_type_id"), nb::arg("resource_id"), nb::arg("item_type_id"), nb::arg("schedule"))
         .def("set_bin_types_infinite_x", &InstanceBuilder::set_bin_types_infinite_x)
         .def("set_bin_types_infinite_y", &InstanceBuilder::set_bin_types_infinite_y)
         .def("set_bin_types_infinite_copies", &InstanceBuilder::set_bin_types_infinite_copies)
@@ -390,7 +400,8 @@ void bind_boxstacks(nb::module_& m)
         .def_ro("stacks", &SolutionBin::stacks)
         .def_ro("weight", &SolutionBin::weight)
         .def_ro("weight_weighted_sum", &SolutionBin::weight_weighted_sum)
-        .def_ro("profit", &SolutionBin::profit);
+        .def_ro("profit", &SolutionBin::profit)
+        .def_ro("resource_consumption", &SolutionBin::resource_consumption);
 
     nb::class_<Solution>(m, "Solution")
         .def_static("read", &solution_read_path<SolutionBuilder, Instance>,
@@ -403,6 +414,7 @@ void bind_boxstacks(nb::module_& m)
                 "Read a solution of 'instance' from a certificate text stream (e.g. 'io.StringIO').")
         .def("feasible", &Solution::feasible)
         .def("callback_feasible", &Solution::callback_feasible)
+        .def("resource_feasible", &Solution::resource_feasible)
         .def("total_weight_feasible", &Solution::total_weight_feasible)
         .def("axle_weights_feasible", &Solution::axle_weights_feasible)
         .def("item_copies_feasible", &Solution::item_copies_feasible)
@@ -473,6 +485,7 @@ void bind_boxstacks(nb::module_& m)
     nb::class_<ReductionParameters>(m, "ReductionParameters")
         .def(nb::init<>())
         .def_rw("reduce", &ReductionParameters::reduce)
+        .def_rw("reduce_single_item_type_resources", &ReductionParameters::reduce_single_item_type_resources)
         .def_rw("remove_redundant_rotations", &ReductionParameters::remove_redundant_rotations)
         .def_rw("remove_negative_profit_items", &ReductionParameters::remove_negative_profit_items)
         .def_rw("merge_identical_items", &ReductionParameters::merge_identical_items)
