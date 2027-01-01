@@ -72,13 +72,15 @@ def cpp_fields(problem_type, header, struct):
 @pytest.mark.parametrize("header, struct", [
     ("optimize.hpp", "OptimizeParameters"),
     ("reduction.hpp", "ReductionParameters"),
+    # Base of the 'OptimizeParameters' of all the problem types.
+    (os.path.join("..", "algorithms", "common.hpp"), "Parameters"),
 ])
 @pytest.mark.parametrize("problem_type", PROBLEM_TYPES)
 def test_all_cpp_parameters_are_bound(problem_type, header, struct):
     """All the parameters available in C++ are available in Python, and can be
     set."""
     ps = importlib.import_module("packingsolver." + problem_type)
-    parameters = getattr(ps, struct)()
+    parameters = getattr(ps, "OptimizeParameters" if struct == "Parameters" else struct)()
     fields = [
         field
         for field in cpp_fields(problem_type, header, struct)
@@ -91,7 +93,44 @@ def test_all_cpp_parameters_are_bound(problem_type, header, struct):
             new_value = not value
         elif isinstance(value, (int, float)):
             new_value = value + 1
+        elif isinstance(value, str):
+            new_value = value + "a"
         else:
             continue
         setattr(parameters, field, new_value)
         assert getattr(parameters, field) == new_value
+
+
+def test_log_files(tmp_path):
+    """The files of the logs of the algorithms are written."""
+    psr = importlib.import_module("packingsolver.rectangle")
+    instance_builder = psr.InstanceBuilder()
+    instance_builder.set_objective(psr.Objective.BinPacking)
+    instance_builder.add_bin_type(100, 100, copies=50)
+    for x in [51, 47, 43, 38, 34, 29]:
+        instance_builder.add_item_type(x, 90 - x, copies=3)
+    parameters = psr.OptimizeParameters()
+    parameters.verbosity_level = 0
+    parameters.optimization_mode = psr.OptimizationMode.NotAnytimeSequential
+    parameters.reduction_parameters.reduce = False
+    parameters.use_column_generation = True
+    parameters.dual_pricing_instances_prefix = str(tmp_path / "dual")
+    parameters.column_generation_messages_path = str(tmp_path / "messages.txt")
+    psr.optimize(instance_builder.build(), parameters)
+    assert (tmp_path / "dual_0.json").stat().st_size > 0
+    assert (tmp_path / "messages.txt").stat().st_size > 0
+
+    pso = importlib.import_module("packingsolver.onedimensional")
+    instance_builder = pso.InstanceBuilder()
+    instance_builder.set_objective(pso.Objective.BinPacking)
+    instance_builder.add_bin_type(100, copies=50)
+    for length in [51, 47, 43, 38, 34, 29, 23]:
+        instance_builder.add_item_type(length, copies=3)
+    parameters = pso.OptimizeParameters()
+    parameters.verbosity_level = 0
+    parameters.optimization_mode = pso.OptimizationMode.NotAnytimeSequential
+    parameters.reduction_parameters.reduce = False
+    parameters.use_milp_assignment = True
+    parameters.milp_logs_prefix = str(tmp_path / "milp")
+    pso.optimize(instance_builder.build(), parameters)
+    assert list(tmp_path.glob("milp*.log"))
