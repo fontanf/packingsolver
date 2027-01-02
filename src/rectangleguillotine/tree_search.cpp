@@ -628,6 +628,7 @@ BranchingScheme::Node BranchingScheme::child_tmp(
         } else {  // Same bin.
             node.last_bin_item_number_of_copies = parent.last_bin_item_number_of_copies;
             node.last_bin_resource_consumption = parent.last_bin_resource_consumption;
+            node.anticipated_penalty = parent.anticipated_penalty;
         }
         for (ItemTypeId item_type_id: {insertion.item_type_id_1, insertion.item_type_id_2}) {
             if (item_type_id == -1)
@@ -647,6 +648,14 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                         && !strictly_greater_resource(previous_consumption, resource.capacity, resource.tolerance)) {
                     node.profit -= resource.penalty;
                 }
+                node.anticipated_penalty += anticipated_resource_penalty(
+                        resource,
+                        node.last_bin_resource_consumption[resource_id],
+                        parameters_.anticipated_penalty_share)
+                    - anticipated_resource_penalty(
+                            resource,
+                            previous_consumption,
+                            parameters_.anticipated_penalty_share);
             }
             node.last_bin_item_number_of_copies[item_type_id]++;
         }

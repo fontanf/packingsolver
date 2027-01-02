@@ -108,6 +108,13 @@ public:
         /** Profit. */
         Profit profit = 0;
 
+        /**
+         * Penalty anticipated for the penalized resources of the last bin
+         * which are consumed but not exceeded yet (see
+         * 'anticipated_resource_penalty').
+         */
+        Profit anticipated_penalty = 0;
+
         /** Length in the last bin. */
         Weight last_bin_length = 0;
 
@@ -145,6 +152,12 @@ public:
     {
         /** Guide. */
         GuideId guide_id = 0;
+
+        /**
+         * Share of their penalty anticipated for the penalized resources by
+         * the guides 4 and 5 (see 'anticipated_resource_penalty').
+         */
+        double anticipated_penalty_share = 0.5;
     };
 
     /** Constructor. */
@@ -344,6 +357,9 @@ private:
     /** Get the knapsack upper bound of a node. */
     inline Profit ubkp(const Node& node) const;
 
+    /** Get the profit of a node used by the guides 4 and 5. */
+    inline Profit knapsack_guide_profit(const Node& node) const { return node.profit - node.anticipated_penalty; }
+
     /*
      * Insertions
      */
@@ -419,19 +435,21 @@ inline bool BranchingScheme::operator()(
             return (0.1 + waste_percentage(*node_1)) / mean_squared_item_length(*node_1)
                 < (0.1 + waste_percentage(*node_2)) / mean_squared_item_length(*node_2);
         break;
-    } case 4: {
-        double guide_1 = (double)node_1->current_length / node_1->profit;
-        double guide_2 = (double)node_2->current_length / node_2->profit;
-        if (guide_1 != guide_2)
-            return guide_1 < guide_2;
-        break;
-    } case 5: {
-        double guide_1 = (double)node_1->current_length
-            / node_1->profit
-            / mean_item_length(*node_1);
-        double guide_2 = (double)node_2->current_length
-            / node_2->profit
-            / mean_item_length(*node_2);
+    } case 4: case 5: {
+        // A node whose guide profit isn't positive comes after the others.
+        Profit profit_1 = knapsack_guide_profit(*node_1);
+        Profit profit_2 = knapsack_guide_profit(*node_2);
+        if (profit_1 <= 0 || profit_2 <= 0) {
+            if (profit_1 != profit_2)
+                return profit_1 > profit_2;
+            break;
+        }
+        double guide_1 = (double)node_1->current_length / profit_1;
+        double guide_2 = (double)node_2->current_length / profit_2;
+        if (parameters_.guide_id == 5) {
+            guide_1 = guide_1 / mean_item_length(*node_1);
+            guide_2 = guide_2 / mean_item_length(*node_2);
+        }
         if (guide_1 != guide_2)
             return guide_1 < guide_2;
         break;

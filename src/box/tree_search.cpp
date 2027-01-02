@@ -362,12 +362,17 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                 // is necessarily the first one.
                 if (resource.penalize && strictly_greater_resource(consumption, resource.capacity, resource.tolerance))
                     node.profit -= resource.penalty;
+                node.anticipated_penalty += anticipated_resource_penalty(
+                        resource,
+                        consumption,
+                        parameters_.anticipated_penalty_share);
             }
             node.last_bin_item_number_of_copies[insertion.item_type_id] = 1;
         } else {  // Same bin.
             node.last_bin_item_number_of_copies = parent.last_bin_item_number_of_copies;
             ItemPos item_copy = node.last_bin_item_number_of_copies[insertion.item_type_id];
             node.last_bin_resource_consumption = parent.last_bin_resource_consumption;
+            node.anticipated_penalty = parent.anticipated_penalty;
             for (const ItemResourceConsumption& item_resource_consumption: item_type.resources[bin_type_id]) {
                 ResourceId resource_id = item_resource_consumption.resource_id;
                 const Resource& resource = bin_type.resource(resource_id);
@@ -381,6 +386,14 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                         && !strictly_greater_resource(previous_consumption, resource.capacity, resource.tolerance)) {
                     node.profit -= resource.penalty;
                 }
+                node.anticipated_penalty += anticipated_resource_penalty(
+                        resource,
+                        node.last_bin_resource_consumption[resource_id],
+                        parameters_.anticipated_penalty_share)
+                    - anticipated_resource_penalty(
+                            resource,
+                            previous_consumption,
+                            parameters_.anticipated_penalty_share);
             }
             node.last_bin_item_number_of_copies[insertion.item_type_id]++;
         }
