@@ -49,25 +49,6 @@ void update_solution_with_grouped_bins(
 }
 
 /**
- * Return 'true' iff some item types of the instance have optional copies
- * ('copies_min' < 'copies'): an allowed over-production, for the
- * 'VariableSizedBinPackingCuttingCost' objective.
- */
-bool has_optional_item_copies(const Instance& instance)
-{
-    if (is_knapsack(instance.objective()))
-        return false;
-    for (ItemTypeId item_type_id = 0;
-            item_type_id < instance.number_of_item_types();
-            ++item_type_id) {
-        const ItemType& item_type = instance.item_type(item_type_id);
-        if (item_type.copies_min < item_type.copies)
-            return true;
-    }
-    return false;
-}
-
-/**
  * Return true iff the instance has constraints other than the lengths: item
  * weights, nesting lengths, maximum stackabilities, eligibilities or bin
  * resources.
@@ -690,31 +671,6 @@ void optimize_multiplicity_enumeration(
 }
 
 /**
- * Prove the instance infeasible if an item type doesn't fit in any bin type:
- * with every objective but 'Knapsack', every item must be packed.
- *
- * Only uses 'Instance::fits_some_bin', which is a cheap necessary condition.
- */
-void optimize_item_types_fit(
-        const Instance& instance,
-        AlgorithmFormatter& algorithm_formatter)
-{
-    if (is_knapsack(instance.objective()))
-        return;
-    for (ItemTypeId item_type_id = 0;
-            item_type_id < instance.number_of_item_types();
-            ++item_type_id) {
-        // An item type with no mandatory copy can be left out.
-        if (instance.item_type(item_type_id).copies_min == 0)
-            continue;
-        if (!instance.fits_some_bin(item_type_id)) {
-            algorithm_formatter.update_is_proven_infeasible("item fit");
-            return;
-        }
-    }
-}
-
-/**
  * Build the instance without item-item minimum spacing equivalent to an
  * instance with item-item minimum spacing.
  *
@@ -825,12 +781,6 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
         return output;
     }
 
-    optimize_item_types_fit(instance, algorithm_formatter);
-    if (output.is_proven_infeasible) {
-        algorithm_formatter.end();
-        return output;
-    }
-
     // The 'KnapsackWithLeftovers' objective is only handled by its own
     // algorithm, which solves 'Knapsack' sub-instances.
     if (instance.objective() == Objective::KnapsackWithLeftovers) {
@@ -840,11 +790,12 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     }
 
     // Over-production allowed ('copies_min' < 'copies', see
-    // 'has_optional_item_copies'): the other algorithms (reduction, bounds,
-    // heuristics) assume that every copy is packed, so only the column
-    // generation, whose demand rows have both bounds, the multiplicity
-    // enumeration and the sequential value correction are run.
-    bool optional_item_copies = has_optional_item_copies(instance);
+    // 'Reduction::has_optional_item_copies'): the other algorithms (bounds,
+    // heuristics) assume that every copy is packed, so only the reduction,
+    // which then only removes the item types fitting in no bin type, the
+    // column generation, whose demand rows have both bounds, the
+    // multiplicity enumeration and the sequential value correction are run.
+    bool optional_item_copies = Reduction::has_optional_item_copies(instance);
 
     // Single bin with hard resources involving a single item type (e.g. the
     // subproblems of the column generation with the no-good cuts of its
@@ -909,7 +860,7 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     // representation. 'reduced_parameters.reduction_parameters.reduce' is
     // set to 'false' below to avoid re-running the reduction recursively on
     // the already-reduced instance.
-    if (parameters.reduction_parameters.reduce && !optional_item_copies) {
+    if (parameters.reduction_parameters.reduce) {
         ReductionParameters reduction_parameters = parameters.reduction_parameters;
         reduction_parameters.timer = parameters.timer;
         reduction_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());

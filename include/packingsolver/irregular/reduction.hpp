@@ -30,6 +30,12 @@ struct ReductionParameters: optimizationtools::Parameters
     bool reduce = true;
 
     /**
+     * Enable/disable handling the item types which fit in no bin type
+     * (gates 'Reduction::remove_items_fitting_no_bin').
+     */
+    bool remove_items_fitting_no_bin = true;
+
+    /**
      * Enable/disable replacing the hard resources involving a single item
      * type by a bound on its number of copies (gates
      * 'Reduction::reduce_single_item_type_resources'). Still subject to
@@ -70,6 +76,11 @@ struct ReductionParameters: optimizationtools::Parameters
  * don't depend on the geometry of the items - unlike rectangle, this
  * class does not implement companion absorption, subset-sum-based item
  * dimension lifting, dominated-item removal, or full-span item pinning:
+ *
+ * - Handling the item types which fit in no bin type (see
+ *   'remove_items_fitting_no_bin'): they can never be packed, so the
+ *   instance is infeasible if they have mandatory copies ('copies_min' > 0),
+ *   and they are removed otherwise.
  *
  * - Trimming negative-profit item types (see
  *   'remove_negative_profit_items'): only for 'Knapsack' - for every other
@@ -248,6 +259,15 @@ private:
     ItemPos effective_copies_min(
             const std::vector<ReductionItemType>& reduction_item_types,
             ItemTypeId item_type_id) const;
+
+    /**
+     * Handles the item types which fit in no bin type (see
+     * 'Instance::fits_some_bin'): proves the instance infeasible if they
+     * have mandatory copies (see 'effective_copies_min' and
+     * 'infeasible_subset'), and removes them otherwise.
+     */
+    void remove_items_fitting_no_bin(
+            std::vector<ReductionItemType>& reduction_item_types);
 
     /**
      * Trims every negative-profit item type's copies down to its own

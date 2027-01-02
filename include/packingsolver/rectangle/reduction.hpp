@@ -32,6 +32,12 @@ struct ReductionParameters: optimizationtools::Parameters
     bool reduce = true;
 
     /**
+     * Enable/disable handling the item types which fit in no bin type
+     * (gates 'Reduction::remove_items_fitting_no_bin').
+     */
+    bool remove_items_fitting_no_bin = true;
+
+    /**
      * Enable/disable replacing the hard resources involving a single item
      * type by a bound on its number of copies (gates
      * 'Reduction::reduce_single_item_type_resources'). Still subject to
@@ -304,6 +310,11 @@ struct ReductionParameters: optimizationtools::Parameters
  *   the same blind spot as companion absorption's own geometric checks,
  *   and cannot be moved by the compaction) - see
  *   'lift_item_dimensions_applies()'.
+ *
+ * - Handling the item types which fit in no bin type (see
+ *   'remove_items_fitting_no_bin'): they can never be packed, so the
+ *   instance is infeasible if they have mandatory copies ('copies_min' > 0),
+ *   and they are removed otherwise.
  *
  * - Trimming negative-profit item types (see
  *   'remove_negative_profit_items'): only for 'Knapsack' - for every other
@@ -1606,6 +1617,15 @@ private:
             std::vector<ReductionItemType>& reduction_item_types,
             Length bin_w,
             Length bin_h);
+
+    /**
+     * Handles the item types which fit in no bin type (see
+     * 'Instance::fits_some_bin'): proves the instance infeasible if they
+     * have mandatory copies (see 'effective_copies_min'), and removes them
+     * otherwise.
+     */
+    void remove_items_fitting_no_bin(
+            std::vector<ReductionItemType>& reduction_item_types);
 
     /**
      * Trims every negative-profit item type's own 'copies' down to its

@@ -257,6 +257,11 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "box" / "tests" / "knapsack_remove_negative_profit_items_fully_optional",
                 ReductionParameters(),
             }, {
+                // 'Knapsack' objective. Item type 1 fits in no bin, so it is
+                // removed.
+                fs::path("data") / "box" / "tests" / "knapsack_remove_items_fitting_no_bin",
+                ReductionParameters(),
+            }, {
                 // 'Knapsack' objective. Item 0 (4x4x4, profit -3, 5 copies,
                 // 'copies_min' 2) has some copies genuinely mandatory -
                 // only the 3 optional copies beyond 'copies_min' are ever
@@ -466,3 +471,21 @@ INSTANTIATE_TEST_SUITE_P(
                 true,
             },
         }));
+
+TEST(BoxReduction, BinPackingItemsFittingNoBinInfeasible)
+{
+    // Bin 100x100x100, 'BinPacking' objective. Item type 1 (101x101x101)
+    // fits in no bin, so the instance is infeasible.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::BinPacking);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(100, 100, 100);
+    instance_builder.set_bin_type_copies(bin_type_id, 10);
+    ItemTypeId item_type_id_0 = instance_builder.add_item_type(4, 4, 4);
+    instance_builder.set_item_type_copies(item_type_id_0, 3);
+    ItemTypeId item_type_id_1 = instance_builder.add_item_type(101, 101, 101);
+    instance_builder.set_item_type_copies(item_type_id_1, 1);
+    Instance instance = instance_builder.build();
+
+    Reduction reduction(instance);
+    EXPECT_TRUE(reduction.proven_infeasible());
+}

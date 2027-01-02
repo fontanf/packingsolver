@@ -30,6 +30,12 @@ struct ReductionParameters: optimizationtools::Parameters
     bool reduce = true;
 
     /**
+     * Enable/disable handling the item types which fit in no bin type
+     * (gates 'Reduction::remove_items_fitting_no_bin').
+     */
+    bool remove_items_fitting_no_bin = true;
+
+    /**
      * Enable/disable replacing the hard resources involving a single item
      * type by a bound on its number of copies (gates
      * 'Reduction::reduce_single_item_type_resources'). Still subject to
@@ -118,6 +124,11 @@ struct ReductionParameters: optimizationtools::Parameters
  *   rotations only. Item types with fixed copies keep all their rotations.
  *   Runs first, so that 'merge_identical_items' also merges item types
  *   whose allowed rotations only differed by redundant ones.
+ *
+ * - Handling the item types which fit in no bin type (see
+ *   'remove_items_fitting_no_bin'): they can never be packed, so the
+ *   instance is infeasible if they have mandatory copies ('copies_min' > 0),
+ *   and they are removed otherwise.
  *
  * - Trimming negative-profit item types (see
  *   'remove_negative_profit_items'): only for 'Knapsack' - for every other
@@ -429,6 +440,15 @@ private:
      */
     bool remove_redundant_rotations(
             std::vector<ReductionItemType>& reduction_item_types) const;
+
+    /**
+     * Handles the item types which fit in no bin type (see
+     * 'Instance::fits_some_bin'): proves the instance infeasible if they
+     * have mandatory copies (see 'effective_copies_min'), and removes them
+     * otherwise.
+     */
+    void remove_items_fitting_no_bin(
+            std::vector<ReductionItemType>& reduction_item_types);
 
     /**
      * Trims away negative-profit optional copies (see the class-level doc

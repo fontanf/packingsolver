@@ -30,6 +30,12 @@ struct ReductionParameters: optimizationtools::Parameters
     bool reduce = true;
 
     /**
+     * Enable/disable handling the item types which fit in no bin type
+     * (gates 'Reduction::remove_items_fitting_no_bin').
+     */
+    bool remove_items_fitting_no_bin = true;
+
+    /**
      * Enable/disable replacing the hard resources involving a single item
      * type by a bound on its number of copies (gates
      * 'Reduction::reduce_single_item_type_resources'). Still subject to
@@ -131,6 +137,11 @@ struct ReductionParameters: optimizationtools::Parameters
  *   'optimize()'): for example, the no-good cuts of the column generation
  *   involving a single item type become plain bounds on the copies. Never
  *   touches an item type involved in a precedence, as the other operations.
+ *
+ * - Handling the item types which fit in no bin type (see
+ *   'remove_items_fitting_no_bin'): they can never be packed, so the
+ *   instance is infeasible if they have mandatory copies ('copies_min' > 0),
+ *   and they are removed otherwise.
  *
  * - Trimming negative-profit item types (see
  *   'remove_negative_profit_items'): only for 'Knapsack' - for every other
@@ -386,6 +397,16 @@ public:
      */
     static bool single_item_type_resources_reduction_applies(const Instance& instance);
 
+    /**
+     * 'true' iff some item types of 'instance' have optional copies
+     * ('copies_min' < 'copies') with an objective which isn't a knapsack
+     * one: an allowed over-production, for the
+     * 'VariableSizedBinPackingCuttingCost' objective. The operations of this
+     * class but 'remove_items_fitting_no_bin' assume that every copy is
+     * packed, so they are skipped then.
+     */
+    static bool has_optional_item_copies(const Instance& instance);
+
 private:
 
     /**
@@ -499,6 +520,15 @@ private:
      * and marks the resource in 'removed_resource_ids_'.
      */
     void reduce_single_item_type_resources(
+            std::vector<ReductionItemType>& reduction_item_types);
+
+    /**
+     * Handles the item types which fit in no bin type (see
+     * 'Instance::fits_some_bin'): proves the instance infeasible if they
+     * have mandatory copies (see 'effective_copies_min'), and removes them
+     * otherwise.
+     */
+    void remove_items_fitting_no_bin(
             std::vector<ReductionItemType>& reduction_item_types);
 
     /**

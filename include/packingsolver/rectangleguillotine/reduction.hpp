@@ -34,6 +34,12 @@ struct ReductionParameters: optimizationtools::Parameters
     bool reduce = true;
 
     /**
+     * Enable/disable handling the item types which fit in no bin type
+     * (gates 'Reduction::remove_items_fitting_no_bin').
+     */
+    bool remove_items_fitting_no_bin = true;
+
+    /**
      * Enable/disable replacing the hard resources involving a single item
      * type by a bound on its number of copies (gates
      * 'Reduction::reduce_single_item_type_resources'). Still subject to
@@ -144,7 +150,8 @@ struct ReductionParameters: optimizationtools::Parameters
 
 /**
  * A subset of 'rectangle::Reduction' (see there for the full version this
- * mirrors): a negative-profit item trim (see
+ * mirrors): a removal of the item types fitting in no bin type (see
+ * 'remove_items_fitting_no_bin'), a negative-profit item trim (see
  * 'remove_negative_profit_items'), a dominated-item trim (see
  * 'remove_dominated_items'), a subset-sum item dimension lift adapted to
  * cut trees (see 'lift_item_dimensions'), an identical-item-type merge
@@ -582,6 +589,17 @@ private:
      */
     bool remove_redundant_rotations(
             std::vector<ReductionItemType>& reduction_item_types) const;
+
+    /**
+     * Handles the item types which fit in no bin type (see
+     * 'Instance::fits_some_bin'): proves the instance infeasible if they
+     * have mandatory copies (see 'effective_copies_min'), and removes them
+     * otherwise. An item type sharing a stack with others is not removed:
+     * it blocks the items after it in its stack (see
+     * 'remove_negative_profit_items').
+     */
+    void remove_items_fitting_no_bin(
+            std::vector<ReductionItemType>& reduction_item_types);
 
     /**
      * Trims away copies of negative-profit item types beyond their own

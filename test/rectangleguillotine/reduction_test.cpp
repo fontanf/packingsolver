@@ -101,8 +101,6 @@ ReductionParameters parameters_companion_absorption()
 /**
  * One 'Reduction' scenario, read from 'data/rectangleguillotine/tests/<name>/'
  * - mirrors 'rectangle::RectangleReductionTestParams''s own doc comment.
- * Unlike 'rectangle::Reduction', this class never proves infeasibility on
- * its own, so there is no 'expected_proven_infeasible' field here.
  */
 struct RectangleGuillotineReductionTestParams
 {
@@ -576,6 +574,20 @@ INSTANTIATE_TEST_SUITE_P(
                 ReductionParameters(),
                 true,
                 true,
+                -1,
+                true,
+            }, {
+                // Bin 20x20, 'Knapsack' objective. Item type 1 (25x10,
+                // oriented) fits in no bin, so it is removed.
+                fs::path("data") / "rectangleguillotine" / "tests" / "knapsack_remove_items_fitting_no_bin",
+                ReductionParameters(),
+            }, {
+                // Bin 20x20, 'BinPacking' objective. Item type 1 (25x10,
+                // oriented) fits in no bin, so the instance is infeasible.
+                fs::path("data") / "rectangleguillotine" / "tests" / "bin_packing_items_fitting_no_bin_infeasible",
+                ReductionParameters(),
+                false,
+                false,
                 -1,
                 true,
             },
