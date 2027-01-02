@@ -1414,14 +1414,6 @@ struct ColumnGenerationPatternsParameters: packingsolver::Parameters<Instance, S
     columngenerationsolver::SolverName linear_programming_solver_name
         = columngenerationsolver::SolverName::CLP;
 
-    /**
-     * Factor of the maximum depth of the node limit of the first limited
-     * discrepancy search, in 'Anytime' mode (see
-     * 'columngenerationsolver::LimitedDiscrepancySearchParameters::
-     * automatic_stop_factor'). Each following search doubles it.
-     */
-    double initial_automatic_stop_factor = 4;
-
     /** Cutting planes (see 'MultiplicityCutType'). */
     columngenerationsolver::Activation cutting_planes = columngenerationsolver::Activation::Always;
 
@@ -1445,17 +1437,17 @@ struct ColumnGenerationPatternsParameters: packingsolver::Parameters<Instance, S
  * 'columngenerationsolver'; its bound is a bound on the cutting cost (see
  * 'Output::cutting_cost_bound' of the problem types).
  *
- * The limited discrepancy search may not close the gap: in the 'Anytime' mode,
- * it is run with a node limit depending on the maximum depth it reaches, so
- * that it reaches leaves (see 'initial_automatic_stop_factor'), and restarted
- * with a twice larger node limit each time it stops, until the time limit,
- * until the best solution is proven optimal, or until a search explores its
- * whole tree. Each search starts from the columns of the previous one, and
- * prunes the nodes which can't lead to a better solution than the best one
- * found so far (see 'columngenerationsolver::
- * LimitedDiscrepancySearchParameters::objective_cutoff'). In the
- * other modes except 'Exact', a single search is run with the default node
- * limit; in the 'Exact' mode, a single search is run without node limit.
+ * A single limited discrepancy search is run. It prunes the nodes which can't
+ * lead to a better solution than the best one found (see
+ * 'columngenerationsolver::LimitedDiscrepancySearchParameters::bound'). In the
+ * 'Anytime' and 'Exact' modes, it has no node limit: it stops at the time
+ * limit, when the best solution is proven optimal, or when it has explored its
+ * whole tree. Since it reaches a leaf first, and then explores the nodes by
+ * increasing discrepancy, restarting it with larger node limits would only
+ * explore the same nodes again. In the other modes, it is run with a node
+ * limit depending on the maximum depth it reaches (see
+ * 'columngenerationsolver::LimitedDiscrepancySearchParameters::
+ * automatic_stop_factor').
  */
 template <typename Instance, typename InstanceBuilder, typename Solution, typename AlgorithmFormatter, typename Output = packingsolver::Output<Instance, Solution>>
 Output column_generation_patterns(
@@ -1514,15 +1506,15 @@ Output column_generation_patterns(
     cgslds_parameters.internal_diving = columngenerationsolver::Activation::Never;
     cgslds_parameters.rounding_heuristic = columngenerationsolver::Activation::Never;
     cgslds_parameters.cutting_planes = parameters.cutting_planes;
-    // Automatic stop, except in the 'Exact' mode (see the comment of
-    // 'column_generation_patterns').
-    if (parameters.optimization_mode != OptimizationMode::Exact)
+    // Automatic stop, except in the 'Anytime' and 'Exact' modes (see the
+    // comment of 'column_generation_patterns').
+    if (parameters.optimization_mode != OptimizationMode::Anytime
+            && parameters.optimization_mode != OptimizationMode::Exact) {
         cgslds_parameters.automatic_stop_factor = 4;
+    }
     // Prune the nodes which can't lead to a better solution than the best one
-    // found (see 'objective_cutoff' below for the previous searches).
+    // found.
     cgslds_parameters.bound = true;
-    if (parameters.optimization_mode == OptimizationMode::Anytime)
-        cgslds_parameters.automatic_stop_factor = parameters.initial_automatic_stop_factor;
     cgslds_parameters.column_generation_parameters.solver_name
         = parameters.linear_programming_solver_name;
     cgslds_parameters.new_solution_callback = [&instance, &algorithm_formatter](
@@ -1565,47 +1557,7 @@ Output column_generation_patterns(
                     ss.str());
         }
     };
-    for (;;) {
-        // Cutoff: the best solution found by the previous searches.
-        if (output.solution_pool.best().feasible())
-            cgslds_parameters.objective_cutoff = output.solution_pool.best().cutting_cost() / multiplier;
-
-        columngenerationsolver::LimitedDiscrepancySearchOutput cgslds_output
-            = columngenerationsolver::limited_discrepancy_search(model, cgslds_parameters);
-
-        // Check end.
-        if (parameters.optimization_mode != OptimizationMode::Anytime)
-            break;
-        if (algorithm_formatter.end_boolean() || parameters.timer.needs_to_end())
-            break;
-        if (cgslds_output.optimal())
-            break;
-        // The search explored its whole tree: it didn't stop because of its
-        // node limit.
-        bool node_limit_reached
-            = cgslds_output.number_of_nodes >= cgslds_parameters.automatic_stop_minimum_number_of_nodes
-            && cgslds_output.number_of_nodes > cgslds_parameters.automatic_stop_factor * cgslds_output.maximum_depth;
-        if (!node_limit_reached)
-            break;
-
-        // Restart with a twice larger node limit, from the columns of this
-        // search, except the extension columns, which are only valid in the
-        // subtree of a node where the setup of their pattern is paid by a
-        // fixed column (see 'PatternColumnExtra::extension').
-        auto is_extension = [](const std::shared_ptr<const Column>& column)
-        {
-            return std::static_pointer_cast<const PatternColumnExtra<Solution>>(column->extra)->extension;
-        };
-        cgslds_parameters.automatic_stop_factor *= 2;
-        cgslds_parameters.column_pool.clear();
-        for (const auto& column: cgslds_output.columns)
-            if (!is_extension(column))
-                cgslds_parameters.column_pool.push_back(column);
-        cgslds_parameters.initial_columns.clear();
-        for (const auto& p: cgslds_output.root_relaxation_solution.columns())
-            if (!is_extension(p.first))
-                cgslds_parameters.initial_columns.push_back(p.first);
-    }
+    columngenerationsolver::limited_discrepancy_search(model, cgslds_parameters);
 
     algorithm_formatter.end();
     return output;
