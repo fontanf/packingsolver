@@ -113,6 +113,7 @@ int main(int argc, char *argv[])
             ("sequential-value-correction-maximum-number-of-iterations-without-improvement,", po::value<Counter>(), "")
             ("sequential-value-correction-fractional-copies,", po::value<bool>(), "with pattern costs, add the copies whose profit is reduced to the knapsack problems of the sequential value correction")
             ("column-generation-subproblem-tree-search-queue-size,", po::value<NodeId>(), "set column generation subproblem queue size")
+            ("multiplicity-enumeration-maximum-number-of-patterns,", po::value<BinPos>(), "set the maximum number of patterns of the multiplicity enumeration (-1 for no limit)")
             ("column-generation-pattern-branching,", po::value<bool>(), "with pattern costs, branch on the number of copies of the patterns")
             ("column-generation-pattern-branching-tie-break-setup-paid,", po::value<bool>(), "with pattern costs, break branching ties by the setup paid")
             ("dynamic-programming-subset-sum-maximum-size,", po::value<Counter>(), "set the maximum size of the dynamic programming of subset sum problems")
@@ -243,6 +244,8 @@ int main(int argc, char *argv[])
             parameters.sequential_value_correction_fractional_copies = vm["sequential-value-correction-fractional-copies"].as<bool>();
         if (vm.count("column-generation-subproblem-tree-search-queue-size"))
             parameters.column_generation_subproblem_tree_search_queue_size = vm["column-generation-subproblem-tree-search-queue-size"].as<NodeId>();
+        if (vm.count("multiplicity-enumeration-maximum-number-of-patterns"))
+            parameters.multiplicity_enumeration_maximum_number_of_patterns = vm["multiplicity-enumeration-maximum-number-of-patterns"].as<BinPos>();
         if (vm.count("column-generation-pattern-branching"))
             parameters.column_generation_pattern_branching = vm["column-generation-pattern-branching"].as<bool>();
         if (vm.count("column-generation-pattern-branching-tie-break-setup-paid"))

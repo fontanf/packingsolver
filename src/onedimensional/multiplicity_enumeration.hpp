@@ -7,7 +7,11 @@
  * pattern.
  *
  * The pairs (R, k) are considered by increasing cost, starting from lower
- * bounds on the number of bins and on the number of patterns. For a pair, the
+ * bounds on the number of bins and on the number of patterns. Each item type
+ * is in at least one pattern, so the lower bound on the number of patterns is
+ * the bound L2 of Martello and Toth for packing one copy of each item type.
+ * The pairs with more patterns than a given maximum are skipped (see
+ * 'MultiplicityEnumerationParameters::maximum_number_of_patterns'). For a pair, the
  * vectors of multiplicities x_1 >= ... >= x_k >= 1 of the patterns with
  * x_1 + ... + x_k = R are enumerated. Once the multiplicities are fixed, the
  * problem of finding the k patterns is a small integer linear program, with a
@@ -89,6 +93,12 @@ struct MultiplicityEnumerationOutput: Output
 
     /** Number of prefix checks interrupted by the maximum number of nodes. */
     Counter number_of_prefix_checks_interrupted = 0;
+
+    /**
+     * 'true' iff pairs with more patterns than the maximum number of patterns
+     * have been skipped.
+     */
+    bool maximum_number_of_patterns_reached = false;
 };
 
 struct MultiplicityEnumerationParameters: packingsolver::Parameters<Instance, Solution, Output>
@@ -114,6 +124,19 @@ struct MultiplicityEnumerationParameters: packingsolver::Parameters<Instance, So
 
     /** Maximum number of nodes of the search of a prefix check. */
     Counter prefix_check_maximum_number_of_nodes = 1000000;
+
+    /**
+     * Maximum number of patterns of the pairs considered, -1 for no limit.
+     *
+     * The number of vectors of multiplicities grows quickly with the number
+     * of patterns, so the pairs with many patterns can't be considered within
+     * a reasonable time. The pairs with more patterns are skipped; once the
+     * first of them is reached, the bound isn't updated anymore (the pairs of
+     * smaller cost aren't all proven infeasible), and the solutions found
+     * afterwards, with at most this number of patterns, aren't proven
+     * optimal.
+     */
+    BinPos maximum_number_of_patterns = -1;
 };
 
 /**

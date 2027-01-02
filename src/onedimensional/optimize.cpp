@@ -627,6 +627,8 @@ void optimize_multiplicity_enumeration(
 {
     MultiplicityEnumerationParameters me_parameters;
     me_parameters.verbosity_level = 0;
+    me_parameters.maximum_number_of_patterns
+        = parameters.multiplicity_enumeration_maximum_number_of_patterns;
     me_parameters.timer = parameters.timer;
     me_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     // Lower bound on the number of bins from the linear relaxation of the
