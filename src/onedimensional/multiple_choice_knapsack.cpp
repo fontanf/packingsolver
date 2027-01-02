@@ -15,44 +15,6 @@ namespace
 {
 
 /**
- * Return 'true' iff the multiple-choice knapsack algorithm applies to the
- * instance (see 'multiple_choice_knapsack_size').
- */
-bool multiple_choice_knapsack_applies(const Instance& instance)
-{
-    if (instance.objective() != Objective::Knapsack
-            || instance.number_of_bin_types() != 1
-            || instance.number_of_bins() != 1
-            || instance.item_item_minimum_spacing() != 0) {
-        return false;
-    }
-    const BinType& bin_type = instance.bin_type(0);
-    if (bin_type.maximum_weight != std::numeric_limits<Weight>::infinity()
-            || !bin_type.eligibility_ids.empty()
-            || bin_type.number_of_resources() == 0) {
-        return false;
-    }
-    for (ResourceId resource_id = 0;
-            resource_id < bin_type.number_of_resources();
-            ++resource_id) {
-        if (bin_type.resource(resource_id).item_consumptions.size() > 1)
-            return false;
-    }
-    for (ItemTypeId item_type_id = 0;
-            item_type_id < instance.number_of_item_types();
-            ++item_type_id) {
-        const ItemType& item_type = instance.item_type(item_type_id);
-        if (item_type.nesting_length != 0
-                || item_type.maximum_stackability != std::numeric_limits<ItemPos>::max()
-                || item_type.maximum_weight_after != std::numeric_limits<Weight>::infinity()
-                || item_type.eligibility_id != -1) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/**
  * Greatest common divisor of the lengths of the item types which fit in the
  * bin.
  */
@@ -92,17 +54,39 @@ ItemPos maximum_number_of_copies(
 
 }
 
-Counter packingsolver::onedimensional::multiple_choice_knapsack_size(
+bool packingsolver::onedimensional::multiple_choice_knapsack_applies(
         const Instance& instance)
 {
-    if (!multiple_choice_knapsack_applies(instance))
-        return -1;
+    if (instance.objective() != Objective::Knapsack
+            || instance.number_of_bin_types() != 1
+            || instance.number_of_bins() != 1
+            || instance.item_item_minimum_spacing() != 0) {
+        return false;
+    }
     const BinType& bin_type = instance.bin_type(0);
-    Counter number_of_items = 0;
-    for (ItemTypeId item_type_id: bin_type.item_type_ids)
-        number_of_items += maximum_number_of_copies(instance, item_type_id);
-    Counter capacity = bin_type.length / item_lengths_gcd(instance);
-    return number_of_items * (capacity + 1);
+    if (bin_type.maximum_weight != std::numeric_limits<Weight>::infinity()
+            || !bin_type.eligibility_ids.empty()
+            || bin_type.number_of_resources() == 0) {
+        return false;
+    }
+    for (ResourceId resource_id = 0;
+            resource_id < bin_type.number_of_resources();
+            ++resource_id) {
+        if (bin_type.resource(resource_id).item_consumptions.size() > 1)
+            return false;
+    }
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        const ItemType& item_type = instance.item_type(item_type_id);
+        if (item_type.nesting_length != 0
+                || item_type.maximum_stackability != std::numeric_limits<ItemPos>::max()
+                || item_type.maximum_weight_after != std::numeric_limits<Weight>::infinity()
+                || item_type.eligibility_id != -1) {
+            return false;
+        }
+    }
+    return true;
 }
 
 MultipleChoiceKnapsackOutput packingsolver::onedimensional::multiple_choice_knapsack(
@@ -223,14 +207,17 @@ MultipleChoiceKnapsackOutput packingsolver::onedimensional::multiple_choice_knap
     multiplechoiceknapsacksolver::Instance mck_instance = mck_instance_builder.build();
 
     // Solve.
-    multiplechoiceknapsacksolver::Parameters mck_parameters;
+    multiplechoiceknapsacksolver::DynamicProgrammingPrimalDualParameters mck_parameters;
     mck_parameters.verbosity_level = 0;
+    mck_parameters.maximum_number_of_states = parameters.maximum_number_of_states;
     mck_parameters.timer = parameters.timer;
     mck_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     auto mck_output = multiplechoiceknapsacksolver::dynamic_programming_primal_dual(
             mck_instance,
             mck_parameters);
-    // When interrupted, the dynamic programming returns without solution.
+    // When interrupted, or when the maximum number of states is reached, the
+    // solution of the dynamic programming isn't proven optimal: the algorithm
+    // returns without solution.
     if (mck_output.bound != mck_output.value) {
         algorithm_formatter.end();
         return output;
