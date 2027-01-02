@@ -185,6 +185,34 @@ inline double schedule_consumption(
 }
 
 /**
+ * Penalty anticipated by the knapsack guides of the tree searches for
+ * resource 'resource' when its consumption in the last bin of a node is
+ * 'consumption'.
+ *
+ * The profit of a node only includes the penalty of a penalized resource once
+ * its capacity is exceeded. The guides then favor the nodes close to
+ * exceeding many of them, which are worse than their profit suggests. So a
+ * penalized resource which is consumed but not exceeded yet is anticipated a
+ * share 'share' of its penalty, proportionally to its consumption:
+ * 'share * penalty * consumption / capacity'.
+ *
+ * Return 0 for the other resources.
+ */
+inline Profit anticipated_resource_penalty(
+        const Resource& resource,
+        double consumption,
+        double share)
+{
+    if (!resource.penalize
+            || consumption <= 0
+            || resource.capacity <= 0
+            || strictly_greater_resource(consumption, resource.capacity, resource.tolerance)) {
+        return 0;
+    }
+    return share * resource.penalty * (std::min)(1.0, consumption / resource.capacity);
+}
+
+/**
  * Return, for each bin type of 'instance' and each item type, 'true' iff the
  * consumption of a copy of the item type of a resource of the bin type
  * depends on the number of copies of the item type already in the bin: its

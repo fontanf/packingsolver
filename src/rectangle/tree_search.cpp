@@ -351,6 +351,23 @@ BranchingScheme::Node BranchingScheme::child_tmp(
         + (double)1.0 / item_type.weight / insertion.x;
     node.profit = parent.profit + item_type.profit;
 
+    if (item_type.oriented) {
+        node.guide_item_pseudo_profit = parent.guide_item_pseudo_profit
+            + std::pow(xj, 1.2) * std::pow(yj, 1.1) / item_type.area();
+    } else {
+        node.guide_item_pseudo_profit = parent.guide_item_pseudo_profit
+            + std::pow(xj, 1.1) * std::pow(yj, 1.1) / item_type.area();
+    }
+    if (parameters_.group_guiding_strategy == 0) {
+        node.guide_item_area = parent.guide_item_area
+            + item_type.area() * (item_type.group_id + 1);
+        node.guide_profit = parent.guide_profit
+            + item_type.profit * (item_type.group_id + 1);
+    } else if (parameters_.group_guiding_strategy == 1) {
+        node.guide_item_area = parent.guide_item_area + item_type.area();
+        node.guide_profit = parent.guide_profit + item_type.profit;
+    }
+
     // Update last_bin_item_number_of_copies and last_bin_resource_consumption.
     // 'node.profit' is further adjusted below by any 'penalize' resource
     // whose consumption crosses its capacity for the first time as a result
@@ -373,14 +390,21 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                 node.last_bin_resource_consumption[resource_id] = consumption;
                 // The bin is empty before this insertion, so any crossing here
                 // is necessarily the first one.
-                if (resource.penalize && strictly_greater_resource(consumption, resource.capacity, resource.tolerance))
+                if (resource.penalize && strictly_greater_resource(consumption, resource.capacity, resource.tolerance)) {
                     node.profit -= resource.penalty;
+                    node.guide_profit -= resource.penalty;
+                }
+                node.anticipated_penalty += anticipated_resource_penalty(
+                        resource,
+                        consumption,
+                        parameters_.anticipated_penalty_share);
             }
             node.last_bin_item_number_of_copies[insertion.item_type_id] = 1;
         } else {  // Same bin.
             node.last_bin_item_number_of_copies = parent.last_bin_item_number_of_copies;
             ItemPos item_copy = node.last_bin_item_number_of_copies[insertion.item_type_id];
             node.last_bin_resource_consumption = parent.last_bin_resource_consumption;
+            node.anticipated_penalty = parent.anticipated_penalty;
             for (const ItemResourceConsumption& item_resource_consumption: item_type.resources[bin_type_id]) {
                 ResourceId resource_id = item_resource_consumption.resource_id;
                 const Resource& resource = bin_type.resource(resource_id);
@@ -393,28 +417,21 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                         && strictly_greater_resource(node.last_bin_resource_consumption[resource_id], resource.capacity, resource.tolerance)
                         && !strictly_greater_resource(previous_consumption, resource.capacity, resource.tolerance)) {
                     node.profit -= resource.penalty;
+                    node.guide_profit -= resource.penalty;
                 }
+                node.anticipated_penalty += anticipated_resource_penalty(
+                        resource,
+                        node.last_bin_resource_consumption[resource_id],
+                        parameters_.anticipated_penalty_share)
+                    - anticipated_resource_penalty(
+                            resource,
+                            previous_consumption,
+                            parameters_.anticipated_penalty_share);
             }
             node.last_bin_item_number_of_copies[insertion.item_type_id]++;
         }
     }
 
-    if (item_type.oriented) {
-        node.guide_item_pseudo_profit = parent.guide_item_pseudo_profit
-            + std::pow(xj, 1.2) * std::pow(yj, 1.1) / item_type.area();
-    } else {
-        node.guide_item_pseudo_profit = parent.guide_item_pseudo_profit
-            + std::pow(xj, 1.1) * std::pow(yj, 1.1) / item_type.area();
-    }
-    if (parameters_.group_guiding_strategy == 0) {
-        node.guide_item_area = parent.guide_item_area
-            + item_type.area() * (item_type.group_id + 1);
-        node.guide_profit = parent.guide_profit
-            + item_type.profit * (item_type.group_id + 1);
-    } else if (parameters_.group_guiding_strategy == 1) {
-        node.guide_item_area = parent.guide_item_area + item_type.area();
-        node.guide_profit = parent.guide_profit + item_type.profit;
-    }
     node.group_score = parent.group_score + (item_type.group_id + 1);
     node.groups = parent.groups;
 

@@ -241,8 +241,19 @@ public:
         /** Profit. */
         Profit profit = 0;
 
-        /** Guide profit. */
+        /**
+         * Profit of the partial solution weighted by the groups of the items
+         * (see 'Parameters::group_guiding_strategy'), minus the penalties of
+         * the penalized resources whose capacity is exceeded.
+         */
         Profit guide_profit = 0;
+
+        /**
+         * Penalty anticipated for the penalized resources of the last bin
+         * which are consumed but not exceeded yet (see
+         * 'anticipated_resource_penalty').
+         */
+        Profit anticipated_penalty = 0;
 
         /** Group score. */
         ItemPos group_score = 0;
@@ -272,6 +283,12 @@ public:
     {
         /** Guide. */
         GuideId guide_id = 0;
+
+        /**
+         * Share of their penalty anticipated for the penalized resources by
+         * the guides 4 and 5 (see 'anticipated_resource_penalty').
+         */
+        double anticipated_penalty_share = 0.5;
 
         /** Direction. */
         Direction direction = Direction::X;
@@ -647,6 +664,9 @@ private:
             ItemTypeId item_type_id_1,
             ItemTypeId item_type_id_2);
 
+    /** Get the profit of a node used by the guides 4 and 5. */
+    inline Profit knapsack_guide_profit(const Node& node) const { return node.guide_profit - node.anticipated_penalty; }
+
     void json_export_setup() const;
 
 };
@@ -717,21 +737,21 @@ inline bool BranchingScheme::operator()(
         if (guide_1 != guide_2)
             return guide_1 < guide_2;
         break;
-    } case 4: {
-        double guide_1 = (double)node_1->guide_area / node_1->guide_profit;
-        double guide_2 = (double)node_2->guide_area / node_2->guide_profit;
-        if (guide_1 != guide_2)
-            return guide_1 < guide_2;
-        break;
-    } case 5: {
-        double guide_1 = (double)node_1->guide_area
-            / node_1->guide_profit
-            / node_1->item_area
-            * node_1->number_of_items;
-        double guide_2 = (double)node_2->guide_area
-            / node_2->guide_profit
-            / node_2->item_area
-            * node_2->number_of_items;
+    } case 4: case 5: {
+        // A node whose guide profit isn't positive comes after the others.
+        Profit profit_1 = knapsack_guide_profit(*node_1);
+        Profit profit_2 = knapsack_guide_profit(*node_2);
+        if (profit_1 <= 0 || profit_2 <= 0) {
+            if (profit_1 != profit_2)
+                return profit_1 > profit_2;
+            break;
+        }
+        double guide_1 = (double)node_1->guide_area / profit_1;
+        double guide_2 = (double)node_2->guide_area / profit_2;
+        if (parameters_.guide_id == 5) {
+            guide_1 = guide_1 / node_1->item_area * node_1->number_of_items;
+            guide_2 = guide_2 / node_2->item_area * node_2->number_of_items;
+        }
         if (guide_1 != guide_2)
             return guide_1 < guide_2;
         break;

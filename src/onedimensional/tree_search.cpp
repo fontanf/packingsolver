@@ -130,8 +130,13 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                     = resource.item_consumptions[item_resource_consumption.consumption_pos].second;
                 // The bin is empty before this insertion, so any crossing
                 // here is necessarily the first one.
-                if (strictly_greater_resource(schedule_consumption(schedule, 0), resource.capacity, resource.tolerance))
+                double consumption = schedule_consumption(schedule, 0);
+                if (strictly_greater_resource(consumption, resource.capacity, resource.tolerance))
                     node.profit -= resource.penalty;
+                node.anticipated_penalty += anticipated_resource_penalty(
+                        resource,
+                        consumption,
+                        parameters_.anticipated_penalty_share);
             }
             node.last_bin_item_number_of_copies[insertion.item_type_id] = 1;
         }
@@ -148,6 +153,7 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                 parent.last_bin_remaining_weight - item_type.weight,
                 item_type.maximum_weight_after);
         if (bin_type.number_of_resources() > 0) {
+            node.anticipated_penalty = parent.anticipated_penalty;
             ItemPos item_copy = parent.last_bin_item_number_of_copies[insertion.item_type_id];
             for (const ItemResourceConsumption& item_resource_consumption: item_type.resources[bin_type_id]) {
                 ResourceId resource_id = item_resource_consumption.resource_id;
@@ -164,6 +170,14 @@ BranchingScheme::Node BranchingScheme::child_tmp(
                         && !strictly_greater_resource(previous_consumption, resource.capacity, resource.tolerance)) {
                     node.profit -= resource.penalty;
                 }
+                node.anticipated_penalty += anticipated_resource_penalty(
+                        resource,
+                        consumption,
+                        parameters_.anticipated_penalty_share)
+                    - anticipated_resource_penalty(
+                            resource,
+                            previous_consumption,
+                            parameters_.anticipated_penalty_share);
             }
             node.last_bin_item_number_of_copies = parent.last_bin_item_number_of_copies;
             node.last_bin_item_number_of_copies[insertion.item_type_id]++;
