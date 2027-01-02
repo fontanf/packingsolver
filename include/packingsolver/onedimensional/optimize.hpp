@@ -327,6 +327,18 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     NodeId column_generation_subproblem_tree_search_queue_size = 512;
 
     /**
+     * Maximum number of patterns of the pairs (number of bins, number of
+     * patterns) considered by the multiplicity enumeration (see
+     * 'MultiplicityEnumerationParameters::maximum_number_of_patterns'), -1
+     * for no limit.
+     *
+     * On the cutting cost benchmarks, the multiplicity enumeration never
+     * finds a solution nor the best bound when the lower bound on the number
+     * of patterns is at least 10.
+     */
+    BinPos multiplicity_enumeration_maximum_number_of_patterns = 12;
+
+    /**
      * For the column generation with pattern costs
      * ('VariableSizedBinPackingCuttingCost' objective): branch on the number
      * of copies of the patterns in the limited discrepancy search, instead of

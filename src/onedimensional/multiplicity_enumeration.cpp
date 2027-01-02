@@ -57,6 +57,54 @@ namespace
 {
 
 /**
+ * Lower bound L2 of Martello and Toth (1990) on the number of bins of
+ * capacity 'capacity' needed to pack items of lengths 'lengths'.
+ *
+ * For a parameter a <= capacity / 2, the items longer than capacity - a, and
+ * the items longer than capacity / 2, each need their own bin; the items of
+ * lengths between a and capacity / 2 fill the space left in the bins of the
+ * items longer than capacity / 2 first. The bound is the maximum over the
+ * values of a among the lengths, and 0 (the continuous bound).
+ */
+BinPos bin_packing_lower_bound_l2(
+        std::vector<Length> lengths,
+        Length capacity)
+{
+    std::sort(lengths.begin(), lengths.end());
+    double length_sum = 0;
+    for (Length length: lengths)
+        length_sum += length;
+    BinPos bound = (BinPos)std::ceil(length_sum / capacity - 1e-9);
+    std::vector<Length> parameters = {0};
+    for (Length length: lengths)
+        if (2 * length <= capacity)
+            parameters.push_back(length);
+    for (Length a: parameters) {
+        BinPos number_of_large_items = 0;
+        BinPos number_of_medium_items = 0;
+        double medium_length = 0;
+        double small_length = 0;
+        for (Length length: lengths) {
+            if (length > capacity - a) {
+                number_of_large_items++;
+            } else if (2 * length > capacity) {
+                number_of_medium_items++;
+                medium_length += length;
+            } else if (length >= a) {
+                small_length += length;
+            }
+        }
+        double free_length = (double)number_of_medium_items * capacity - medium_length;
+        BinPos bound_a = number_of_large_items + number_of_medium_items
+            + (std::max)(
+                    (BinPos)0,
+                    (BinPos)std::ceil((small_length - free_length) / capacity - 1e-9));
+        bound = (std::max)(bound, bound_a);
+    }
+    return bound;
+}
+
+/**
  * Maximum number of copies of an item type in a pattern of a given
  * multiplicity.
  */
@@ -806,7 +854,7 @@ MultiplicityEnumerationOutput packingsolver::onedimensional::multiplicity_enumer
     // Lower bounds on the number of bins and on the number of patterns.
     double length_min = 0;
     double weight_min = 0;
-    double pattern_length_min = 0;
+    std::vector<Length> pattern_lengths;
     ItemPos number_of_items_max = 0;
     for (ItemTypeId item_type_id = 0;
             item_type_id < instance.number_of_item_types();
@@ -815,7 +863,7 @@ MultiplicityEnumerationOutput packingsolver::onedimensional::multiplicity_enumer
         length_min += (double)item_type.copies_min * item_type.length;
         weight_min += (double)item_type.copies_min * item_type.weight;
         if (item_type.copies_min > 0)
-            pattern_length_min += item_type.length;
+            pattern_lengths.push_back(item_type.length);
         if (item_type.length <= bin_type.length)
             number_of_items_max += item_type.copies;
     }
@@ -830,15 +878,22 @@ MultiplicityEnumerationOutput packingsolver::onedimensional::multiplicity_enumer
     }
     number_of_bins_lower_bound = (std::max)(number_of_bins_lower_bound, bin_type.copies_min);
     number_of_bins_lower_bound = (std::max)(number_of_bins_lower_bound, (BinPos)1);
+    // Each item type with a positive minimum number of copies is in at least
+    // one pattern: the number of bins needed to pack one copy of each of them
+    // is a lower bound on the number of patterns.
     BinPos number_of_patterns_lower_bound = (std::max)(
             (BinPos)1,
-            (BinPos)std::ceil(pattern_length_min / bin_type.length - 1e-9));
+            bin_packing_lower_bound_l2(pattern_lengths, bin_type.length));
     // Each bin contains at least one item.
     BinPos number_of_bins_upper_bound = (std::min)(
             bin_type.copies,
             (BinPos)number_of_items_max);
 
-    // Pairs (number of bins, number of patterns) by increasing cost.
+    // Pairs (number of bins, number of patterns) by increasing cost. The pairs
+    // with more than 'maximum_number_of_patterns' patterns are skipped: once
+    // the first of them is reached, the smaller pairs aren't all proven
+    // infeasible anymore, so the bound isn't updated anymore, and the
+    // solutions found afterwards aren't proven optimal.
     using Pair = std::tuple<Profit, BinPos, BinPos>;
     std::priority_queue<Pair, std::vector<Pair>, std::greater<Pair>> queue;
     std::set<std::pair<BinPos, BinPos>> added;
@@ -862,6 +917,7 @@ MultiplicityEnumerationOutput packingsolver::onedimensional::multiplicity_enumer
             instance,
             parameters.prefix_check_maximum_number_of_nodes);
     std::vector<std::pair<double, std::vector<BinPos>>> candidates;
+    bool pairs_skipped = false;
     while (!queue.empty()) {
         if (parameters.timer.needs_to_end())
             break;
@@ -869,18 +925,29 @@ MultiplicityEnumerationOutput packingsolver::onedimensional::multiplicity_enumer
         BinPos number_of_bins = std::get<1>(queue.top());
         BinPos number_of_patterns = std::get<2>(queue.top());
         queue.pop();
-        add_pair(number_of_bins + 1, number_of_patterns);
-        add_pair(number_of_bins, number_of_patterns + 1);
 
         // All the pairs of smaller cost are infeasible.
-        {
+        if (!pairs_skipped) {
             std::stringstream ss;
             ss << "bins " << number_of_bins
                 << " patterns " << number_of_patterns;
             algorithm_formatter.update_cutting_cost_bound(cost, ss.str());
+            if (output.is_proven_optimal())
+                break;
         }
-        if (output.is_proven_optimal())
-            break;
+
+        if (parameters.maximum_number_of_patterns >= 0
+                && number_of_patterns > parameters.maximum_number_of_patterns) {
+            // The pair is skipped, and the pairs with more bins or more
+            // patterns aren't generated from it. The pairs with at most
+            // 'maximum_number_of_patterns' patterns are still generated from
+            // the pairs with fewer bins.
+            pairs_skipped = true;
+            output.maximum_number_of_patterns_reached = true;
+            continue;
+        }
+        add_pair(number_of_bins + 1, number_of_patterns);
+        add_pair(number_of_bins, number_of_patterns + 1);
 
         if (number_of_patterns > number_of_bins)
             continue;
@@ -966,6 +1033,7 @@ MultiplicityEnumerationOutput packingsolver::onedimensional::multiplicity_enumer
 
     // All the pairs are infeasible.
     if (queue.empty()
+            && !pairs_skipped
             && !parameters.timer.needs_to_end()
             && !output.solution_pool.best().feasible()) {
         algorithm_formatter.update_is_proven_infeasible("");
