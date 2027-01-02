@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Multiplicity enumeration &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Dual feasible functions" href="dual_feasible_functions.html" />
+    <link rel="prev" title="MILP assignment" href="milp_assignment.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="dual_feasible_functions.html" title="Dual feasible functions"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="milp_assignment.html" title="MILP assignment"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../onedimensional.html" accesskey="U"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Multiplicity enumeration</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="multiplicity-enumeration">
+<span id="internals-onedimensional-multiplicity-enumeration"></span><h1>Multiplicity enumeration<a class="headerlink" href="#multiplicity-enumeration" title="Link to this heading">¶</a></h1>
+<section id="objectives">
+<h2>Objectives<a class="headerlink" href="#objectives" title="Link to this heading">¶</a></h2>
+<p>This algorithm solves the <code class="code docutils literal notranslate"><span class="pre">variable-sized-bin-packing-cutting-cost</span></code> objective, for instances with a single bin type, without fixed items, with positive bin and pattern costs, and without constraints other than the lengths and the maximum weight of the bins (no nesting lengths, maximum stackabilities, maximum weights after, eligibilities or resources). It supports the over-production (<code class="code docutils literal notranslate"><span class="pre">copies_min</span></code> &lt; <code class="code docutils literal notranslate"><span class="pre">copies</span></code>).</p>
+<p>It is an exact algorithm: it proves the optimality of its solution, and gives a bound on the cutting cost while it runs. It targets the solutions with few patterns.</p>
+</section>
+<section id="principle">
+<h2>Principle<a class="headerlink" href="#principle" title="Link to this heading">¶</a></h2>
+<p>With a single bin type, of cost <span class="math notranslate nohighlight">\(c\)</span> and pattern cost <span class="math notranslate nohighlight">\(s\)</span>, the cutting cost of a solution with <span class="math notranslate nohighlight">\(R\)</span> bins and <span class="math notranslate nohighlight">\(P\)</span> patterns is <span class="math notranslate nohighlight">\(c \, R + s \, P\)</span>. The algorithm considers the pairs <span class="math notranslate nohighlight">\((R, P)\)</span> by increasing cost. For a pair, it enumerates the <em>multiplicities</em> of the patterns, the numbers of bins cut with them: the vectors <span class="math notranslate nohighlight">\(x_1 \ge \ldots \ge x_P \ge 1\)</span> with <span class="math notranslate nohighlight">\(x_1 + \ldots + x_P = R\)</span>. Once the multiplicities are fixed, finding the patterns is a small integer linear program.</p>
+<p>The first pair for which patterns are found gives an optimal solution, since all the pairs of smaller cost are infeasible. While the pairs are proven infeasible, the cost of the next pair is a lower bound on the cutting cost.</p>
+</section>
+<section id="pairs">
+<h2>Pairs<a class="headerlink" href="#pairs" title="Link to this heading">¶</a></h2>
+<p>The first pair is made of lower bounds on the number of bins and on the number of patterns:</p>
+<ul class="simple">
+<li><p>the number of bins is at least the value of the linear relaxation of the cutting stock problem, rounded up (computed with the model of the <a class="reference internal" href="../generic_algorithms/column_generation.html#internals-generic-algorithms-column-generation"><span class="std std-ref">column generation</span></a>, which minimizes the cost of the bins); at least the total length (and the total weight) of the minimum numbers of copies of the items divided by the length (and the maximum weight) of the bin, rounded up; and at least the minimum number of copies of the bin type;</p></li>
+<li><p>each item type with a positive minimum number of copies is in some pattern, so the number of patterns is at least the number of bins needed to pack one copy of each of them, bounded by the bound <span class="math notranslate nohighlight">\(L_2\)</span> of Martello and Toth (1990): for a length <span class="math notranslate nohighlight">\(a \le L / 2\)</span>, the items longer than <span class="math notranslate nohighlight">\(L - a\)</span> and the items longer than <span class="math notranslate nohighlight">\(L / 2\)</span> each need their own bin, and the items of lengths between <span class="math notranslate nohighlight">\(a\)</span> and <span class="math notranslate nohighlight">\(L / 2\)</span> first fill the space left in the bins of the items longer than <span class="math notranslate nohighlight">\(L / 2\)</span>. On the 1968 instances of the cutting cost benchmarks, this bound is larger than the total length of one copy of each item type divided by the length of the bin, rounded up, on 634 instances.</p></li>
+</ul>
+<p>The pairs are stored in a priority queue by increasing cost. When a pair <span class="math notranslate nohighlight">\((R, P)\)</span> is taken out of it, the pairs <span class="math notranslate nohighlight">\((R + 1, P)\)</span> and <span class="math notranslate nohighlight">\((R, P + 1)\)</span> are added, so that all the pairs above the first one are considered, in the order of their costs. The pairs with more patterns than bins are skipped, and the number of bins is at most the number of copies of the bin type and the number of items (each bin contains at least one item). If the queue gets empty without finding a solution, the instance is infeasible.</p>
+<p>The pairs with more than 12 patterns are skipped (parameter <code class="code docutils literal notranslate"><span class="pre">multiplicity_enumeration_maximum_number_of_patterns</span></code>, -1 for no limit): the number of vectors of multiplicities grows quickly with the number of patterns, so they can’t be considered within a reasonable time. On the 1968 instances of the cutting cost benchmarks, the algorithm never finds the returned solution nor the best bound when the lower bound on the number of patterns is at least 10. Once the first pair with more patterns is reached, the pairs of smaller cost aren’t all proven infeasible anymore: the bound isn’t updated anymore, a solution found afterwards, with at most 12 patterns, isn’t proven optimal, and the instance can’t be proven infeasible. If the lower bound on the number of patterns is larger than 12, the algorithm only gives the bound of the first pair.</p>
+</section>
+<section id="multiplicities">
+<h2>Multiplicities<a class="headerlink" href="#multiplicities" title="Link to this heading">¶</a></h2>
+<p>For a pair <span class="math notranslate nohighlight">\((R, P)\)</span>, the vectors of multiplicities are enumerated recursively, by non-increasing multiplicities. Before solving the integer linear program of a vector, necessary conditions are checked. A pattern of multiplicity <span class="math notranslate nohighlight">\(x\)</span> contains at most <span class="math notranslate nohighlight">\(\lfloor q_i / x \rfloor\)</span> copies of item type <span class="math notranslate nohighlight">\(i\)</span>, where <span class="math notranslate nohighlight">\(q_i\)</span> is its number of copies (and as many copies as fit in the bin by length and weight).</p>
+<ul class="simple">
+<li><p><strong>Production of each item type.</strong> For each item type <span class="math notranslate nohighlight">\(i\)</span> independently, a dynamic programming over the patterns checks that some numbers of copies <span class="math notranslate nohighlight">\(a_1, \ldots, a_P\)</span> of the item type in the patterns, within the bounds above, produce <span class="math notranslate nohighlight">\(\sum_j x_j \, a_j\)</span> copies between its minimum and maximum numbers of copies. For example, with the multiplicities <span class="math notranslate nohighlight">\((4, 4)\)</span>, an item type with 6 copies to produce can’t be produced exactly.</p></li>
+<li><p><strong>Length.</strong> The length of a pattern of multiplicity <span class="math notranslate nohighlight">\(x\)</span> is at most the largest total length of items fitting in the bin with at most <span class="math notranslate nohighlight">\(\lfloor q_i / x \rfloor\)</span> copies of each item type <span class="math notranslate nohighlight">\(i\)</span>, computed by a bounded subset sum (for bins of length at most <span class="math notranslate nohighlight">\(10^6\)</span>; otherwise, the length of the bin is used). The length of the patterns counted with their multiplicities must be at least the length of the smallest numbers of copies which can be produced (from the dynamic programming above).</p></li>
+<li><p><strong>Small item types.</strong> An item type with <span class="math notranslate nohighlight">\(q_i &lt; x\)</span> copies can’t be in a pattern of multiplicity <span class="math notranslate nohighlight">\(x\)</span>: the item types with fewer copies than the multiplicity <span class="math notranslate nohighlight">\(x_{j - 1}\)</span> can only be in the patterns <span class="math notranslate nohighlight">\(j, \ldots, P\)</span>, of the smallest multiplicities. The smallest numbers of copies of these item types in these patterns, to produce their minimum numbers of copies, must fit in their length.</p></li>
+</ul>
+<p><strong>Prefixes.</strong> The patterns of the largest multiplicities are the most constrained ones, and they make most of the vectors infeasible. While the vectors are enumerated, once the multiplicities <span class="math notranslate nohighlight">\(x_1 \ge \ldots \ge x_p\)</span> of a prefix are fixed (<span class="math notranslate nohighlight">\(p \le 3\)</span>), the algorithm searches contents <span class="math notranslate nohighlight">\(a_1, \ldots, a_p\)</span> of these patterns, within the bounds above and producing at most <span class="math notranslate nohighlight">\(q_i\)</span> copies of each item type <span class="math notranslate nohighlight">\(i\)</span>, such that the remaining minimum numbers of copies fit in the remaining bins:</p>
+<div class="math notranslate nohighlight">
+\[\sum_i \ell_i \, \max\Big(0, q_i^{\min} - \sum_{j \le p} x_j \, a_{i,j}\Big) \le \Big(R - \sum_{j \le p} x_j\Big) \, L\]</div>
+<p>Equivalently, the <em>loss</em> of these patterns, <span class="math notranslate nohighlight">\(x_j \, L\)</span> minus the length of the copies which cover minimum numbers of copies, is at most the <em>slack</em> <span class="math notranslate nohighlight">\(R \, L - \sum_i q_i^{\min} \, \ell_i\)</span> in total: a pattern of multiplicity <span class="math notranslate nohighlight">\(x\)</span> loses <span class="math notranslate nohighlight">\(x\)</span> times its waste, plus the length of its over-produced copies. When the number of bins is close to its lower bound, the slack is small, and a pattern of large multiplicity can only have a small waste, which leaves it few possible contents. The contents are searched by depth-first search, pattern by pattern, the item types by decreasing length, and a branch is cut as soon as its loss exceeds the remaining slack. If no contents exist, all the vectors starting with the prefix are skipped. The search is stopped after <span class="math notranslate nohighlight">\(10^6\)</span> nodes, in which case the prefix is kept, and the results are cached, since they only depend on the prefix and on the number of bins.</p>
+<p>For example, on the instance <code class="code docutils literal notranslate"><span class="pre">fiber19_9080</span></code> of the pattern minimization benchmark, which has an optimal solution with 73 bins and 6 patterns, the prefix check reduces the number of integer linear programs solved from 10301 to 1329.</p>
+<p>The vectors which satisfy the conditions are sorted by decreasing number of combinations of the first condition (the product over the item types of the number of ways to produce them), so that the most flexible ones are tried first.</p>
+</section>
+<section id="integer-linear-program">
+<h2>Integer linear program<a class="headerlink" href="#integer-linear-program" title="Link to this heading">¶</a></h2>
+<p>For given multiplicities <span class="math notranslate nohighlight">\(x_1, \ldots, x_P\)</span>:</p>
+<p><strong>Variables</strong>:</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(a_{i,j} \in \mathbb{N}\)</span>: the number of copies of item type <span class="math notranslate nohighlight">\(i\)</span> in pattern <span class="math notranslate nohighlight">\(j\)</span>, at most <span class="math notranslate nohighlight">\(\lfloor q_i / x_j \rfloor\)</span> and the number of copies fitting in the bin</p></li>
+</ul>
+<p><strong>Constraints</strong>:</p>
+<ul class="simple">
+<li><p>Number of copies of each item type, between its minimum <span class="math notranslate nohighlight">\(q_i^{\min}\)</span> and its maximum <span class="math notranslate nohighlight">\(q_i\)</span></p></li>
+</ul>
+<div class="math notranslate nohighlight">
+\[\forall i \qquad q_i^{\min} \le \sum_j x_j \, a_{i,j} \le q_i\]</div>
+<ul class="simple">
+<li><p>Length of each pattern, which contains at least one item</p></li>
+</ul>
+<div class="math notranslate nohighlight">
+\[\forall j \qquad 1 \le \sum_i \ell_i \, a_{i,j} \le L\]</div>
+<ul class="simple">
+<li><p>Weight of each pattern, if the bin has a maximum weight <span class="math notranslate nohighlight">\(W\)</span></p></li>
+</ul>
+<div class="math notranslate nohighlight">
+\[\forall j \qquad \sum_i w_i \, a_{i,j} \le W\]</div>
+<ul class="simple">
+<li><p>Symmetry breaking: the patterns with the same multiplicity are interchangeable; they are sorted by non-increasing length</p></li>
+</ul>
+<div class="math notranslate nohighlight">
+\[\forall j \text{ such that } x_j = x_{j + 1} \qquad \sum_i \ell_i \, a_{i,j} \ge \sum_i \ell_i \, a_{i,j+1}\]</div>
+<p>There is no objective: any feasible solution gives a solution of the pair. The programs are solved with HiGHS, with a single thread. Most of them are infeasible, and HiGHS proves it at the root node, with its cutting planes and its conflict analysis; so the presolve and the primal heuristics, which only slow down these proofs, are disabled. If a program is stopped by the time limit, the algorithm stops.</p>
+<p>The number of vectors of multiplicities grows quickly with the number of patterns. So the algorithm is efficient when the optimal solutions have few patterns, which is the case when the pattern cost is large compared to the cost of a bin. The other algorithms cover the other cases.</p>
+</section>
+<section id="automatic-selection">
+<h2>Automatic selection<a class="headerlink" href="#automatic-selection" title="Link to this heading">¶</a></h2>
+<p>For the <code class="code docutils literal notranslate"><span class="pre">variable-sized-bin-packing-cutting-cost</span></code> objective, it is run whenever it applies, alongside the other algorithms, including with over-production.</p>
+<p>It can be forced with <code class="code docutils literal notranslate"><span class="pre">--use-multiplicity-enumeration</span> <span class="pre">1</span></code> (CLI) or <code class="code docutils literal notranslate"><span class="pre">use_multiplicity_enumeration</span></code> (Python).</p>
+</section>
+<section id="source-files">
+<h2>Source files<a class="headerlink" href="#source-files" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">src/onedimensional/multiplicity_enumeration.hpp</span></code>, <code class="code docutils literal notranslate"><span class="pre">src/onedimensional/multiplicity_enumeration.cpp</span></code></p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">src/algorithms/column_generation.hpp</span></code>: the lower bound on the number of bins (<code class="code docutils literal notranslate"><span class="pre">column_generation_number_of_bins_lower_bound</span></code>)</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">src/onedimensional/optimize.cpp</span></code>: the selection</p></li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_progress.html">Optimization progress</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks.html">Benchmarks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../datasets.html">Datasets</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../overview.html">Solver internals</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../tree_search.html">Tree search</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> algorithms</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../onedimensional.html#trivial-bound">Trivial bound</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dynamic_programming.html">Dynamic programming</a></li>
+<li class="toctree-l3"><a class="reference internal" href="multiple_choice_knapsack.html">Multiple-choice knapsack</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tree_search.html">Tree search</a></li>
+<li class="toctree-l3"><a class="reference internal" href="milp_assignment.html">MILP assignment</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Multiplicity enumeration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dual_feasible_functions.html">Dual feasible functions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../generic_algorithms.html">Generic algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm_selection.html">Algorithm selection</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="dual_feasible_functions.html" title="Dual feasible functions"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="milp_assignment.html" title="MILP assignment"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../onedimensional.html" ><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Multiplicity enumeration</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>

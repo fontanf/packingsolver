@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Bin packing, Gschwind and Irnich (2016) &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Cutting stock with setup cost" href="cutting_stock_setup_cost.html" />
+    <link rel="prev" title="one-dimensional solver" href="../onedimensional.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="cutting_stock_setup_cost.html" title="Cutting stock with setup cost"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="../onedimensional.html" title="one-dimensional solver"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../onedimensional.html" accesskey="U"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Bin packing, Gschwind and Irnich (2016)</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="bin-packing-gschwind-and-irnich-2016">
+<span id="benchmarks-onedimensional-bin-packing-gschwind2016"></span><h1>Bin packing, Gschwind and Irnich (2016)<a class="headerlink" href="#bin-packing-gschwind-and-irnich-2016" title="Link to this heading">¶</a></h1>
+<p>This page reports the results of the <a class="reference internal" href="../../onedimensional.html#onedimensional"><span class="std std-ref">one-dimensional</span></a> solver on the one-dimensional bin packing problem, on the GI instances of Gschwind and Irnich (2016). Their bins are large (capacity 500 000 or 1 500 000), which makes the pseudo-polynomial approaches expensive.</p>
+<p>Summary:</p>
+<ul class="simple">
+<li><p>With a time limit of 300 seconds, PackingSolver <strong>finds and proves the optimal solution of the 240 instances</strong>, in 4.7 seconds on average and at most 50 seconds.</p></li>
+<li><p>Its mean times are of the same order as those of the branch-and-cut-and-price algorithm of Belov and Scheithauer (2006), which also solves all the instances, and lower than those of the other exact algorithms of the literature.</p></li>
+</ul>
+<section id="problem">
+<h2>Problem<a class="headerlink" href="#problem" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Problem type: <a class="reference internal" href="../../onedimensional.html#onedimensional"><span class="std std-ref">one-dimensional</span></a></p></li>
+<li><p>Objective: <code class="code docutils literal notranslate"><span class="pre">bin-packing</span></code></p></li>
+<li><p>Bins: a single bin type with an unlimited number of copies</p></li>
+<li><p>Items: 125 to 500 item types, with about 10 copies per item type</p></li>
+</ul>
+</section>
+<section id="instances">
+<h2>Instances<a class="headerlink" href="#instances" title="Link to this heading">¶</a></h2>
+<p>The instances are those of the <a class="reference internal" href="../../datasets/onedimensional.html#datasets-onedimensional-gschwind2016"><span class="std std-ref">Gschwind and Irnich (2016) dataset</span></a>: 4 sets of 60 instances, each one made of 3 families of 20 instances with 125, 250 and 500 item types. The best known values, which are optimal, are in the <code class="code docutils literal notranslate"><span class="pre">data/onedimensional/data_gschwind2016.csv</span></code> file.</p>
+</section>
+<section id="solver-configuration">
+<h2>Solver configuration<a class="headerlink" href="#solver-configuration" title="Link to this heading">¶</a></h2>
+<p>Each instance is solved with the following command (see <code class="code docutils literal notranslate"><span class="pre">scripts/run_benchmarks.py</span></code>):</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>packingsolver_onedimensional<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--items<span class="w"> </span>data/onedimensional/gschwind2016/csAA125_1.txt<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--bin-infinite-copies<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--objective<span class="w"> </span>bin-packing<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--time-limit<span class="w"> </span><span class="m">300</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Optimization mode:</strong> <a class="reference internal" href="../../optimization_modes.html#optimization-modes"><span class="std std-ref">anytime</span></a> (the default). The algorithms are run concurrently, in threads, until an optimal solution is proven or the time limit is reached.</p></li>
+<li><p><strong>Time limit:</strong> 300 seconds per instance.</p></li>
+<li><p><strong>Version:</strong> commit <code class="code docutils literal notranslate"><span class="pre">3a2976946</span></code> of PackingSolver (January 2027), with commit <code class="code docutils literal notranslate"><span class="pre">de7276f</span></code> of ColumnGenerationSolver and commit <code class="code docutils literal notranslate"><span class="pre">9eea53f</span></code> of MultipleChoiceKnapsackSolver.</p></li>
+<li><p><strong>Machine:</strong> Intel Core Ultra 5 135U, one instance at a time.</p></li>
+</ul>
+<p>The best solution is found by the <a class="reference internal" href="../../internals/generic_algorithms/column_generation.html#internals-generic-algorithms-column-generation"><span class="std std-ref">column generation</span></a> on 218 instances, and by the <a class="reference internal" href="../../internals/generic_algorithms/sequential_value_correction.html#internals-generic-algorithms-sequential-value-correction"><span class="std std-ref">sequential value correction</span></a> on 22 instances (1 of the set AA, 11 of the set AB and 10 of the set BB). The optimality is proven by the bound of the linear relaxation of the column generation (142 instances) or by the trivial bound, the total length of the items divided by the capacity of the bins, rounded up (98 instances).</p>
+</section>
+<section id="results">
+<h2>Results<a class="headerlink" href="#results" title="Link to this heading">¶</a></h2>
+<p>The results are given for the run <code class="code docutils literal notranslate"><span class="pre">master_3a2976946</span></code>. The times are the times at which the optimality is proven.</p>
+<section id="per-family">
+<h3>Per family<a class="headerlink" href="#per-family" title="Link to this heading">¶</a></h3>
+<p>The table below gives, for each family of 20 instances, the number of item types, the capacity of the bins, the mean number of items and of bins of the optimal solutions, and the number of instances solved to optimality and the times of PackingSolver.</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head"><p>Family</p></th>
+<th class="head"><p>Instances</p></th>
+<th class="head"><p>Item types</p></th>
+<th class="head"><p>Capacity</p></th>
+<th class="head"><p>Items (mean)</p></th>
+<th class="head"><p>Bins (mean)</p></th>
+<th class="head"><p>Optimal</p></th>
+<th class="head"><p>Time (s, mean)</p></th>
+<th class="head"><p>Time (s, max)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>AA 125</p></td>
+<td><p>20</p></td>
+<td><p>125</p></td>
+<td><p>500 000</p></td>
+<td><p>1329</p></td>
+<td><p>554.5</p></td>
+<td><p>20</p></td>
+<td><p>0.1</p></td>
+<td><p>0.2</p></td>
+</tr>
+<tr class="row-odd"><td><p>AA 250</p></td>
+<td><p>20</p></td>
+<td><p>250</p></td>
+<td><p>500 000</p></td>
+<td><p>2587</p></td>
+<td><p>1060.5</p></td>
+<td><p>20</p></td>
+<td><p>0.8</p></td>
+<td><p>1.0</p></td>
+</tr>
+<tr class="row-even"><td><p>AA 500</p></td>
+<td><p>20</p></td>
+<td><p>500</p></td>
+<td><p>500 000</p></td>
+<td><p>5161</p></td>
+<td><p>2066.2</p></td>
+<td><p>20</p></td>
+<td><p>7.9</p></td>
+<td><p>9.6</p></td>
+</tr>
+<tr class="row-odd"><td><p>AB 125</p></td>
+<td><p>20</p></td>
+<td><p>125</p></td>
+<td><p>500 000</p></td>
+<td><p>1319</p></td>
+<td><p>454.6</p></td>
+<td><p>20</p></td>
+<td><p>0.3</p></td>
+<td><p>1.2</p></td>
+</tr>
+<tr class="row-even"><td><p>AB 250</p></td>
+<td><p>20</p></td>
+<td><p>250</p></td>
+<td><p>500 000</p></td>
+<td><p>2651</p></td>
+<td><p>905.1</p></td>
+<td><p>20</p></td>
+<td><p>1.8</p></td>
+<td><p>2.6</p></td>
+</tr>
+<tr class="row-odd"><td><p>AB 500</p></td>
+<td><p>20</p></td>
+<td><p>500</p></td>
+<td><p>500 000</p></td>
+<td><p>5259</p></td>
+<td><p>1795.2</p></td>
+<td><p>20</p></td>
+<td><p>15.9</p></td>
+<td><p>24.0</p></td>
+</tr>
+<tr class="row-even"><td><p>BA 125</p></td>
+<td><p>20</p></td>
+<td><p>125</p></td>
+<td><p>1 500 000</p></td>
+<td><p>1340</p></td>
+<td><p>552.2</p></td>
+<td><p>20</p></td>
+<td><p>0.2</p></td>
+<td><p>0.2</p></td>
+</tr>
+<tr class="row-odd"><td><p>BA 250</p></td>
+<td><p>20</p></td>
+<td><p>250</p></td>
+<td><p>1 500 000</p></td>
+<td><p>2640</p></td>
+<td><p>1067.4</p></td>
+<td><p>20</p></td>
+<td><p>3.3</p></td>
+<td><p>49.8</p></td>
+</tr>
+<tr class="row-even"><td><p>BA 500</p></td>
+<td><p>20</p></td>
+<td><p>500</p></td>
+<td><p>1 500 000</p></td>
+<td><p>5240</p></td>
+<td><p>2120.6</p></td>
+<td><p>20</p></td>
+<td><p>7.4</p></td>
+<td><p>9.7</p></td>
+</tr>
+<tr class="row-odd"><td><p>BB 125</p></td>
+<td><p>20</p></td>
+<td><p>125</p></td>
+<td><p>1 500 000</p></td>
+<td><p>1333</p></td>
+<td><p>469.2</p></td>
+<td><p>20</p></td>
+<td><p>0.3</p></td>
+<td><p>0.4</p></td>
+</tr>
+<tr class="row-even"><td><p>BB 250</p></td>
+<td><p>20</p></td>
+<td><p>250</p></td>
+<td><p>1 500 000</p></td>
+<td><p>2631</p></td>
+<td><p>895.5</p></td>
+<td><p>20</p></td>
+<td><p>1.8</p></td>
+<td><p>3.2</p></td>
+</tr>
+<tr class="row-odd"><td><p>BB 500</p></td>
+<td><p>20</p></td>
+<td><p>500</p></td>
+<td><p>1 500 000</p></td>
+<td><p>5233</p></td>
+<td><p>1791.3</p></td>
+<td><p>20</p></td>
+<td><p>16.2</p></td>
+<td><p>24.0</p></td>
+</tr>
+</tbody>
+</table>
+<p>The times grow with the number of item types. Except for one instance, the instances with the larger items (sets AA and BA) are solved faster than those with items of very different lengths (sets AB and BB). The instance <code class="code docutils literal notranslate"><span class="pre">csBA250_11</span></code> is the only one which takes more than 25 seconds (50 seconds).</p>
+</section>
+<section id="comparison-with-the-literature">
+<h3>Comparison with the literature<a class="headerlink" href="#comparison-with-the-literature" title="Link to this heading">¶</a></h3>
+<p>The table below gives, for each set of 60 instances, the mean times of the exact algorithms of the literature, with a time limit of 3600 seconds:</p>
+<ul class="simple">
+<li><p>Belov: the branch-and-cut-and-price algorithm of Belov and Scheithauer (2006), run by Delorme and Iori (2020) on an Intel Xeon 3.10 GHz;</p></li>
+<li><p>reflect+: the pseudo-polynomial formulation and the algorithm of Delorme and Iori (2020), on the same machine;</p></li>
+<li><p>da Silva and Schouery: the branch-cut-and-price algorithm of da Silva and Schouery (2025), on an Intel Xeon E5-2630 v4 2.20 GHz.</p></li>
+</ul>
+<p>Belov and reflect+ solve all the instances to optimality; da Silva and Schouery (2025) don’t solve one instance of the set BA. The VPSolver of Brandão and Pedroso (2016) and the formulation reflect alone solve none of the instances of the sets AB and BB within one hour (Delorme and Iori, 2020).</p>
+<table class="docutils align-center">
+<thead>
+<tr class="row-odd"><th class="head" rowspan="2"><p>Set</p></th>
+<th class="head" rowspan="2"><p>Instances</p></th>
+<th class="head" rowspan="2"><p>Belov (s)</p></th>
+<th class="head" rowspan="2"><p>reflect+ (s)</p></th>
+<th class="head" rowspan="2"><p>da Silva and Schouery (s)</p></th>
+<th class="head" colspan="3"><p>PackingSolver</p></th>
+</tr>
+<tr class="row-even"><th class="head"><p>Optimal</p></th>
+<th class="head"><p>Mean time (s)</p></th>
+<th class="head"><p>Max time (s)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-odd"><td><p>GI AA</p></td>
+<td><p>60</p></td>
+<td><p>2.8</p></td>
+<td><p>11.7</p></td>
+<td><p>14.5</p></td>
+<td><p>60</p></td>
+<td><p>2.9</p></td>
+<td><p>9.6</p></td>
+</tr>
+<tr class="row-even"><td><p>GI AB</p></td>
+<td><p>60</p></td>
+<td><p>10.9</p></td>
+<td><p>29.6</p></td>
+<td><p>7.9</p></td>
+<td><p>60</p></td>
+<td><p>6.0</p></td>
+<td><p>24.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>GI BA</p></td>
+<td><p>60</p></td>
+<td><p>2.8</p></td>
+<td><p>16.4</p></td>
+<td><p>102.0 (59 optimal)</p></td>
+<td><p>60</p></td>
+<td><p>3.6</p></td>
+<td><p>49.8</p></td>
+</tr>
+<tr class="row-even"><td><p>GI BB</p></td>
+<td><p>60</p></td>
+<td><p>10.5</p></td>
+<td><p>47.5</p></td>
+<td><p>25.7</p></td>
+<td><p>60</p></td>
+<td><p>6.1</p></td>
+<td><p>24.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>Total</p></td>
+<td><p>240</p></td>
+<td><p>6.8</p></td>
+<td><p>26.3</p></td>
+<td><p>37.5 (239 optimal)</p></td>
+<td><p>240</p></td>
+<td><p>4.7</p></td>
+<td><p>49.8</p></td>
+</tr>
+</tbody>
+</table>
+<p>PackingSolver solves all the instances, with mean times close to those of Belov, and lower than those of reflect+ and of da Silva and Schouery (2025). The machines are different, so the times only give orders of magnitude.</p>
+</section>
+</section>
+<section id="reproducing-the-results">
+<h2>Reproducing the results<a class="headerlink" href="#reproducing-the-results" title="Link to this heading">¶</a></h2>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/download_data.py
+cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--parallel
+cmake<span class="w"> </span>--install<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--prefix<span class="w"> </span>install
+python3<span class="w"> </span>scripts/run_benchmarks.py<span class="w"> </span>onedimensional_gschwind2016
+streamlit<span class="w"> </span>run<span class="w"> </span>scripts/process_benchmarks.py
+</pre></div>
+</div>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>“Dual inequalities for stabilized column generation revisited” (Gschwind and Irnich, 2016)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1287/ijoc.2015.0670">https://doi.org/10.1287/ijoc.2015.0670</a></p></li>
+</ul>
+</li>
+<li><p>“A branch-and-cut-and-price algorithm for one-dimensional stock cutting and two-dimensional two-stage cutting” (Belov and Scheithauer, 2006)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/j.ejor.2004.08.036">https://doi.org/10.1016/j.ejor.2004.08.036</a></p></li>
+</ul>
+</li>
+<li><p>“Bin packing and related problems: General arc-flow formulation with graph compression” (Brandão and Pedroso, 2016)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/j.cor.2015.11.009">https://doi.org/10.1016/j.cor.2015.11.009</a></p></li>
+</ul>
+</li>
+<li><p>“Enhanced pseudo-polynomial formulations for bin packing and cutting stock problems” (Delorme and Iori, 2020)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1287/ijoc.2018.0880">https://doi.org/10.1287/ijoc.2018.0880</a></p></li>
+</ul>
+</li>
+<li><p>“Solving cutting stock problems via an extended Ryan-Foster branching scheme and fast column generation” (da Silva and Schouery, 2025)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1287/ijoc.2023.0399">https://doi.org/10.1287/ijoc.2023.0399</a></p></li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_progress.html">Optimization progress</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../../benchmarks.html">Benchmarks</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Bin packing, Gschwind and Irnich (2016)</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#problem">Problem</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#instances">Instances</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#solver-configuration">Solver configuration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#results">Results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#reproducing-the-results">Reproducing the results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#references">References</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="cutting_stock_setup_cost.html">Cutting stock with setup cost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pattern_minimization.html">Pattern minimization</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">boxstacks</span></code> solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../datasets.html">Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../internals/overview.html">Solver internals</a></li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="cutting_stock_setup_cost.html" title="Cutting stock with setup cost"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="../onedimensional.html" title="one-dimensional solver"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../../benchmarks.html" >Benchmarks</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../onedimensional.html" ><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Bin packing, Gschwind and Irnich (2016)</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>

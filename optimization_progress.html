@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Optimization progress &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=a00afc7f" />
+    
+    <script src="_static/documentation_options.js?v=2709fde1"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="one-dimensional solver" href="onedimensional.html" />
+    <link rel="prev" title="Optimization modes" href="optimization_modes.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="onedimensional.html" title="one-dimensional solver"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="optimization_modes.html" title="Optimization modes"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="index.html">PackingSolver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Optimization progress</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="optimization-progress">
+<span id="id1"></span><h1>Optimization progress<a class="headerlink" href="#optimization-progress" title="Link to this heading">¶</a></h1>
+<p>This page shows how to follow the optimization while it runs, how to stop it, and how to know afterwards which algorithms ran and why it stopped.</p>
+<section id="new-solution-callback">
+<span id="id2"></span><h2>New solution callback<a class="headerlink" href="#new-solution-callback" title="Link to this heading">¶</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">new_solution_callback</span></code> parameter is a function called with the current output each time <strong>a better solution or a better bound</strong> is found. The output contains the best solution, the bounds, the label of the algorithm which found each of them, and the elapsed time.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="interface" data-sync-id="python" for="sd-tab-item-0">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">callback</span><span class="p">(</span><span class="n">output</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span>
+            <span class="n">output</span><span class="o">.</span><span class="n">time</span><span class="p">,</span>
+            <span class="n">output</span><span class="o">.</span><span class="n">solution_label</span><span class="p">,</span>
+            <span class="n">output</span><span class="o">.</span><span class="n">solution</span><span class="o">.</span><span class="n">number_of_bins</span><span class="p">(),</span>
+            <span class="n">output</span><span class="o">.</span><span class="n">bin_packing_bound</span><span class="p">)</span>
+
+<span class="n">parameters</span> <span class="o">=</span> <span class="n">psr</span><span class="o">.</span><span class="n">OptimizeParameters</span><span class="p">()</span>
+<span class="n">parameters</span><span class="o">.</span><span class="n">time_limit</span> <span class="o">=</span> <span class="mi">10</span>
+<span class="n">parameters</span><span class="o">.</span><span class="n">new_solution_callback</span> <span class="o">=</span> <span class="n">callback</span>
+<span class="n">output</span> <span class="o">=</span> <span class="n">psr</span><span class="o">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">parameters</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="interface" data-sync-id="cpp" for="sd-tab-item-1">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">OptimizeParameters</span><span class="w"> </span><span class="n">parameters</span><span class="p">;</span>
+<span class="n">parameters</span><span class="p">.</span><span class="n">timer</span><span class="p">.</span><span class="n">set_time_limit</span><span class="p">(</span><span class="mi">10</span><span class="p">);</span>
+<span class="n">parameters</span><span class="p">.</span><span class="n">new_solution_callback</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">rectangle</span><span class="o">::</span><span class="n">Output</span><span class="o">&amp;</span><span class="w"> </span><span class="n">output</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">output</span><span class="p">.</span><span class="n">time</span>
+<span class="w">        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">&quot; &quot;</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">output</span><span class="p">.</span><span class="n">solution_pool</span><span class="p">.</span><span class="n">best_label</span><span class="p">()</span>
+<span class="w">        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">&quot; &quot;</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">output</span><span class="p">.</span><span class="n">solution_pool</span><span class="p">.</span><span class="n">best</span><span class="p">().</span><span class="n">number_of_bins</span><span class="p">()</span>
+<span class="w">        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">&quot; &quot;</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">output</span><span class="p">.</span><span class="n">bin_packing_bound</span>
+<span class="w">        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="p">};</span>
+<span class="n">rectangle</span><span class="o">::</span><span class="n">Output</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">optimize</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span><span class="w"> </span><span class="n">parameters</span><span class="p">);</span>
+</pre></div>
+</div>
+</div>
+</div>
+<ul class="simple">
+<li><p>The calls never overlap, and each one contains the improvements of the previous ones. No lock is needed in the callback.</p></li>
+<li><p>The callback may be called from another thread than the one which called <code class="docutils literal notranslate"><span class="pre">optimize</span></code>.</p></li>
+<li><p>The algorithms can’t report another improvement while the callback runs: it should be short.</p></li>
+<li><p>In C++, the output is only valid during the call: copy what must be kept. In Python, the output can be kept.</p></li>
+<li><p>In the <code class="docutils literal notranslate"><span class="pre">not-anytime-deterministic</span></code> mode, the results of the algorithms are gathered once they have all terminated: the callback may only be called at the end of the optimization. To follow the optimization, use another <a class="reference internal" href="optimization_modes.html#optimization-modes"><span class="std std-ref">mode</span></a>.</p></li>
+</ul>
+</section>
+<section id="stopping-the-optimization">
+<h2>Stopping the optimization<a class="headerlink" href="#stopping-the-optimization" title="Link to this heading">¶</a></h2>
+<p>Besides the time limit and the memory limit, the optimization can be stopped at any time, for example when the solution is good enough:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="interface" data-sync-id="python" for="sd-tab-item-2">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<p>An exception raised by the callback stops the optimization, and is raised again by <code class="docutils literal notranslate"><span class="pre">optimize</span></code>. Keep the last output to retrieve the best solution:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Stop</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+    <span class="k">pass</span>
+
+<span class="n">last_output</span> <span class="o">=</span> <span class="kc">None</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">callback</span><span class="p">(</span><span class="n">output</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">last_output</span>
+    <span class="n">last_output</span> <span class="o">=</span> <span class="n">output</span>
+    <span class="k">if</span> <span class="n">output</span><span class="o">.</span><span class="n">solution</span><span class="o">.</span><span class="n">full</span><span class="p">()</span> <span class="ow">and</span> <span class="n">output</span><span class="o">.</span><span class="n">solution</span><span class="o">.</span><span class="n">number_of_bins</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">Stop</span>
+
+<span class="n">parameters</span><span class="o">.</span><span class="n">new_solution_callback</span> <span class="o">=</span> <span class="n">callback</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">last_output</span> <span class="o">=</span> <span class="n">psr</span><span class="o">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">parameters</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">Stop</span><span class="p">:</span>
+    <span class="k">pass</span>
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="interface" data-sync-id="cpp" for="sd-tab-item-3">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<p>Add an end boolean to the timer. It may be set by the callback, or by another thread. <code class="docutils literal notranslate"><span class="pre">optimize</span></code> then returns its best solution:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">end</span><span class="p">(</span><span class="nb">false</span><span class="p">);</span>
+<span class="n">parameters</span><span class="p">.</span><span class="n">timer</span><span class="p">.</span><span class="n">add_end_boolean</span><span class="p">(</span><span class="o">&amp;</span><span class="n">end</span><span class="p">);</span>
+<span class="n">parameters</span><span class="p">.</span><span class="n">new_solution_callback</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="n">end</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="n">rectangle</span><span class="o">::</span><span class="n">Output</span><span class="o">&amp;</span><span class="w"> </span><span class="n">output</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Solution</span><span class="o">&amp;</span><span class="w"> </span><span class="n">solution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">output</span><span class="p">.</span><span class="n">solution_pool</span><span class="p">.</span><span class="n">best</span><span class="p">();</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">solution</span><span class="p">.</span><span class="n">full</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">solution</span><span class="p">.</span><span class="n">number_of_bins</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+<span class="w">        </span><span class="n">end</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="p">};</span>
+<span class="n">rectangle</span><span class="o">::</span><span class="n">Output</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">optimize</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span><span class="w"> </span><span class="n">parameters</span><span class="p">);</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>The algorithms check regularly whether they must stop: the optimization may continue for a short time.</p>
+</section>
+<section id="json-output">
+<span id="id3"></span><h2>JSON output<a class="headerlink" href="#json-output" title="Link to this heading">¶</a></h2>
+<p>The JSON output contains the history of the optimization. It is not recorded by default:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="interface" data-sync-id="json" for="sd-tab-item-4">
+JSON</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<p>With the command-line solver: <code class="docutils literal notranslate"><span class="pre">--output</span> <span class="pre">output.json</span></code>.</p>
+</div>
+<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="interface" data-sync-id="python" for="sd-tab-item-5">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<p>Set <code class="docutils literal notranslate"><span class="pre">parameters.write_json_output</span> <span class="pre">=</span> <span class="pre">True</span></code>. Then, <code class="docutils literal notranslate"><span class="pre">output.json</span></code> contains the JSON output as a dictionary, and <code class="docutils literal notranslate"><span class="pre">output.write_json_output(&quot;output.json&quot;)</span></code> writes it to a file.</p>
+</div>
+<input id="sd-tab-item-6" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="interface" data-sync-id="cpp" for="sd-tab-item-6">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
+<p>Set <code class="docutils literal notranslate"><span class="pre">parameters.write_json_output</span> <span class="pre">=</span> <span class="pre">true;</span></code>. Then, <code class="docutils literal notranslate"><span class="pre">output.json</span></code> contains the JSON output, and <code class="docutils literal notranslate"><span class="pre">output.write_json_output(&quot;output.json&quot;);</span></code> writes it to a file.</p>
+</div>
+</div>
+<p>It contains the following sections:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Parameters</span></code>: the parameters of the optimization</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">IntermediaryOutputs</span></code>: the output after each improvement of the solution or of a bound, that is, at each call to the <a class="reference internal" href="#new-solution-callback"><span class="std std-ref">callback</span></a></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Algorithms</span></code>: the output of each algorithm which ran, with the name of the algorithm as key</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Output</span></code>: the final output</p></li>
+</ul>
+<p>If the instance has been reduced, the only entry of <code class="docutils literal notranslate"><span class="pre">Algorithms</span></code> is <code class="docutils literal notranslate"><span class="pre">Reduction</span></code>, and the algorithms which ran on the reduced instance are in its own <code class="docutils literal notranslate"><span class="pre">Algorithms</span></code> section:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;Algorithms&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;Reduction&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;BinPackingBound&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;SolutionLabel&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TS g 1 d Vertical q 23&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;Time&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.042</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;Algorithms&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">&quot;ColumnGeneration&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">                </span><span class="nt">&quot;DualFeasibleFunctions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">                </span><span class="nt">&quot;OnedimensionalBound&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">                </span><span class="nt">&quot;SequentialValueCorrection&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">                </span><span class="nt">&quot;TreeSearch&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The algorithms used to solve the subproblems of another algorithm are not included. The names of the algorithms and the labels may change from one version to another.</p>
+</section>
+<section id="why-did-the-optimization-stop">
+<h2>Why did the optimization stop?<a class="headerlink" href="#why-did-the-optimization-stop" title="Link to this heading">¶</a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 66.7%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Reason</p></th>
+<th class="head"><p>How to know</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>The best solution is proven optimal</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">output.is_proven_optimal()</span></code> is true.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The instance is proven infeasible</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">output.is_proven_infeasible</span></code> is true.</p></td>
+</tr>
+<tr class="row-even"><td><p>Memory limit</p></td>
+<td><p>A memory limit is set, and <code class="docutils literal notranslate"><span class="pre">output.maximum_memory_megabytes</span></code> is greater than or equal to it.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Time limit</p></td>
+<td><p>A time limit is set, and <code class="docutils literal notranslate"><span class="pre">output.time</span></code> is greater than or equal to it.</p></td>
+</tr>
+<tr class="row-even"><td><p>The algorithms terminated by themselves</p></td>
+<td><p>None of the above, and the optimization has not been stopped by the user.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Optimization progress</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#new-solution-callback">New solution callback</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#stopping-the-optimization">Stopping the optimization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#json-output">JSON output</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#why-did-the-optimization-stop">Why did the optimization stop?</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="benchmarks.html">Benchmarks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="datasets.html">Datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="internals/overview.html">Solver internals</a></li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="onedimensional.html" title="one-dimensional solver"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="optimization_modes.html" title="Optimization modes"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="index.html">PackingSolver</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Optimization progress</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Multiple-choice knapsack &#8212; PackingSolver</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=14e077c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=a00afc7f" />
+    
+    <script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Tree search" href="tree_search.html" />
+    <link rel="prev" title="Dynamic programming" href="dynamic_programming.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="tree_search.html" title="Tree search"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="dynamic_programming.html" title="Dynamic programming"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../onedimensional.html" accesskey="U"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Multiple-choice knapsack</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="multiple-choice-knapsack">
+<span id="internals-onedimensional-multiple-choice-knapsack"></span><h1>Multiple-choice knapsack<a class="headerlink" href="#multiple-choice-knapsack" title="Link to this heading">¶</a></h1>
+<section id="objectives">
+<h2>Objectives<a class="headerlink" href="#objectives" title="Link to this heading">¶</a></h2>
+<p>This algorithm solves the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objective with a single bin whose resources each involve a single item type, and without other constraints than the length of the bin. It solves these instances to optimality.</p>
+</section>
+<section id="principle">
+<h2>Principle<a class="headerlink" href="#principle" title="Link to this heading">¶</a></h2>
+<p>With such resources, the profit of the copies of an item type packed in the bin only depends on their number:</p>
+<ul class="simple">
+<li><p>a penalized resource subtracts its penalty from the profit when the consumption of the copies crosses its capacity; with a negative penalty, it is a bonus;</p></li>
+<li><p>a hard resource bounds the number of copies.</p></li>
+</ul>
+<p>The profit of <span class="math notranslate nohighlight">\(t\)</span> copies of item type <span class="math notranslate nohighlight">\(j\)</span> is therefore a function <span class="math notranslate nohighlight">\(f_j(t)\)</span>, which isn’t linear in <span class="math notranslate nohighlight">\(t\)</span> in general, so the problem isn’t a knapsack problem with copies anymore. It is a multiple-choice knapsack problem:</p>
+<ul class="simple">
+<li><p>each item type <span class="math notranslate nohighlight">\(j\)</span> is a group;</p></li>
+<li><p>the items of the group are the numbers of copies <span class="math notranslate nohighlight">\(t = 1, \dots, \min(q_j, \lfloor C / \ell_j \rfloor)\)</span>, with weight <span class="math notranslate nohighlight">\(t \ell_j\)</span> and profit <span class="math notranslate nohighlight">\(f_j(t)\)</span>, computed copy by copy as in the solution, which charges the penalty of a resource each time its consumption crosses its capacity; the numbers of copies for which a hard resource is exceeded, and the following ones, are left out;</p></li>
+<li><p>at most one item of each group is selected, so a group may be left empty; the items with a profit which isn’t positive are left out, since leaving the group empty is better.</p></li>
+</ul>
+</section>
+<section id="algorithm">
+<h2>Algorithm<a class="headerlink" href="#algorithm" title="Link to this heading">¶</a></h2>
+<p>The lengths and the capacity are divided by the greatest common divisor of the lengths of the item types, and the profits are multiplied by the largest power of 2 such that the sum of the largest profit of each group is at most <span class="math notranslate nohighlight">\(2^{53}\)</span>, then rounded to integers. The problem is solved with the primal-dual dynamic programming algorithm (the minimal algorithm of Pisinger, 1995), implemented in <a class="reference external" href="https://github.com/fontanf/multiplechoiceknapsacksolver">multiplechoiceknapsacksolver</a>:</p>
+<ul class="simple">
+<li><p>the linear relaxation is solved; its solution, the break solution, selects one item in each group, and is feasible;</p></li>
+<li><p>the groups are added one by one to a core, those whose items are the most likely to replace the item of the break solution first, according to their gradients; the selections of items of the groups of the core are enumerated by dynamic programming over their weight, the other groups keeping the item of the break solution;</p></li>
+<li><p>the states which can’t lead to a better solution, according to the gradients of the groups outside the core, are removed, and the items of a group which can’t lead to a better solution, according to the linear relaxation, are removed before the group is added to the core;</p></li>
+<li><p>the algorithm stops when no state remains: the best solution found is optimal.</p></li>
+</ul>
+<p>The core usually contains few groups, so the running time doesn’t grow with the capacity, contrary to the dynamic programming over the whole capacity. In the worst case, it is proportional to the number of items of the multiple-choice knapsack problem times the capacity. The algorithm stops if its number of states exceeds <span class="math notranslate nohighlight">\(2^{20}\)</span> (parameter <code class="code docutils literal notranslate"><span class="pre">multiple_choice_knapsack_maximum_number_of_states</span></code>): its solution isn’t proven optimal, so it is discarded, and the problem is solved by the other algorithms.</p>
+</section>
+<section id="automatic-selection">
+<h2>Automatic selection<a class="headerlink" href="#automatic-selection" title="Link to this heading">¶</a></h2>
+<p>It is run first, before the other algorithms, for the <code class="code docutils literal notranslate"><span class="pre">knapsack</span></code> objective with a single bin, when it applies. If it proves the optimality of its solution, which it usually does, the other algorithms aren’t run.</p>
+</section>
+<section id="source-files">
+<h2>Source files<a class="headerlink" href="#source-files" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">src/onedimensional/multiple_choice_knapsack.hpp</span></code>, <code class="code docutils literal notranslate"><span class="pre">src/onedimensional/multiple_choice_knapsack.cpp</span></code></p></li>
+</ul>
+<p>References:</p>
+<ul class="simple">
+<li><p>“A minimal algorithm for the multiple-choice knapsack problem” (Pisinger, 1995)</p>
+<ul>
+<li><p><a class="reference external" href="https://doi.org/10.1016/0377-2217(95)00015-I">https://doi.org/10.1016/0377-2217(95)00015-I</a></p></li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+<h3><a href="../../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">PackingSolver’s documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../objectives.html">Objectives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../leftovers.html">Leftovers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_modes.html">Optimization modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../optimization_progress.html">Optimization progress</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks.html">Benchmarks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../datasets.html">Datasets</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../overview.html">Solver internals</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../tree_search.html">Tree search</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../onedimensional.html"><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> algorithms</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../onedimensional.html#trivial-bound">Trivial bound</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dynamic_programming.html">Dynamic programming</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Multiple-choice knapsack</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tree_search.html">Tree search</a></li>
+<li class="toctree-l3"><a class="reference internal" href="milp_assignment.html">MILP assignment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="multiplicity_enumeration.html">Multiplicity enumeration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dual_feasible_functions.html">Dual feasible functions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangle.html"><code class="code docutils literal notranslate"><span class="pre">rectangle</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../rectangleguillotine.html"><code class="code docutils literal notranslate"><span class="pre">rectangle-guillotine</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../box.html"><code class="code docutils literal notranslate"><span class="pre">box</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../boxstacks.html"><code class="code docutils literal notranslate"><span class="pre">box-stacks</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../irregular.html"><code class="code docutils literal notranslate"><span class="pre">irregular</span></code> algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../generic_algorithms.html">Generic algorithms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm_selection.html">Algorithm selection</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="tree_search.html" title="Tree search"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="dynamic_programming.html" title="Dynamic programming"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">PackingSolver</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../overview.html" >Solver internals</a> &#187;</li>
+          <li class="nav-item nav-item-2"><a href="../onedimensional.html" ><code class="code docutils literal notranslate"><span class="pre">one-dimensional</span></code> algorithms</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Multiple-choice knapsack</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2019-2024, Florian Fontan.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+    </div>
+  </body>
+</html>
