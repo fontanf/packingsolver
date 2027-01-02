@@ -1,6 +1,7 @@
 #include "packingsolver/rectangleguillotine/instance_builder.hpp"
 #include "packingsolver/rectangleguillotine/optimize.hpp"
 #include "packingsolver/rectangleguillotine/solution_builder.hpp"
+#include "rectangleguillotine/column_generation_strips.hpp"
 
 #include <gtest/gtest.h>
 #include <boost/filesystem.hpp>
@@ -457,3 +458,192 @@ INSTANTIATE_TEST_SUITE_P(
         RectangleGuillotineColumnGenerationStrips,
         RectangleGuillotineColumnGenerationStripsTest,
         testing::ValuesIn(column_generation_strips_test_params()));
+
+namespace
+{
+
+/**
+ * Bin 1000x'bin_length', first stage orientation 'Any', and four oriented items of width
+ * 500 and heights 40, 60, 30 and 70: the items fill a length of 100 with two
+ * vertical strips (40 + 60 and 30 + 70), but not with horizontal strips.
+ *
+ * If 'transpose' is true, the widths and the heights are swapped, and the items
+ * fill this length with two horizontal strips, but not with vertical strips.
+ */
+Instance two_strips_instance(
+        packingsolver::Objective objective,
+        bool transpose,
+        packingsolver::Length bin_length = 100)
+{
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(objective);
+    instance_builder.set_number_of_stages(2);
+    instance_builder.set_cut_type(CutType::NonExact);
+    instance_builder.set_first_stage_orientation(CutOrientation::Any);
+    if (!transpose) {
+        instance_builder.add_bin_type(1000, bin_length);
+    } else {
+        instance_builder.add_bin_type(bin_length, 1000);
+    }
+    for (packingsolver::Length length: {40, 60, 30, 70}) {
+        if (!transpose) {
+            instance_builder.add_item_type(500, length, true);
+        } else {
+            instance_builder.add_item_type(length, 500, true);
+        }
+    }
+    return instance_builder.build();
+}
+
+}
+
+TEST(RectangleGuillotineColumnGenerationStrips, OpenDimensionBoundCutThicknessFixedOrientation)
+{
+    // Two items of width 50 fill the bin along its fixed dimension. With a cut
+    // thickness of 10, the best value is 50 + 10 + 50 = 110, without a cut
+    // after the last strip.
+    for (bool transpose: {false, true}) {
+        SCOPED_TRACE(transpose);
+        InstanceBuilder instance_builder;
+        instance_builder.set_objective((!transpose)? packingsolver::Objective::OpenDimensionX: packingsolver::Objective::OpenDimensionY);
+        instance_builder.set_number_of_stages(2);
+        instance_builder.set_cut_type(CutType::NonExact);
+        instance_builder.set_first_stage_orientation((!transpose)? CutOrientation::Vertical: CutOrientation::Horizontal);
+        instance_builder.set_cut_thickness(10);
+        packingsolver::ItemTypeId item_type_id = (!transpose)?
+            instance_builder.add_item_type(50, 100, true):
+            instance_builder.add_item_type(100, 50, true);
+        instance_builder.set_item_type_copies(item_type_id, 2);
+        if (!transpose) {
+            instance_builder.add_bin_type(1000, 100);
+        } else {
+            instance_builder.add_bin_type(100, 1000);
+        }
+        Instance instance = instance_builder.build();
+
+        ColumnGenerationStripsParameters parameters;
+        parameters.optimization_mode = packingsolver::OptimizationMode::NotAnytimeSequential;
+        Output output = column_generation_strips(instance, parameters);
+
+        const Solution& solution = output.solution_pool.best();
+        EXPECT_EQ((!transpose)? solution.width(): solution.height(), 110);
+        EXPECT_EQ((!transpose)? output.open_dimension_x_bound: output.open_dimension_y_bound, 110);
+    }
+}
+
+/** Optimization mode, and whether the instance is transposed. */
+class RectangleGuillotineColumnGenerationStripsAnyOrientationTest:
+    public testing::TestWithParam<std::tuple<packingsolver::OptimizationMode, bool>> { };
+
+TEST_P(RectangleGuillotineColumnGenerationStripsAnyOrientationTest, KnapsackBound)
+{
+    Instance instance = two_strips_instance(
+            packingsolver::Objective::Knapsack,
+            std::get<1>(GetParam()));
+
+    ColumnGenerationStripsParameters parameters;
+    parameters.optimization_mode = std::get<0>(GetParam());
+    Output output = column_generation_strips(instance, parameters);
+
+    EXPECT_NEAR(output.solution_pool.best().profit(), 100000, 1e-6);
+    EXPECT_NEAR(output.knapsack_bound, 100000, 1e-6);
+}
+
+TEST_P(RectangleGuillotineColumnGenerationStripsAnyOrientationTest, KnapsackInfeasibleOrientation)
+{
+    // The items are mandatory. If they are not transposed, they fill the bin
+    // with two horizontal strips (50 + 50 and 100), but the instance is
+    // infeasible with vertical strips.
+    bool transpose = std::get<1>(GetParam());
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(packingsolver::Objective::Knapsack);
+    instance_builder.set_number_of_stages(2);
+    instance_builder.set_cut_type(CutType::NonExact);
+    instance_builder.set_first_stage_orientation(CutOrientation::Any);
+    instance_builder.add_bin_type(100, 100);
+    packingsolver::ItemTypeId item_type_id_1 = (!transpose)?
+        instance_builder.add_item_type(50, 60, true):
+        instance_builder.add_item_type(60, 50, true);
+    instance_builder.set_item_type_copies(item_type_id_1, 2);
+    instance_builder.set_item_type_copies_min(item_type_id_1, 2);
+    packingsolver::ItemTypeId item_type_id_2 = (!transpose)?
+        instance_builder.add_item_type(100, 40, true):
+        instance_builder.add_item_type(40, 100, true);
+    instance_builder.set_item_type_copies_min(item_type_id_2, 1);
+    Instance instance = instance_builder.build();
+
+    ColumnGenerationStripsParameters parameters;
+    parameters.optimization_mode = std::get<0>(GetParam());
+    Output output = column_generation_strips(instance, parameters);
+
+    EXPECT_FALSE(output.is_proven_infeasible);
+    EXPECT_NEAR(output.solution_pool.best().profit(), 10000, 1e-6);
+    EXPECT_NEAR(output.knapsack_bound, 10000, 1e-6);
+}
+
+TEST_P(RectangleGuillotineColumnGenerationStripsAnyOrientationTest, OpenDimensionBound)
+{
+    // With the strips stacked along the open dimension, the best value is 110.
+    // The other strips span the whole bin along the open dimension: their value
+    // is the length of the bin.
+    bool transpose = std::get<1>(GetParam());
+    for (packingsolver::Length bin_length: {100, 200}) {
+        SCOPED_TRACE(bin_length);
+        Instance instance = two_strips_instance(
+                (!transpose)? packingsolver::Objective::OpenDimensionY: packingsolver::Objective::OpenDimensionX,
+                transpose,
+                bin_length);
+
+        ColumnGenerationStripsParameters parameters;
+        parameters.optimization_mode = std::get<0>(GetParam());
+        Output output = column_generation_strips(instance, parameters);
+
+        packingsolver::Length bound = (!transpose)? output.open_dimension_y_bound: output.open_dimension_x_bound;
+        EXPECT_LE(bound, (std::min)(bin_length, (packingsolver::Length)110));
+        EXPECT_GE(bound, 100);
+    }
+}
+
+TEST_P(RectangleGuillotineColumnGenerationStripsAnyOrientationTest, OpenDimensionBoundCutThickness)
+{
+    // The three items fit in a single strip of length 33, one less than the
+    // length of the bin: 15 + 1 + 35 + 1 + 19 = 71.
+    bool transpose = std::get<1>(GetParam());
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective((!transpose)? packingsolver::Objective::OpenDimensionY: packingsolver::Objective::OpenDimensionX);
+    instance_builder.set_number_of_stages(2);
+    instance_builder.set_cut_type(CutType::NonExact);
+    instance_builder.set_first_stage_orientation(CutOrientation::Any);
+    instance_builder.set_cut_thickness(1);
+    if (!transpose) {
+        instance_builder.add_bin_type(71, 34);
+        instance_builder.add_item_type(15, 21, true);
+        instance_builder.add_item_type(35, 33, true);
+        instance_builder.add_item_type(19, 31, true);
+    } else {
+        instance_builder.add_bin_type(34, 71);
+        instance_builder.add_item_type(21, 15, true);
+        instance_builder.add_item_type(33, 35, true);
+        instance_builder.add_item_type(31, 19, true);
+    }
+    Instance instance = instance_builder.build();
+
+    ColumnGenerationStripsParameters parameters;
+    parameters.optimization_mode = std::get<0>(GetParam());
+    Output output = column_generation_strips(instance, parameters);
+
+    const Solution& solution = output.solution_pool.best();
+    EXPECT_EQ((!transpose)? solution.height(): solution.width(), 33);
+    EXPECT_LE((!transpose)? output.open_dimension_y_bound: output.open_dimension_x_bound, 33);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+        RectangleGuillotineColumnGenerationStrips,
+        RectangleGuillotineColumnGenerationStripsAnyOrientationTest,
+        testing::Combine(
+            testing::Values(
+                packingsolver::OptimizationMode::Anytime,
+                packingsolver::OptimizationMode::NotAnytime,
+                packingsolver::OptimizationMode::NotAnytimeDeterministic,
+                packingsolver::OptimizationMode::NotAnytimeSequential),
+            testing::Bool()));

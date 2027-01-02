@@ -15,6 +15,7 @@
 
 #include "columngenerationsolver/algorithms/limited_discrepancy_search.hpp"
 
+#include <mutex>
 
 using namespace packingsolver;
 using namespace packingsolver::rectangleguillotine;
@@ -2719,8 +2720,12 @@ void column_generation_strips_vertical(
         } else if (instance.objective() == Objective::OpenDimensionX) {
             const BinType& bin_type = instance.bin_type(0);
             double multiplier_length = largest_power_of_two_lesser_or_equal(bin_type.rect.w);
+            // The width of each strip in the model includes a cut after it
+            // (see 'solution_to_column'), but the width of a solution doesn't
+            // include a cut after its last strip.
             algorithm_formatter.update_open_dimension_x_bound(
-                    (Length)(cgslds_output.bound * multiplier_length),
+                    (Length)(cgslds_output.bound * multiplier_length)
+                    - instance.parameters().cut_thickness,
                     ss.str());
         }
     };
@@ -2791,6 +2796,55 @@ void column_generation_strips_horizontal(
             flipped_parameters);
 }
 
+/**
+ * Update the bounds of an instance with first stage orientation 'Any' from the
+ * outputs of its two orientations.
+ *
+ * The bound of an orientation is only valid for this orientation. Therefore,
+ * the bound of the instance is the weakest one of the two. While an orientation
+ * hasn't reported any bound, its output contains the default one, which is the
+ * weakest possible: then, nothing is updated.
+ *
+ * With the open dimension objectives, only the orientation whose strips are
+ * stacked along the open dimension has a valid bound. The strips of the other one
+ * span the whole bin along the open dimension: the value of its solutions is at
+ * least the usable dimension of the bin.
+ */
+void update_bounds_any_orientation(
+        const Instance& instance,
+        const rectangleguillotine::Output& output_vertical,
+        const rectangleguillotine::Output& output_horizontal,
+        AlgorithmFormatter& algorithm_formatter)
+{
+    const BinType& bin_type = instance.bin_type(0);
+    if (instance.objective() == Objective::OpenDimensionX) {
+        algorithm_formatter.update_open_dimension_x_bound(
+                (std::min)(
+                    output_vertical.open_dimension_x_bound,
+                    bin_type.rect.w - bin_type.right_trim),
+                output_vertical.open_dimension_x_bound_label);
+        return;
+    }
+    if (instance.objective() == Objective::OpenDimensionY) {
+        algorithm_formatter.update_open_dimension_y_bound(
+                (std::min)(
+                    output_horizontal.open_dimension_y_bound,
+                    bin_type.rect.h - bin_type.top_trim),
+                output_horizontal.open_dimension_y_bound_label);
+        return;
+    }
+    // An infeasible orientation doesn't contain any solution: the bound of the
+    // other orientation is the bound of the instance.
+    if (output_vertical.is_proven_infeasible) {
+        algorithm_formatter.update_bounds(output_horizontal);
+    } else if (output_horizontal.is_proven_infeasible
+            || output_vertical.knapsack_bound >= output_horizontal.knapsack_bound) {
+        algorithm_formatter.update_bounds(output_vertical);
+    } else {
+        algorithm_formatter.update_bounds(output_horizontal);
+    }
+}
+
 }
 
 const ColumnGenerationStripsOutput packingsolver::rectangleguillotine::column_generation_strips(
@@ -2815,56 +2869,89 @@ const ColumnGenerationStripsOutput packingsolver::rectangleguillotine::column_ge
                 algorithm_formatter);
     } else {
         // 'column_generation_strips_vertical' and
-        // 'column_generation_strips_horizontal' run in parallel; in
-        // 'NotAnytimeDeterministic' mode, each reports to its own algorithm
-        // formatter, writing into its own output, instead of the shared
-        // 'algorithm_formatter', so that its solutions and bounds can be
-        // replayed into it in a fixed, deterministic order (vertical then
-        // horizontal) once both have terminated, instead of the
-        // (non-deterministic) order in which they actually finish, while
-        // each can still stop as soon as its own solution is proven optimal.
-        // The local formatters share silenced parameters (no messages, no
-        // JSON output, no new solution callback).
+        // 'column_generation_strips_horizontal' run in parallel. Each reports
+        // to its own algorithm formatter, writing into its own output, since
+        // its bounds are only valid for its own orientation (see
+        // 'update_bounds_any_orientation'). Thus, each stops as soon as its own
+        // solution is proven optimal for its orientation, and both stop as soon
+        // as the best solution is proven optimal for the instance.
+        // The solutions and the bounds are forwarded to 'algorithm_formatter'
+        // as soon as they are found, except in 'NotAnytimeDeterministic' mode,
+        // where they are forwarded in a fixed, deterministic order (vertical
+        // then horizontal) once both have terminated, instead of the
+        // (non-deterministic) order in which they are actually found.
+        // The local formatters use silenced parameters (no messages, no JSON
+        // output).
         bool deterministic = (parameters.optimization_mode == OptimizationMode::NotAnytimeDeterministic);
-        packingsolver::Parameters<Instance, Solution, Output> local_parameters;
-        local_parameters.verbosity_level = 0;
-        local_parameters.timer = parameters.timer;
+        ColumnGenerationStripsParameters orientation_parameters = parameters;
+        orientation_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
+
+        // Last outputs forwarded to 'algorithm_formatter'.
+        std::mutex mutex;
+        Output output_vertical(instance);
+        Output output_horizontal(instance);
+        auto forward = [&instance, &algorithm_formatter, &mutex, &output_vertical, &output_horizontal](
+                const Output& local_output,
+                Output& orientation_output)
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            orientation_output = local_output;
+            algorithm_formatter.update_solution(
+                    local_output.solution_pool.best(),
+                    local_output.solution_pool.best_label());
+            update_bounds_any_orientation(
+                    instance,
+                    output_vertical,
+                    output_horizontal,
+                    algorithm_formatter);
+        };
+
+        packingsolver::Parameters<Instance, Solution, Output> local_parameters_vertical;
+        local_parameters_vertical.verbosity_level = 0;
+        local_parameters_vertical.timer = parameters.timer;
+        packingsolver::Parameters<Instance, Solution, Output> local_parameters_horizontal = local_parameters_vertical;
+        if (!deterministic) {
+            local_parameters_vertical.new_solution_callback = [&forward, &output_vertical](
+                    const packingsolver::Output<Instance, Solution>& ps_output)
+            {
+                forward(static_cast<const Output&>(ps_output), output_vertical);
+            };
+            local_parameters_horizontal.new_solution_callback = [&forward, &output_horizontal](
+                    const packingsolver::Output<Instance, Solution>& ps_output)
+            {
+                forward(static_cast<const Output&>(ps_output), output_horizontal);
+            };
+        }
         Output local_output_vertical(instance);
         Output local_output_horizontal(instance);
-        AlgorithmFormatter local_algorithm_formatter_vertical(
+        AlgorithmFormatter algorithm_formatter_vertical(
                 instance,
-                local_parameters,
+                local_parameters_vertical,
                 local_output_vertical);
-        AlgorithmFormatter local_algorithm_formatter_horizontal(
+        AlgorithmFormatter algorithm_formatter_horizontal(
                 instance,
-                local_parameters,
+                local_parameters_horizontal,
                 local_output_horizontal);
-        AlgorithmFormatter* algorithm_formatter_vertical = (deterministic)?
-            &local_algorithm_formatter_vertical:
-            &algorithm_formatter;
-        AlgorithmFormatter* algorithm_formatter_horizontal = (deterministic)?
-            &local_algorithm_formatter_horizontal:
-            &algorithm_formatter;
 
         std::vector<std::function<void()>> tasks;
         std::forward_list<std::exception_ptr> exception_ptr_list;
         exception_ptr_list.push_front(std::exception_ptr());
         std::exception_ptr& exception_ptr_1 = exception_ptr_list.front();
-        tasks.push_back([&exception_ptr_1, &instance, &parameters, algorithm_formatter_vertical]() {
+        tasks.push_back([&exception_ptr_1, &instance, &orientation_parameters, &algorithm_formatter_vertical]() {
             wrapper<decltype(&column_generation_strips_vertical), column_generation_strips_vertical>(
                     exception_ptr_1,
                     instance,
-                    parameters,
-                    *algorithm_formatter_vertical);
+                    orientation_parameters,
+                    algorithm_formatter_vertical);
         });
         exception_ptr_list.push_front(std::exception_ptr());
         std::exception_ptr& exception_ptr_2 = exception_ptr_list.front();
-        tasks.push_back([&exception_ptr_2, &instance, &parameters, algorithm_formatter_horizontal]() {
+        tasks.push_back([&exception_ptr_2, &instance, &orientation_parameters, &algorithm_formatter_horizontal]() {
             wrapper<decltype(&column_generation_strips_horizontal), column_generation_strips_horizontal>(
                     exception_ptr_2,
                     instance,
-                    parameters,
-                    *algorithm_formatter_horizontal);
+                    orientation_parameters,
+                    algorithm_formatter_horizontal);
         });
         run(tasks, parameters.optimization_mode != OptimizationMode::NotAnytimeSequential);
         for (const std::exception_ptr& exception_ptr: exception_ptr_list)
@@ -2872,14 +2959,8 @@ const ColumnGenerationStripsOutput packingsolver::rectangleguillotine::column_ge
                 std::rethrow_exception(exception_ptr);
 
         if (deterministic) {
-            algorithm_formatter.update_solution(
-                    local_output_vertical.solution_pool.best(),
-                    local_output_vertical.solution_pool.best_label());
-            algorithm_formatter.update_bounds(local_output_vertical);
-            algorithm_formatter.update_solution(
-                    local_output_horizontal.solution_pool.best(),
-                    local_output_horizontal.solution_pool.best_label());
-            algorithm_formatter.update_bounds(local_output_horizontal);
+            forward(local_output_vertical, output_vertical);
+            forward(local_output_horizontal, output_horizontal);
         }
     }
 
