@@ -690,6 +690,7 @@ void bind_irregular(nb::module_& m)
         .def(nb::init<>())
         .def_rw("reduce", &ReductionParameters::reduce)
         .def_rw("reduce_single_item_type_resources", &ReductionParameters::reduce_single_item_type_resources)
+        .def_rw("remove_items_fitting_no_bin", &ReductionParameters::remove_items_fitting_no_bin)
         .def_rw("remove_negative_profit_items", &ReductionParameters::remove_negative_profit_items)
         .def_rw("merge_identical_items", &ReductionParameters::merge_identical_items)
         .def_rw("remove_dominated_bin_types", &ReductionParameters::remove_dominated_bin_types);

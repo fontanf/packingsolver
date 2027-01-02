@@ -485,3 +485,47 @@ TEST(IrregularReduction, RemoveDominatedBinTypesNotAppliedForBinPacking)
     Reduction reduction(instance);
     EXPECT_EQ(reduction.instance().number_of_bin_types(), 2);
 }
+
+TEST(IrregularReduction, KnapsackRemoveItemsFittingNoBin)
+{
+    // Bin 100x100, 'Knapsack' objective. Item type 1 (150x10) fits in no
+    // bin, so it is removed.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::Knapsack);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(rectangle_shape(100, 100));
+    instance_builder.set_bin_type_copies(bin_type_id, 1);
+    ItemTypeId item_type_id_0 = instance_builder.add_item_type(rectangle_item_shape(10, 20));
+    instance_builder.set_item_type_profit(item_type_id_0, 10);
+    instance_builder.set_item_type_copies(item_type_id_0, 3);
+    ItemTypeId item_type_id_1 = instance_builder.add_item_type(rectangle_item_shape(150, 10));
+    instance_builder.set_item_type_profit(item_type_id_1, 100);
+    instance_builder.set_item_type_copies(item_type_id_1, 2);
+    Instance instance = instance_builder.build();
+
+    Reduction reduction(instance);
+    EXPECT_FALSE(reduction.proven_infeasible());
+    const Instance& reduced_instance = reduction.instance();
+    ASSERT_EQ(reduced_instance.number_of_item_types(), 1);
+    EXPECT_EQ(reduced_instance.item_type(0).copies, 3);
+}
+
+TEST(IrregularReduction, BinPackingItemsFittingNoBinInfeasible)
+{
+    // Bin 100x100, 'BinPacking' objective. Item type 1 (150x10) fits in no
+    // bin, so the instance is infeasible, and one of its copies is an
+    // infeasible subset.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::BinPacking);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(rectangle_shape(100, 100));
+    instance_builder.set_bin_type_copies(bin_type_id, 10);
+    ItemTypeId item_type_id_0 = instance_builder.add_item_type(rectangle_item_shape(10, 20));
+    instance_builder.set_item_type_copies(item_type_id_0, 3);
+    ItemTypeId item_type_id_1 = instance_builder.add_item_type(rectangle_item_shape(150, 10));
+    instance_builder.set_item_type_copies(item_type_id_1, 1);
+    Instance instance = instance_builder.build();
+
+    Reduction reduction(instance);
+    EXPECT_TRUE(reduction.proven_infeasible());
+    std::vector<std::pair<ItemTypeId, ItemPos>> expected_infeasible_subset = {{1, 1}};
+    EXPECT_EQ(reduction.infeasible_subset(), expected_infeasible_subset);
+}

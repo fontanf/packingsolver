@@ -778,6 +778,18 @@ INSTANTIATE_TEST_SUITE_P(
                 ReductionParameters(),
                 false,
             }, {
+                // Bin 100x100, 'Knapsack' objective. Item 1 (101x4,
+                // oriented) fits in no bin, so it is removed.
+                fs::path("data") / "rectangle" / "tests" / "knapsack_remove_items_fitting_no_bin",
+                ReductionParameters(),
+                false,
+            }, {
+                // Bin 100x100, 'BinPacking' objective. Item 1 (101x4,
+                // oriented) fits in no bin, so the instance is infeasible.
+                fs::path("data") / "rectangle" / "tests" / "bin_packing_items_fitting_no_bin_infeasible",
+                ReductionParameters(),
+                true,
+            }, {
                 // Bin 100x100, 'Knapsack' objective. Item 0 (4x4, profit
                 // -3, 5 copies, 'copies_min' 2) has some copies genuinely
                 // mandatory - only the 3 optional copies beyond

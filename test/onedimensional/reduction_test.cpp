@@ -251,6 +251,11 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "onedimensional" / "tests" / "knapsack_remove_negative_profit_items_fully_optional",
                 ReductionParameters(),
             }, {
+                // 'Knapsack' objective. Item type 1 fits in no bin, so it is
+                // removed.
+                fs::path("data") / "onedimensional" / "tests" / "knapsack_remove_items_fitting_no_bin",
+                ReductionParameters(),
+            }, {
                 // Bin length 100, 'Knapsack' objective. Item 0 (length 4,
                 // profit -3, 5 copies, 'copies_min' 2) has some copies
                 // genuinely mandatory - only the 3 optional copies beyond
@@ -577,3 +582,82 @@ INSTANTIATE_TEST_SUITE_P(
                 true,
             },
         }));
+
+TEST(OnedimensionalReduction, BinPackingItemsFittingNoBinInfeasible)
+{
+    // Bin length 100, 'BinPacking' objective. Item type 1 (length 101) fits
+    // in no bin, so the instance is infeasible.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::BinPacking);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(100);
+    instance_builder.set_bin_type_copies(bin_type_id, 10);
+    ItemTypeId item_type_id_0 = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_id_0, 3);
+    ItemTypeId item_type_id_1 = instance_builder.add_item_type(101);
+    instance_builder.set_item_type_copies(item_type_id_1, 1);
+    Instance instance = instance_builder.build();
+
+    Reduction reduction(instance);
+    EXPECT_TRUE(reduction.proven_infeasible());
+}
+
+TEST(OnedimensionalReduction, VariableSizedBinPackingCuttingCostRemoveItemsFittingNoBin)
+{
+    // Bin length 100, 'VariableSizedBinPackingCuttingCost' objective. Item
+    // type 1 (length 101) fits in no bin, but its copies are optional, so it
+    // is removed; the other operations are skipped, since item type 0 has
+    // optional copies too.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::VariableSizedBinPackingCuttingCost);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(100);
+    instance_builder.set_bin_type_cost(bin_type_id, 100);
+    instance_builder.set_bin_type_copies(bin_type_id, 10);
+    ItemTypeId item_type_id_0 = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_id_0, 5);
+    instance_builder.set_item_type_copies_min(item_type_id_0, 3);
+    ItemTypeId item_type_id_1 = instance_builder.add_item_type(101);
+    instance_builder.set_item_type_copies(item_type_id_1, 2);
+    instance_builder.set_item_type_copies_min(item_type_id_1, 0);
+    Instance instance = instance_builder.build();
+
+    Reduction reduction(instance);
+    EXPECT_FALSE(reduction.proven_infeasible());
+    ASSERT_EQ(reduction.instance().number_of_item_types(), 1);
+    EXPECT_EQ(reduction.instance().item_type(0).copies, 5);
+    EXPECT_EQ(reduction.instance().item_type(0).copies_min, 3);
+
+    OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
+    onedimensional::Output output = optimize(instance, optimize_parameters);
+    EXPECT_FALSE(output.is_proven_infeasible);
+    const Solution& solution = output.solution_pool.best();
+    EXPECT_TRUE(solution.feasible());
+    EXPECT_GE(solution.item_copies(item_type_id_0), 3);
+    EXPECT_EQ(solution.item_copies(item_type_id_1), 0);
+}
+
+TEST(OnedimensionalReduction, VariableSizedBinPackingCuttingCostItemsFittingNoBinInfeasible)
+{
+    // Same instance, but one copy of item type 1, which fits in no bin, is
+    // mandatory, so the instance is infeasible.
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::VariableSizedBinPackingCuttingCost);
+    BinTypeId bin_type_id = instance_builder.add_bin_type(100);
+    instance_builder.set_bin_type_cost(bin_type_id, 100);
+    instance_builder.set_bin_type_copies(bin_type_id, 10);
+    ItemTypeId item_type_id_0 = instance_builder.add_item_type(4);
+    instance_builder.set_item_type_copies(item_type_id_0, 5);
+    instance_builder.set_item_type_copies_min(item_type_id_0, 3);
+    ItemTypeId item_type_id_1 = instance_builder.add_item_type(101);
+    instance_builder.set_item_type_copies(item_type_id_1, 2);
+    instance_builder.set_item_type_copies_min(item_type_id_1, 1);
+    Instance instance = instance_builder.build();
+
+    Reduction reduction(instance);
+    EXPECT_TRUE(reduction.proven_infeasible());
+
+    OptimizeParameters optimize_parameters;
+    optimize_parameters.optimization_mode = OptimizationMode::NotAnytimeSequential;
+    onedimensional::Output output = optimize(instance, optimize_parameters);
+    EXPECT_TRUE(output.is_proven_infeasible);
+}

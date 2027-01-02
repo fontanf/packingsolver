@@ -108,6 +108,29 @@ bool Reduction::remove_redundant_rotations(
     return found;
 }
 
+void Reduction::remove_items_fitting_no_bin(
+        std::vector<ReductionItemType>& reduction_item_types)
+{
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < (ItemTypeId)reduction_item_types.size();
+            ++item_type_id) {
+        ReductionItemType& item = reduction_item_types[item_type_id];
+        if (item.removed || item.copies == 0)
+            continue;
+        if (original_instance_->fits_some_bin(item_type_id))
+            continue;
+        if (effective_copies_min(reduction_item_types, item_type_id) > 0) {
+            // Copies of the item type must be packed.
+            proven_infeasible_ = true;
+            continue;
+        }
+        if (original_instance_->item_type(item_type_id).copies_fixed > 0)
+            continue;
+        item.copies = 0;
+        item.removed = true;
+    }
+}
+
 bool Reduction::remove_negative_profit_items(
         std::vector<ReductionItemType>& reduction_item_types) const
 {
@@ -865,6 +888,9 @@ Reduction::Reduction(
         reduction_item_types[item_type_id].rotations = instance.item_type(item_type_id).rotations;
         reduction_item_types[item_type_id].box = instance.item_type(item_type_id).box;
     }
+
+    if (parameters.remove_items_fitting_no_bin)
+        remove_items_fitting_no_bin(reduction_item_types);
 
     if (parameters.reduce_single_item_type_resources
             && single_item_type_resources_reduction_applies(instance)) {

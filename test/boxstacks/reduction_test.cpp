@@ -218,6 +218,20 @@ INSTANTIATE_TEST_SUITE_P(
                 fs::path("data") / "boxstacks" / "tests" / "knapsack_remove_negative_profit_items_fully_optional",
                 ReductionParameters(),
             }, {
+                // 'Knapsack' objective. Item type 1 fits in no bin, so it is
+                // removed.
+                fs::path("data") / "boxstacks" / "tests" / "knapsack_remove_items_fitting_no_bin",
+                ReductionParameters(),
+            }, {
+                // 'BinPacking' objective. Item type 1 fits in no bin, so the
+                // instance is infeasible.
+                fs::path("data") / "boxstacks" / "tests" / "bin_packing_items_fitting_no_bin_infeasible",
+                ReductionParameters(),
+                false,
+                -1,
+                false,
+                true,
+            }, {
                 // 'Knapsack' objective. Item 0 (100x100x100, profit -3, 5
                 // copies, 'copies_min' 2) has some copies genuinely
                 // mandatory - only the 3 optional copies beyond

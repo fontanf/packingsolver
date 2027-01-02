@@ -383,6 +383,20 @@ ItemPos single_item_type_resource_maximum_number_of_copies(
 
 }
 
+bool Reduction::has_optional_item_copies(const Instance& instance)
+{
+    if (is_knapsack(instance.objective()))
+        return false;
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < instance.number_of_item_types();
+            ++item_type_id) {
+        const ItemType& item_type = instance.item_type(item_type_id);
+        if (item_type.copies_min < item_type.copies)
+            return true;
+    }
+    return false;
+}
+
 bool Reduction::single_item_type_resources_reduction_applies(const Instance& instance)
 {
     if (instance.number_of_bins() != 1)
@@ -429,6 +443,32 @@ void Reduction::reduce_single_item_type_resources(
                 item.removed = true;
         }
         removed_resource_ids_.push_back(resource_id);
+    }
+}
+
+void Reduction::remove_items_fitting_no_bin(
+        std::vector<ReductionItemType>& reduction_item_types)
+{
+    for (ItemTypeId item_type_id = 0;
+            item_type_id < (ItemTypeId)reduction_item_types.size();
+            ++item_type_id) {
+        ReductionItemType& item = reduction_item_types[item_type_id];
+        if (item.removed || item.copies == 0)
+            continue;
+        if (original_instance_->fits_some_bin(item_type_id))
+            continue;
+        if (effective_copies_min(reduction_item_types, item_type_id) > 0) {
+            // Copies of the item type must be packed.
+            proven_infeasible_ = true;
+            continue;
+        }
+        const ItemType& original_item_type = original_instance_->item_type(item_type_id);
+        if (original_item_type.copies_fixed > 0
+                || has_precedence(original_item_type)) {
+            continue;
+        }
+        item.copies = 0;
+        item.removed = true;
     }
 }
 
@@ -1358,7 +1398,14 @@ Reduction::Reduction(
         reduction_item_types[item_type_id].length = instance.item_type(item_type_id).length;
     }
 
-    if (parameters.reduce) {
+    if (parameters.reduce && parameters.remove_items_fitting_no_bin)
+        remove_items_fitting_no_bin(reduction_item_types);
+
+    // The other operations assume that every copy is packed (see
+    // 'has_optional_item_copies').
+    bool reduce = parameters.reduce && !has_optional_item_copies(instance);
+
+    if (reduce) {
         if (parameters.reduce_single_item_type_resources
                 && single_item_type_resources_reduction_applies(instance)) {
             reduce_single_item_type_resources(reduction_item_types);
@@ -1373,7 +1420,7 @@ Reduction::Reduction(
     // 'knapsacksolver::dynamic_programming_primal_dual', which already
     // performs every useful reduction itself, far more efficiently: only
     // 'remove_negative_profit_items' above is applied then.
-    if (parameters.reduce && !is_classical_knapsack(instance)) {
+    if (reduce && !is_classical_knapsack(instance)) {
         if (parameters.remove_dominated_items && remove_dominated_items_applies(instance))
             remove_dominated_items(reduction_item_types);
 
@@ -1420,7 +1467,7 @@ Reduction::Reduction(
     // needs computing once, and is only consumed by
     // 'reduction_to_instance'.
     std::vector<bool> bin_type_removed;
-    if (parameters.reduce
+    if (reduce
             && !is_classical_knapsack(instance)
             && parameters.remove_dominated_bin_types
             && remove_dominated_bin_types_applies(instance)) {
