@@ -366,17 +366,14 @@ struct OptimizeParameters: packingsolver::Parameters<Instance, Solution, Output>
     Counter dynamic_programming_knapsack_maximum_number_of_states = (1 << 20);
 
     /**
-     * Maximum size of the dynamic programming of the multiple-choice knapsack
-     * algorithm, for knapsack problems with a single bin whose resources each
-     * involve a single item type: number of items of the multiple-choice
-     * knapsack problem times the length of the bin divided by the greatest
-     * common divisor of the lengths of the items (see
-     * 'multiple_choice_knapsack_size'). It bounds the running time of the
-     * primal-dual dynamic programming, which is usually much smaller.
+     * Maximum number of states of the primal-dual dynamic programming of the
+     * multiple-choice knapsack algorithm, for knapsack problems with a single
+     * bin whose resources each involve a single item type.
      *
-     * Above it, the problem is solved by the other algorithms.
+     * Above it, the multiple-choice knapsack algorithm stops, and the problem
+     * is solved by the other algorithms.
      */
-    Counter multiple_choice_knapsack_maximum_size = (1 << 27);
+    Counter multiple_choice_knapsack_maximum_number_of_states = (1 << 20);
 
     /*
      * Parameters for non-anytime mode

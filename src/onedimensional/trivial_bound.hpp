@@ -53,10 +53,10 @@ struct TrivialBoundParameters: packingsolver::Parameters<Instance, Solution, Out
     Counter dynamic_programming_knapsack_maximum_number_of_states = (1 << 20);
 
     /**
-     * Maximum size of the dynamic programming of the multiple-choice knapsack
-     * algorithm (see 'OptimizeParameters::multiple_choice_knapsack_maximum_size').
+     * Maximum number of states of the multiple-choice knapsack algorithm (see
+     * 'OptimizeParameters::multiple_choice_knapsack_maximum_number_of_states').
      */
-    Counter multiple_choice_knapsack_maximum_size = (1 << 27);
+    Counter multiple_choice_knapsack_maximum_number_of_states = (1 << 20);
 
     /**
      * Optimization mode of the knapsack solved to compute the bound of the

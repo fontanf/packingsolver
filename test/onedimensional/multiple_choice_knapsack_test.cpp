@@ -41,7 +41,7 @@ TEST_P(OneDimensionalMultipleChoiceKnapsackTest, OneDimensionalMultipleChoiceKna
     solution.format(std::cout);
 
     // The algorithm applies to the instance.
-    EXPECT_GE(multiple_choice_knapsack_size(instance), 0);
+    EXPECT_TRUE(multiple_choice_knapsack_applies(instance));
 
     // The algorithm alone finds an optimal solution and proves it optimal.
     MultipleChoiceKnapsackParameters mck_parameters;

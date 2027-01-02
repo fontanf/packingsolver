@@ -28,16 +28,14 @@ namespace onedimensional
 {
 
 /**
- * Return the size of the dynamic programming of the multiple-choice knapsack
- * problem of an instance, the number of items of the multiple-choice knapsack
- * problem times its capacity, which estimates its running time; -1 if the
- * algorithm doesn't apply to the instance.
+ * Return 'true' iff the multiple-choice knapsack algorithm applies to an
+ * instance.
  *
  * It applies to the instances with the 'Knapsack' objective and a single bin
  * with at least one resource, whose resources each involve at most one item
  * type, and without other constraints than the lengths.
  */
-Counter multiple_choice_knapsack_size(const Instance& instance);
+bool multiple_choice_knapsack_applies(const Instance& instance);
 
 struct MultipleChoiceKnapsackOutput: Output
 {
@@ -48,6 +46,11 @@ struct MultipleChoiceKnapsackOutput: Output
 
 struct MultipleChoiceKnapsackParameters: packingsolver::Parameters<Instance, Solution, Output>
 {
+    /**
+     * Maximum number of states of the primal-dual dynamic programming; if it
+     * is reached, the algorithm stops without solution. -1 for no limit.
+     */
+    Counter maximum_number_of_states = -1;
 };
 
 MultipleChoiceKnapsackOutput multiple_choice_knapsack(

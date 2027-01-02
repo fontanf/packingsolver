@@ -148,8 +148,8 @@ void optimize_trivial_bound(
         = parameters.dynamic_programming_subset_sum_maximum_size;
     trivial_bound_parameters.dynamic_programming_knapsack_maximum_number_of_states
         = parameters.dynamic_programming_knapsack_maximum_number_of_states;
-    trivial_bound_parameters.multiple_choice_knapsack_maximum_size
-        = parameters.multiple_choice_knapsack_maximum_size;
+    trivial_bound_parameters.multiple_choice_knapsack_maximum_number_of_states
+        = parameters.multiple_choice_knapsack_maximum_number_of_states;
     onedimensional::Output trivial_bound_output = trivial_bound(instance, trivial_bound_parameters);
     algorithm_formatter.add_algorithm_output("TrivialBound", trivial_bound_output);
     algorithm_formatter.update_bounds(trivial_bound_output, "trivial");
@@ -253,8 +253,8 @@ void optimize_sequential_value_correction(
                 = parameters.dynamic_programming_subset_sum_maximum_size;
             kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                 = parameters.dynamic_programming_knapsack_maximum_number_of_states;
-            kp_parameters.multiple_choice_knapsack_maximum_size
-                = parameters.multiple_choice_knapsack_maximum_size;
+            kp_parameters.multiple_choice_knapsack_maximum_number_of_states
+                = parameters.multiple_choice_knapsack_maximum_number_of_states;
             auto kp_output = optimize(kp_instance, kp_parameters);
             return kp_output;
         };
@@ -332,8 +332,8 @@ void optimize_dichotomic_search(
                     = parameters.dynamic_programming_subset_sum_maximum_size;
                 bpp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                     = parameters.dynamic_programming_knapsack_maximum_number_of_states;
-                bpp_parameters.multiple_choice_knapsack_maximum_size
-                    = parameters.multiple_choice_knapsack_maximum_size;
+                bpp_parameters.multiple_choice_knapsack_maximum_number_of_states
+                    = parameters.multiple_choice_knapsack_maximum_number_of_states;
                 auto bpp_output = optimize(bpp_instance, bpp_parameters);
                 return bpp_output.solution_pool;
             };
@@ -395,8 +395,8 @@ void optimize_knapsack_with_leftovers(
         = parameters.dynamic_programming_subset_sum_maximum_size;
     kpl_parameters.knapsack_parameters.dynamic_programming_knapsack_maximum_number_of_states
         = parameters.dynamic_programming_knapsack_maximum_number_of_states;
-    kpl_parameters.knapsack_parameters.multiple_choice_knapsack_maximum_size
-        = parameters.multiple_choice_knapsack_maximum_size;
+    kpl_parameters.knapsack_parameters.multiple_choice_knapsack_maximum_number_of_states
+        = parameters.multiple_choice_knapsack_maximum_number_of_states;
     kpl_parameters.new_solution_callback = [&algorithm_formatter](
             const onedimensional::Output& kpl_output)
     {
@@ -416,6 +416,8 @@ void optimize_multiple_choice_knapsack(
 {
     MultipleChoiceKnapsackParameters mck_parameters;
     mck_parameters.verbosity_level = 0;
+    mck_parameters.maximum_number_of_states
+        = parameters.multiple_choice_knapsack_maximum_number_of_states;
     mck_parameters.timer = parameters.timer;
     mck_parameters.timer.add_end_boolean(&algorithm_formatter.end_boolean());
     auto mck_output = multiple_choice_knapsack(instance, mck_parameters);
@@ -449,8 +451,8 @@ ColumnGenerationPricingFunction<Instance, InstanceBuilder, Solution, onedimensio
                 = parameters.dynamic_programming_subset_sum_maximum_size;
             kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                 = parameters.dynamic_programming_knapsack_maximum_number_of_states;
-            kp_parameters.multiple_choice_knapsack_maximum_size
-                = parameters.multiple_choice_knapsack_maximum_size;
+            kp_parameters.multiple_choice_knapsack_maximum_number_of_states
+                = parameters.multiple_choice_knapsack_maximum_number_of_states;
             return optimize(kp_instance, kp_parameters);
         };
 }
@@ -522,8 +524,8 @@ void optimize_column_generation(
                 = parameters.dynamic_programming_subset_sum_maximum_size;
             kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                 = parameters.dynamic_programming_knapsack_maximum_number_of_states;
-            kp_parameters.multiple_choice_knapsack_maximum_size
-                = parameters.multiple_choice_knapsack_maximum_size;
+            kp_parameters.multiple_choice_knapsack_maximum_number_of_states
+                = parameters.multiple_choice_knapsack_maximum_number_of_states;
             if (instance.objective() != Objective::VariableSizedBinPackingWithLeftovers)
                 return optimize(kp_instance, kp_parameters);
 
@@ -668,8 +670,8 @@ void optimize_multiplicity_enumeration(
                 = parameters.dynamic_programming_subset_sum_maximum_size;
             kp_parameters.dynamic_programming_knapsack_maximum_number_of_states
                 = parameters.dynamic_programming_knapsack_maximum_number_of_states;
-            kp_parameters.multiple_choice_knapsack_maximum_size
-                = parameters.multiple_choice_knapsack_maximum_size;
+            kp_parameters.multiple_choice_knapsack_maximum_number_of_states
+                = parameters.multiple_choice_knapsack_maximum_number_of_states;
             return optimize(kp_instance, kp_parameters);
         };
     me_parameters.number_of_bins_lower_bound
@@ -861,20 +863,18 @@ packingsolver::onedimensional::Output packingsolver::onedimensional::optimize(
     // Knapsack problem with a single bin whose resources each involve a single
     // item type (e.g. the subproblems of the column generation with pattern
     // costs with cuts on the demand rows): the multiple-choice knapsack
-    // algorithm solves it and proves its optimality alone, if its dynamic
-    // programming isn't too large.
-    if (!reduce_first) {
-        Counter mck_size = multiple_choice_knapsack_size(instance);
-        if (mck_size >= 0
-                && mck_size <= parameters.multiple_choice_knapsack_maximum_size) {
-            optimize_multiple_choice_knapsack(
-                    instance,
-                    parameters,
-                    algorithm_formatter);
-            if (algorithm_formatter.end_boolean()) {
-                algorithm_formatter.end();
-                return output;
-            }
+    // algorithm usually solves it and proves its optimality alone. It stops if
+    // its number of states exceeds
+    // 'multiple_choice_knapsack_maximum_number_of_states'; the problem is then
+    // solved by the other algorithms.
+    if (!reduce_first && multiple_choice_knapsack_applies(instance)) {
+        optimize_multiple_choice_knapsack(
+                instance,
+                parameters,
+                algorithm_formatter);
+        if (algorithm_formatter.end_boolean()) {
+            algorithm_formatter.end();
+            return output;
         }
     }
 

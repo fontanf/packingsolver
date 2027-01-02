@@ -32,12 +32,12 @@ The lengths and the capacity are divided by the greatest common divisor of the l
 * the states which can't lead to a better solution, according to the gradients of the groups outside the core, are removed, and the items of a group which can't lead to a better solution, according to the linear relaxation, are removed before the group is added to the core;
 * the algorithm stops when no state remains: the best solution found is optimal.
 
-The core usually contains few groups, so the running time doesn't grow with the capacity, contrary to the dynamic programming over the whole capacity. In the worst case, it is proportional to the number of items of the multiple-choice knapsack problem times the capacity. The algorithm is used if this size is at most :math:`2^{27}` (parameter :code:`multiple_choice_knapsack_maximum_size`).
+The core usually contains few groups, so the running time doesn't grow with the capacity, contrary to the dynamic programming over the whole capacity. In the worst case, it is proportional to the number of items of the multiple-choice knapsack problem times the capacity. The algorithm stops if its number of states exceeds :math:`2^{20}` (parameter :code:`multiple_choice_knapsack_maximum_number_of_states`): its solution isn't proven optimal, so it is discarded, and the problem is solved by the other algorithms.
 
 Automatic selection
 -------------------
 
-It is run first, before the other algorithms, for the :code:`knapsack` objective with a single bin, when it applies and its size is small enough. Its solution is optimal, so the other algorithms aren't run.
+It is run first, before the other algorithms, for the :code:`knapsack` objective with a single bin, when it applies. If it proves the optimality of its solution, which it usually does, the other algorithms aren't run.
 
 Source files
 ------------
